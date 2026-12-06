@@ -186,11 +186,17 @@ namespace IPLLegends.Presentation
         private static bool CanGeneratePlayoffs(TournamentService service)
         {
             TournamentSnapshot snapshot = service.ExportSnapshot();
-            if (snapshot.playoffsGenerated || snapshot.fixtures == null) return false;
+            if (snapshot.playoffsGenerated || snapshot.fixtures == null ||
+                snapshot.teamIds == null || snapshot.teamIds.Count != 10 ||
+                snapshot.standings == null || snapshot.standings.Count != 10) return false;
+            int leagueFixtures = 0;
             foreach (TournamentFixture fixture in snapshot.fixtures)
-                if (fixture.stage == TournamentFixtureStage.League &&
-                    fixture.status == TournamentFixtureStatus.Scheduled) return false;
-            return true;
+            {
+                if (fixture.stage != TournamentFixtureStage.League) continue;
+                leagueFixtures++;
+                if (fixture.status == TournamentFixtureStatus.Scheduled) return false;
+            }
+            return leagueFixtures == 90;
         }
 
         private void EnsureTournament()
