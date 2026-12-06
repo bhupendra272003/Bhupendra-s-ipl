@@ -56,3 +56,16 @@ Milestones are gated by tests and playable acceptance criteria. No complete-game
 - [x] Tournament aggregate and team-filtered ranking queries, with sample-size thresholds.
 - [x] Match-history rows and a uGUI leaderboard presenter controller.
 - [ ] Unity compilation, EditMode tests, scene wiring, season-save persistence and Android validation.
+
+
+## M19 — IPL awards, Impact Player and stadiums
+- [x] Match-level Player of the Match scoring suggestion and manager override.
+- [x] Season-level Player of the Tournament and MVP scoring suggestions.
+- [x] Emerging Player award hook with season-provided eligibility predicate.
+- [x] Versioned IPL 2026 rules profile (20-over match, squad/overseas limits, salary-cap/match-fee data, Powerplay, DRS, DLS, Super Over and Impact Player flags).
+- [x] Impact Player substitution validator with one-use, nominated list, overseas and batter-count restrictions.
+- [x] Ten primary home grounds plus three additional 2026 home venues and split home fixtures.
+- [x] Original procedural stadium seat palettes and HPCA mountain silhouette.
+- [ ] Integrate Impact Player into match flow and UI; support both innings and season ledger persistence.
+- [ ] Build realistic venue-specific 3D geometry, roof/pavilion/camera/crowd systems and Android profiling.
+- [ ] Unity compilation, EditMode/PlayMode execution and Android device validation.
