@@ -87,6 +87,22 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void DismissalOfPlayerOutsideActivePairIsRejectedBeforeScoring()
+        {
+            var ledger = new PlayerPerformanceLedger();
+            var match = new MatchSessionCoordinator("bad-dismissal", "A", "B", "A", 5, 10, ledger);
+            match.Start();
+            Assert.Throws<InvalidOperationException>(() => match.RegisterDelivery(
+                new DeliveryOutcome
+                {
+                    strikerId = "a1", bowlerId = "b1", isWicket = true,
+                    wicketKind = WicketKind.Bowled, dismissedPlayerId = "other"
+                }, "a2"));
+            Assert.AreEqual(0, match.CurrentScore.runs);
+            Assert.AreEqual(0, ledger.Players.Count);
+        }
+
+        [Test]
         public void InvalidDeliveryDoesNotAddNonStrikerParticipation()
         {
             var ledger = new PlayerPerformanceLedger();
