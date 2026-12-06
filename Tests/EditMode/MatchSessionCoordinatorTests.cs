@@ -21,6 +21,36 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void SixLegalDotBallsAwardOneMaidenToTheBowler()
+        {
+            var ledger = new PlayerPerformanceLedger();
+            var match = new MatchSessionCoordinator("maiden-01", "A", "B", "A", 5, 10, ledger);
+            match.Start();
+            for (int i = 0; i < 6; i++)
+                match.RegisterDelivery(new DeliveryOutcome
+                {
+                    strikerId = "batter-01", bowlerId = "bowler-01", batterRuns = 0
+                }, "batter-02");
+
+            PlayerPerformanceRecord seasonBowler = null;
+            foreach (var row in ledger.Players) if (row.playerId == "bowler-01") seasonBowler = row;
+            Assert.IsNotNull(seasonBowler);
+            Assert.AreEqual(1, seasonBowler.maidens);
+            Assert.AreEqual(1, ledger.GetPlayerMatchHistory("bowler-01")[0].maidens);
+        }
+
+        [Test]
+        public void BowlerCannotChangeBeforeSixLegalBallsCompleteTheOver()
+        {
+            var match = new MatchSessionCoordinator("over-bowler-01", "A", "B", "A", 5, 10);
+            match.Start();
+            match.RegisterDelivery(new DeliveryOutcome { strikerId = "a1", bowlerId = "b1" }, "a2");
+            Assert.Throws<InvalidOperationException>(() => match.RegisterDelivery(
+                new DeliveryOutcome { strikerId = "a1", bowlerId = "b2" }, "a2"));
+            Assert.AreEqual(1, match.CurrentScore.legalBalls);
+        }
+
+        [Test]
         public void SecondInningsGetsCorrectTargetAndCanWinByWickets()
         {
             var ledger = new PlayerPerformanceLedger();
