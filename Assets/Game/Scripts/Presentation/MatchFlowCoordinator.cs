@@ -46,6 +46,7 @@ namespace IPLLegends.Presentation
         private int currentOverRuns;
         private int currentOverWickets;
         private int currentOverLegalBalls;
+        private int currentOverBowlerRuns;
         private string lastStatus = "Ready";
 
         public MatchFlowState State => flow.State;
@@ -144,6 +145,7 @@ namespace IPLLegends.Presentation
             DeliveryOutcome outcome = DeliveryAdjudicator.Adjudicate(evidence);
             InningsSnapshot snapshot = scoring.RegisterDelivery(outcome);
             performanceLedger.RegisterDelivery(outcome, battingTeam, bowlingTeam);
+            currentOverBowlerRuns += outcome.BowlerConcededRuns;
             int previousPartnershipRuns = partnershipRuns;
             partnershipRuns += outcome.TotalRuns;
             currentOverRuns += outcome.TotalRuns;
@@ -155,6 +157,12 @@ namespace IPLLegends.Presentation
             if (outcome.isWicket) currentOverWickets++;
             bool overEnded = OverProgress.HasOverCompleted(before.legalBalls, snapshot.legalBalls);
             bool overComplete = !snapshot.isComplete && overEnded;
+            if (overEnded && currentOverLegalBalls == 6)
+            {
+                int completedOverNumber = before.legalBalls / 6 + 1;
+                performanceLedger.RegisterCompletedOver(matchId + "|I1|O" + completedOverNumber,
+                    bowlerId, bowlingTeam, currentOverLegalBalls, currentOverBowlerRuns);
+            }
             bool batterChange = outcome.isWicket && !snapshot.isComplete;
 
             bool dismissedWasStriker = outcome.isWicket && outcome.dismissedPlayerId == strikerId;
@@ -230,6 +238,7 @@ namespace IPLLegends.Presentation
                 currentOverRuns = 0;
                 currentOverWickets = 0;
                 currentOverLegalBalls = 0;
+                currentOverBowlerRuns = 0;
             }
 
             if (battingContact != null) battingContact.ClearPendingShot();
