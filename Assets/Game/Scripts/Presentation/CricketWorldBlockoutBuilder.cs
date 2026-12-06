@@ -33,6 +33,7 @@ namespace IPLLegends.Presentation
 
         private const string GeneratedRootName = "__GeneratedCricketWorld";
         private Transform generatedRoot;
+        private readonly List<Material> generatedMaterials = new List<Material>();
 
         private void Start()
         {
@@ -83,10 +84,19 @@ namespace IPLLegends.Presentation
         public void ClearGenerated()
         {
             Transform old = transform.Find(GeneratedRootName);
-            if (old == null) return;
-            if (Application.isPlaying) Destroy(old.gameObject);
-            else DestroyImmediate(old.gameObject);
+            if (old != null)
+            {
+                if (Application.isPlaying) Destroy(old.gameObject);
+                else DestroyImmediate(old.gameObject);
+            }
             generatedRoot = null;
+            for (int i = 0; i < generatedMaterials.Count; i++)
+            {
+                if (generatedMaterials[i] == null) continue;
+                if (Application.isPlaying) Destroy(generatedMaterials[i]);
+                else DestroyImmediate(generatedMaterials[i]);
+            }
+            generatedMaterials.Clear();
         }
 
         public void SetStadium(string id)
@@ -377,6 +387,9 @@ namespace IPLLegends.Presentation
             filter.sharedMesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
+            // The ball needs a static collision surface; without this the blockout floor is visual only.
+            var meshCollider = go.AddComponent<MeshCollider>();
+            meshCollider.sharedMesh = mesh;
         }
 
         private void CreateBoxMesh(string label, Transform parent, Vector3 center, Vector3 size, Material material)
@@ -403,11 +416,12 @@ namespace IPLLegends.Presentation
             var renderer = go.AddComponent<MeshRenderer>(); renderer.sharedMaterial = material;
         }
 
-        private static Material MakeMaterial(string label, Color color)
+        private Material MakeMaterial(string label, Color color)
         {
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
             var material = new Material(shader) { name = label, color = color };
+            generatedMaterials.Add(material);
             return material;
         }
 
