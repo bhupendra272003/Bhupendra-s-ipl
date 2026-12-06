@@ -15,6 +15,9 @@ The Impact Player panel updates the authoritative ImpactPlayerTeamState through 
 - Snapshot round-trip with a player transferring between franchises.
 - Career JSON save/load retains season stats and award eligibility.
 - Duplicate player/team rows are rejected to avoid double counting.
+- Schema 1 career migration retains franchise data and initializes an empty stats snapshot.
+- No-ball byes and no-ball boundary byes add the penalty run without charging bye runs to the bowler.
+- No-ball byes are included in the bowler no-ball count and excluded from legal-ball totals.
 
 ## Validation
 Static source review only. Unity compilation, EditMode tests, PlayMode tests, scene wiring, Android build and device testing have not been run.
