@@ -33,6 +33,7 @@ namespace IPLLegends.Tournament
         public int runs;
         public int wickets;
         public int legalBalls;
+        public int unsuccessfulReviewsUsed;
         public bool isComplete;
         public string completionReason;
         public List<string> dismissedBatterIds = new List<string>();
