@@ -65,7 +65,7 @@ namespace IPLLegends.Tests
                 wicketKind = WicketKind.Caught, dismissedPlayerId = "b2", fielderId = "a1"
             });
             Assert.AreEqual(SuperOverSeriesStatus.SecondInnings, series.Status);
-            Assert.AreEqual(2, series.CurrentWickets);
+            Assert.AreEqual(2, series.FirstInningsWickets);
             Assert.AreEqual(0, series.CurrentLegalBalls);
         }
 
