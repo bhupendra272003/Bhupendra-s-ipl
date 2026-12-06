@@ -89,7 +89,7 @@ namespace IPLLegends.Rules
             if (outcome.isWicket)
             {
                 wickets++;
-                if (outcome.wicketKind != WicketKind.RunOut && outcome.wicketKind != WicketKind.RetiredOut)
+                if (outcome.CreditsBowlerWithWicket)
                     bowler.wickets++;
             }
 
