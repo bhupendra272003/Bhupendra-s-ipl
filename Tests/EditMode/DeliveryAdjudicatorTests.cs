@@ -1,0 +1,128 @@
+using System;
+using NUnit.Framework;
+using IPLLegends.Rules;
+
+namespace IPLLegends.Tests
+{
+    public sealed class DeliveryAdjudicatorTests
+    {
+        private static DeliveryAdjudicationInput Input() => new DeliveryAdjudicationInput
+        {
+            strikerId = "bat1", bowlerId = "bowl1", call = DeliveryCall.Fair
+        };
+
+        [Test]
+        public void FairFourIsCreditedToBatter()
+        {
+            var input = Input();
+            input.boundary = BoundaryResult.Four;
+            DeliveryOutcome outcome = DeliveryAdjudicator.Adjudicate(input);
+            Assert.AreEqual(4, outcome.batterRuns);
+            Assert.AreEqual(4, outcome.TotalRuns);
+            Assert.IsTrue(outcome.IsLegalBall);
+        }
+
+        [Test]
+        public void BoundaryBeforeGroundIsSix()
+        {
+            Assert.AreEqual(BoundaryResult.Six, DeliveryAdjudicator.ClassifyBoundary(false));
+        }
+
+        [Test]
+        public void BoundaryAfterGroundIsFour()
+        {
+            Assert.AreEqual(BoundaryResult.Four, DeliveryAdjudicator.ClassifyBoundary(true));
+        }
+
+        [Test]
+        public void WideIncludesPenaltyAndIsNotLegal()
+        {
+            var input = Input();
+            input.call = DeliveryCall.Wide;
+            DeliveryOutcome outcome = DeliveryAdjudicator.Adjudicate(input);
+            Assert.AreEqual(1, outcome.TotalRuns);
+            Assert.IsFalse(outcome.IsLegalBall);
+        }
+
+        [Test]
+        public void NoBallIncludesPenaltyAndCanAlsoCreditBatterRuns()
+        {
+            var input = Input();
+            input.call = DeliveryCall.NoBall;
+            input.batterRuns = 4;
+            DeliveryOutcome outcome = DeliveryAdjudicator.Adjudicate(input);
+            Assert.AreEqual(5, outcome.TotalRuns);
+            Assert.IsFalse(outcome.IsLegalBall);
+        }
+
+        [Test]
+        public void ByeBoundaryIsCreditedAsExtras()
+        {
+            var input = Input();
+            input.runningExtraType = ExtraType.Bye;
+            input.boundary = BoundaryResult.Four;
+            DeliveryOutcome outcome = DeliveryAdjudicator.Adjudicate(input);
+            Assert.AreEqual(0, outcome.batterRuns);
+            Assert.AreEqual(4, outcome.extraRuns);
+            Assert.AreEqual(0, outcome.BowlerConcededRuns);
+        }
+
+        [Test]
+        public void CatchRequiresCleanControlBeforeGroundContact()
+        {
+            Assert.IsTrue(DeliveryAdjudicator.IsCatchOut(true, false));
+            Assert.IsFalse(DeliveryAdjudicator.IsCatchOut(true, true));
+            Assert.IsFalse(DeliveryAdjudicator.IsCatchOut(false, false));
+        }
+
+        [Test]
+        public void RunOutRequiresWicketBrokenBeforeGrounding()
+        {
+            Assert.IsTrue(DeliveryAdjudicator.IsRunOut(true, false));
+            Assert.IsFalse(DeliveryAdjudicator.IsRunOut(true, true));
+            Assert.IsFalse(DeliveryAdjudicator.IsRunOut(false, false));
+        }
+
+        [Test]
+        public void CatchOnNoBallIsRejected()
+        {
+            var input = Input();
+            input.call = DeliveryCall.NoBall;
+            input.isWicket = true;
+            input.wicketKind = WicketKind.Caught;
+            input.dismissedPlayerId = "bat1";
+            Assert.Throws<InvalidOperationException>(() => DeliveryAdjudicator.Adjudicate(input));
+        }
+
+        [Test]
+        public void RunOutOnNoBallIsAllowed()
+        {
+            var input = Input();
+            input.call = DeliveryCall.NoBall;
+            input.isWicket = true;
+            input.wicketKind = WicketKind.RunOut;
+            input.dismissedPlayerId = "bat1";
+            Assert.IsTrue(DeliveryAdjudicator.Adjudicate(input).isWicket);
+        }
+
+        [Test]
+        public void InvalidDismissalOnWideIsRejected()
+        {
+            var input = Input();
+            input.call = DeliveryCall.Wide;
+            input.isWicket = true;
+            input.wicketKind = WicketKind.Caught;
+            input.dismissedPlayerId = "bat1";
+            Assert.Throws<InvalidOperationException>(() => DeliveryAdjudicator.Adjudicate(input));
+        }
+
+        [Test]
+        public void MissingDismissedPlayerIsRejected()
+        {
+            var input = Input();
+            input.isWicket = true;
+            input.wicketKind = WicketKind.Bowled;
+            Assert.Throws<ArgumentException>(() => DeliveryAdjudicator.Adjudicate(input));
+        }
+    }
+}
