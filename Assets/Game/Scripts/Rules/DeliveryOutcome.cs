@@ -3,7 +3,7 @@ using System;
 namespace IPLLegends.Rules
 {
     public enum ExtraType { None, Wide, NoBall, Bye, LegBye }
-    public enum WicketKind { None, Bowled, Caught, LBW, RunOut, Stumped, HitWicket, RetiredOut }
+    public enum WicketKind { None, Bowled, Caught, LBW, RunOut, Stumped, HitWicket, RetiredOut, ObstructingField, HitBallTwice }
 
     /// <summary>One completed delivery as adjudicated by the match/physics layer.</summary>
     [Serializable]
@@ -41,5 +41,9 @@ namespace IPLLegends.Rules
         public int BowlerConcededRuns => batterRuns + PenaltyExtra +
             (extraType == ExtraType.Bye || extraType == ExtraType.LegBye ? 0 : extraRuns);
         public bool CountsAsBallFaced => extraType != ExtraType.Wide;
+        public bool CreditsBowlerWithWicket => isWicket &&
+            (wicketKind == WicketKind.Bowled || wicketKind == WicketKind.Caught ||
+             wicketKind == WicketKind.LBW || wicketKind == WicketKind.Stumped ||
+             wicketKind == WicketKind.HitWicket);
     }
 }
