@@ -185,6 +185,11 @@ namespace IPLLegends.Players
             return result;
         }
 
+        public List<PlayerPerformanceRecord> GetTournamentPlayerTotals()
+        {
+            return AggregateTournamentPlayers();
+        }
+
         private List<PlayerPerformanceRecord> AggregateTournamentPlayers()
         {
             var aggregate = new List<PlayerPerformanceRecord>();
