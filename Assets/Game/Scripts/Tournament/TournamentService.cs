@@ -120,7 +120,6 @@ namespace IPLLegends.Tournament
             fixture.isTied = result.resultType == MatchResultType.Tie;
             fixture.winnerTeamId = result.winnerTeamId;
             fixture.superOverSeries = SuperOverSeriesService.CloneSnapshot(result.superOverSeries);
-            fixture.superOverSeries = SuperOverSeriesService.CloneSnapshot(result.superOverSeries);
             fixture.status = TournamentFixtureStatus.Completed;
 
             ApplyPlayedPoints(fixture.homeTeamId, fixture.awayTeamId, fixture.isTied, result.winnerTeamId);
@@ -216,6 +215,7 @@ namespace IPLLegends.Tournament
 
             string winner = homeRank < awayRank ? fixture.homeTeamId : fixture.awayTeamId;
             fixture.decidedByLeaguePosition = true;
+            fixture.superOverSeries = superOverSeries.ExportSnapshot();
             AdvancePlayoff(fixture, winner);
         }
 
@@ -345,6 +345,7 @@ namespace IPLLegends.Tournament
 
         private void StorePlayoffScore(TournamentFixture fixture, MatchResult result)
         {
+            fixture.superOverSeries = SuperOverSeriesService.CloneSnapshot(result.superOverSeries);
             if (result.firstBattingTeamId == fixture.homeTeamId)
             {
                 fixture.homeRuns = result.firstInningsRuns; fixture.awayRuns = result.secondInningsRuns;
