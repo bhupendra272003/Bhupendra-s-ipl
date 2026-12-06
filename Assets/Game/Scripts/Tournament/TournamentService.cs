@@ -206,6 +206,8 @@ namespace IPLLegends.Tournament
             if (fixture.stage == TournamentFixtureStage.League)
                 throw new InvalidOperationException("League-position fallback applies only to playoff fixtures.");
             EnsureScheduled(fixture);
+            if (!SuperOverTeamsMatchFixture(superOverSeries.ExportSnapshot(), fixture))
+                throw new InvalidOperationException("The abandoned Super Over must belong to the scheduled playoff teams.");
 
             List<TournamentStanding> table = GetPointsTable();
             int homeRank = FindStandingRank(table, fixture.homeTeamId);
@@ -313,8 +315,9 @@ namespace IPLLegends.Tournament
                 if (result.winnerTeamId != null || result.firstInningsRuns != result.secondInningsRuns)
                     throw new ArgumentException("A tied result must have equal scores and no winner.", nameof(result));
                 if (result.superOverSeries == null ||
-                    result.superOverSeries.status != SuperOverSeriesStatus.Abandoned)
-                    throw new ArgumentException("A final tied match result requires an abandoned Super Over series.", nameof(result));
+                    result.superOverSeries.status != SuperOverSeriesStatus.Abandoned ||
+                    !SuperOverTeamsMatchFixture(result.superOverSeries, fixture))
+                    throw new ArgumentException("A final tied match result requires an abandoned Super Over series for the scheduled teams.", nameof(result));
             }
             else if (result.resultType == MatchResultType.SuperOverWinner)
             {
@@ -323,8 +326,9 @@ namespace IPLLegends.Tournament
                 if (result.firstInningsRuns != result.secondInningsRuns ||
                     result.superOverSeries == null ||
                     result.superOverSeries.status != SuperOverSeriesStatus.Completed ||
-                    result.superOverSeries.winnerTeamId != result.winnerTeamId)
-                    throw new ArgumentException("A Super Over winner requires a tied regulation score and a matching completed Super Over series.", nameof(result));
+                    result.superOverSeries.winnerTeamId != result.winnerTeamId ||
+                    !SuperOverTeamsMatchFixture(result.superOverSeries, fixture))
+                    throw new ArgumentException("A Super Over winner requires a tied regulation score and a matching completed Super Over series for the scheduled teams.", nameof(result));
             }
             else
             {
@@ -428,6 +432,13 @@ namespace IPLLegends.Tournament
                 throw new InvalidOperationException("This fixture has already been recorded.");
             if (string.IsNullOrWhiteSpace(fixture.homeTeamId) || string.IsNullOrWhiteSpace(fixture.awayTeamId))
                 throw new InvalidOperationException("The playoff fixture is waiting for its qualifying teams.");
+        }
+
+        private static bool SuperOverTeamsMatchFixture(SuperOverSeriesSnapshot series, TournamentFixture fixture)
+        {
+            if (series == null) return false;
+            return (series.teamOneId == fixture.homeTeamId && series.teamTwoId == fixture.awayTeamId) ||
+                   (series.teamOneId == fixture.awayTeamId && series.teamTwoId == fixture.homeTeamId);
         }
 
         private static bool TeamsMatchFixture(TournamentFixture fixture, string first, string second)
