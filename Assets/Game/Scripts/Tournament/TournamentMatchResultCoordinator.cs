@@ -159,7 +159,7 @@ namespace IPLLegends.Tournament
                 SuperOverRoundSnapshot b = second.rounds[i];
                 if (a == null || b == null || a.roundNumber != b.roundNumber ||
                     a.firstBattingTeamId != b.firstBattingTeamId || a.secondBattingTeamId != b.secondBattingTeamId ||
-                    a.winnerTeamId != b.winnerTeamId || a.isTied != b.isTied ||
+                    a.winnerTeamId != b.winnerTeamId || a.isTied != b.isTied || a.isAbandoned != b.isAbandoned ||
                     !SameNomination(a.firstTeamNomination, b.firstTeamNomination) ||
                     !SameNomination(a.secondTeamNomination, b.secondTeamNomination) ||
                     !SameInnings(a.firstInnings, b.firstInnings) ||
