@@ -11,4 +11,13 @@
 - [ ] **M9 — Career depth:** player growth, scouting, injuries, fatigue, staff impact, contracts and season progression.
 - [ ] **M10 — Android optimization and release:** device profiling, quality tiers, memory/thermal tuning, offline integrity, QA and APK/AAB.
 
+## Match UI and controls prototype
+- [x] Add touch command contracts for batting shots, running intent and bowling delivery.
+- [x] Add swipe-based eight-direction batting pad and shot selection/timing controls.
+- [x] Add drag-to-target bowling pad, delivery selection, power slider and release control.
+- [ ] Create and wire actual Unity Match scene and responsive HUD.
+- [ ] Connect UI commands to the shared match engine and add tutorial/accessibility options.
+- [ ] Import and validate original/free 3D assets, cricket animations and audio.
+- [ ] Profile graphics and controls on real Android devices.
+
 Milestones are gated by tests and playable acceptance criteria. No complete-game claim until match, tournament and career loops are implemented and tested on Android hardware.
