@@ -23,6 +23,8 @@ namespace IPLLegends.Rules
             if (batterRuns < 0 || batterRuns > 6) throw new ArgumentOutOfRangeException(nameof(batterRuns));
             if (extraRuns < 0 || extraRuns > 6) throw new ArgumentOutOfRangeException(nameof(extraRuns));
             if (extraType == ExtraType.Wide && batterRuns != 0) throw new InvalidOperationException("A wide cannot be credited as batter runs.");
+            if ((extraType == ExtraType.Bye || extraType == ExtraType.LegBye) && batterRuns != 0)
+                throw new InvalidOperationException("Bye and leg-bye runs cannot also be credited to the batter.");
             if (extraType == ExtraType.None && extraRuns != 0) throw new InvalidOperationException("Extra runs require an extras type.");
             if (isNoBall && extraType == ExtraType.Wide) throw new InvalidOperationException("A delivery cannot be both a wide and a no-ball.");
             if (isWicket && (wicketKind == WicketKind.None || string.IsNullOrWhiteSpace(dismissedPlayerId)))
