@@ -1,0 +1,129 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using IPLLegends.Players;
+using IPLLegends.Rules;
+using IPLLegends.Franchise;
+
+namespace IPLLegends.Tests
+{
+    public sealed class PlayerAwardsImpactAndStadiumTests
+    {
+        private static DeliveryOutcome Ball(string striker, string bowler, int runs = 0) =>
+            new DeliveryOutcome { strikerId = striker, bowlerId = bowler, batterRuns = runs };
+
+        [Test]
+        public void PlayerOfTheMatchRecognizesBowlingAndBattingImpact()
+        {
+            var ledger = new PlayerPerformanceLedger();
+            ledger.BeginMatch("final-01");
+            ledger.RegisterDelivery(Ball("batter", "bowler", 6), "home", "away");
+            ledger.RegisterDelivery(new DeliveryOutcome { strikerId = "opponent", bowlerId = "bowler",
+                isWicket = true, wicketKind = WicketKind.Bowled, dismissedPlayerId = "opponent" }, "away", "home");
+            var award = PlayerAwardEngine.GetPlayerOfTheMatch(ledger, "final-01");
+            Assert.IsNotNull(award);
+            Assert.AreEqual("bowler", award.playerId);
+            Assert.AreEqual(PlayerAwardType.PlayerOfTheMatch, award.awardType);
+        }
+
+        [Test]
+        public void ManualPlayerOfMatchOverrideIsHonoured()
+        {
+            var ledger = new PlayerPerformanceLedger();
+            ledger.BeginMatch("m1");
+            ledger.RegisterDelivery(Ball("batter", "bowler", 4), "home", "away");
+            var award = PlayerAwardEngine.GetPlayerOfTheMatch(ledger, "m1", "batter");
+            Assert.AreEqual("batter", award.playerId);
+            Assert.IsTrue(award.manuallyOverridden);
+        }
+
+        [Test]
+        public void PlayerOfTournamentUsesCombinedSeasonPerformance()
+        {
+            var ledger = new PlayerPerformanceLedger();
+            ledger.BeginMatch("m1");
+            ledger.RegisterDelivery(Ball("star", "bowler", 6), "home", "away");
+            ledger.RegisterDelivery(Ball("star", "bowler", 4), "home", "away");
+            ledger.BeginMatch("m2");
+            ledger.RegisterDelivery(Ball("star", "bowler", 6), "home", "away");
+            var award = PlayerAwardEngine.GetPlayerOfTheTournament(ledger);
+            Assert.AreEqual("star", award.playerId);
+        }
+
+        [Test]
+        public void ImpactPlayerCanEnterFromNominatedListAndCannotBeReused()
+        {
+            var rules = new ImpactPlayerRuleset();
+            var state = new ImpactPlayerTeamState { teamId = "CSK", isBattingTeam = true };
+            state.playingXIPlayerIds.Add("outgoing");
+            state.nominatedSubstituteIds.Add("impact");
+            var request = new ImpactPlayerRequest { incomingPlayer = Player("impact", "IND"),
+                replacedPlayerId = "outgoing", window = ImpactSubstitutionWindow.StartOfInnings,
+                currentOverNumber = 0, oversPerSide = 20 };
+            ImpactPlayerDecision decision;
+            Assert.IsTrue(ImpactPlayerSubstitutionService.Apply(rules, state, request, out decision));
+            Assert.IsTrue(decision.canBatInCurrentInnings);
+            Assert.IsFalse(state.playingXIPlayerIds.Contains("outgoing"));
+            Assert.IsTrue(state.replacedPlayerIds.Contains("outgoing"));
+            Assert.IsFalse(ImpactPlayerSubstitutionService.Validate(rules, state, request).isAllowed);
+        }
+
+        [Test]
+        public void OverseasImpactPlayerBlockedWhenStartingXiAlreadyHasFourOverseas()
+        {
+            var state = new ImpactPlayerTeamState { overseasPlayersInStartingXI = 4,
+                overseasPlayersCurrentlyOnField = 4, isBattingTeam = false };
+            state.playingXIPlayerIds.Add("outgoing");
+            state.nominatedSubstituteIds.Add("overseas-impact");
+            var request = new ImpactPlayerRequest { incomingPlayer = Player("overseas-impact", "AUS"),
+                replacedPlayerId = "outgoing", window = ImpactSubstitutionWindow.StartOfInnings,
+                currentOverNumber = 0, oversPerSide = 20 };
+            var decision = ImpactPlayerSubstitutionService.Validate(new ImpactPlayerRuleset(), state, request);
+            Assert.IsFalse(decision.isAllowed);
+        }
+
+        [Test]
+        public void ImpactPlayerDisabledForFiveOverQuickMatch()
+        {
+            var state = new ImpactPlayerTeamState { isBattingTeam = true };
+            state.playingXIPlayerIds.Add("outgoing");
+            state.nominatedSubstituteIds.Add("impact");
+            var request = new ImpactPlayerRequest { incomingPlayer = Player("impact", "IND"),
+                replacedPlayerId = "outgoing", window = ImpactSubstitutionWindow.StartOfInnings,
+                currentOverNumber = 0, oversPerSide = 5 };
+            Assert.IsFalse(ImpactPlayerSubstitutionService.Validate(new ImpactPlayerRuleset(), state, request).isAllowed);
+        }
+
+        [Test]
+        public void ImpactPlayerCannotBecomeTwelfthBatterWhenOutgoingPlayerAlreadyBatted()
+        {
+            var state = new ImpactPlayerTeamState { isBattingTeam = true };
+            state.playingXIPlayerIds.Add("outgoing");
+            state.nominatedSubstituteIds.Add("impact");
+            state.battersWhoHaveBatted.Add("outgoing");
+            var request = new ImpactPlayerRequest { incomingPlayer = Player("impact", "IND"),
+                replacedPlayerId = "outgoing", window = ImpactSubstitutionWindow.FallOfWicket,
+                currentOverNumber = 4, oversPerSide = 20 };
+            var decision = ImpactPlayerSubstitutionService.Validate(new ImpactPlayerRuleset(), state, request);
+            Assert.IsTrue(decision.isAllowed);
+            Assert.IsFalse(decision.canBatInCurrentInnings);
+            Assert.IsFalse(decision.canBatWhenTeamBats);
+        }
+
+        [Test]
+        public void StadiumCatalogHasTenPrimaryAndSeason2026HasThirteenHomeAssignments()
+        {
+            int primary = 0;
+            foreach (var stadium in IPLStadiumCatalog.All) if (stadium.isPrimaryHomeGround) primary++;
+            Assert.AreEqual(10, primary);
+            Assert.AreEqual(13, IPLStadiumCatalog.GetSeasonAssignments(2026).Count);
+            Assert.AreEqual("Jaipur", IPLStadiumCatalog.GetById("sawai-mansingh").city);
+            Assert.AreEqual(2, IPLStadiumCatalog.GetFranchiseGrounds("RR").Count);
+        }
+
+        private static PlayerRecord Player(string id, string country)
+        {
+            return new PlayerRecord { playerId = id, displayName = id, countryCode = country,
+                countryName = country == "IND" ? "India" : "Australia" };
+        }
+    }
+}
