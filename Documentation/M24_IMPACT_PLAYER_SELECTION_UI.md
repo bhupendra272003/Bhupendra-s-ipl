@@ -39,3 +39,11 @@ Static source review only. Unity compilation, EditMode/PlayMode tests, prefab/sc
 6. Before a new opportunity, call SetMatchContext. Call RefreshOptions after nominations or XI membership changes.
 
 Tests are authored, not executed. Unity compilation, EditMode execution, actual scene wiring, Android build, device testing and airplane-mode verification remain pending.
+
+
+## Validation hardening added in M24
+- The request can include the outgoing PlayerRecord; the rules service verifies its ID and overseas status against the selected XI player, preventing the UI caller from accidentally supplying a mismatched overseas flag.
+- Rejects negative/invalid usage counters, negative overseas counts, impossible over numbers, invalid season limits and inconsistent player records.
+- The panel passes the outgoing roster record into the rules service and no longer calls Normalize on caller-owned roster objects.
+- Player labels safely fall back to player ID/country placeholders when optional display fields are missing.
+- Added regression tests for mismatched outgoing player records and impossible over/negative overseas state.
