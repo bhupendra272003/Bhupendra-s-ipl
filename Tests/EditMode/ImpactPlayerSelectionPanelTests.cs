@@ -66,6 +66,40 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void MatchPreflightCanRejectWithoutMutatingTeamState()
+        {
+            var root = new GameObject("ImpactPlayerSelectionPanelPreflightTest");
+            try
+            {
+                var incomingDropdown = root.AddComponent<Dropdown>();
+                var replacedDropdown = root.AddComponent<Dropdown>();
+                var applyButton = root.AddComponent<Button>();
+                var panel = root.AddComponent<ImpactPlayerSelectionPanel>();
+                SetField(panel, "incomingPlayerDropdown", incomingDropdown);
+                SetField(panel, "replacedPlayerDropdown", replacedDropdown);
+                SetField(panel, "applyButton", applyButton);
+
+                var incoming = new PlayerRecord { playerId = "impact-02", displayName = "Impact Player", countryCode = "IND" };
+                var outgoing = new PlayerRecord { playerId = "starter-02", displayName = "Starter", countryCode = "IND" };
+                var state = new ImpactPlayerTeamState { teamId = "MI", isBattingTeam = false };
+                state.playingXIPlayerIds.Add(outgoing.playerId);
+                state.nominatedSubstituteIds.Add(incoming.playerId);
+                panel.Configure(new ImpactPlayerRuleset(), state, new[] { incoming, outgoing },
+                    ImpactSubstitutionWindow.StartOfInnings, 1, 0, 20);
+                incomingDropdown.value = 1;
+                replacedDropdown.value = 1;
+                panel.SubstitutionPreflight += (player, replacedId, decision) => false;
+
+                panel.ApplySelection();
+
+                CollectionAssert.Contains(state.playingXIPlayerIds, outgoing.playerId);
+                CollectionAssert.DoesNotContain(state.playingXIPlayerIds, incoming.playerId);
+                Assert.AreEqual(0, state.impactPlayersUsed);
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        [Test]
         public void UnconfiguredPanelDoesNotEnableApplyButton()
         {
             var root = new GameObject("ImpactPlayerSelectionPanelTest");
