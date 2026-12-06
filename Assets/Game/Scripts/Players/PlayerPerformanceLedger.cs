@@ -103,11 +103,12 @@ namespace IPLLegends.Players
             if (outcome.isWicket)
             {
                 var dismissed = GetOrCreate(outcome.dismissedPlayerId, battingTeamId);
-                GetOrCreateMatch(outcome.dismissedPlayerId, battingTeamId);
+                MatchPlayerPerformance dismissedMatch = GetOrCreateMatch(outcome.dismissedPlayerId, battingTeamId);
                 if (!inningsParticipants.Contains(outcome.dismissedPlayerId))
                 {
                     inningsParticipants.Add(outcome.dismissedPlayerId);
                     dismissed.battingInnings++;
+                    dismissedMatch.battingInnings++;
                 }
                 dismissed.dismissals++;\n                GetOrCreateMatch(outcome.dismissedPlayerId, battingTeamId).dismissals++;
             }
