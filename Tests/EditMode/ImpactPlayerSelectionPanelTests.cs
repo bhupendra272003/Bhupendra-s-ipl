@@ -135,6 +135,53 @@ namespace IPLLegends.Tests
             Assert.IsFalse(ImpactPlayerSubstitutionService.Validate(rules, state, request).isAllowed);
         }
 
+        [Test]
+        public void MatchBridgeForwardsApprovedSubstitutionToUnityAndTypedEvents()
+        {
+            var root = new GameObject("ImpactPlayerBridgeTest");
+            try
+            {
+                var incomingDropdown = root.AddComponent<Dropdown>();
+                var replacedDropdown = root.AddComponent<Dropdown>();
+                var applyButton = root.AddComponent<Button>();
+                var eligibilityText = root.AddComponent<Text>();
+                var statusText = root.AddComponent<Text>();
+                var panel = root.AddComponent<ImpactPlayerSelectionPanel>();
+                SetField(panel, "incomingPlayerDropdown", incomingDropdown);
+                SetField(panel, "replacedPlayerDropdown", replacedDropdown);
+                SetField(panel, "applyButton", applyButton);
+                SetField(panel, "eligibilityText", eligibilityText);
+                SetField(panel, "statusText", statusText);
+
+                var incoming = new PlayerRecord { playerId = "impact-bridge", displayName = "Impact", countryCode = "IND" };
+                var outgoing = new PlayerRecord { playerId = "starter-bridge", displayName = "Starter", countryCode = "IND" };
+                var state = new ImpactPlayerTeamState { teamId = "CSK", isBattingTeam = false };
+                state.playingXIPlayerIds.Add(outgoing.playerId);
+                state.nominatedSubstituteIds.Add(incoming.playerId);
+                panel.Configure(new ImpactPlayerRuleset(), state, new[] { incoming, outgoing },
+                    ImpactSubstitutionWindow.StartOfInnings, 1, 0, 20);
+
+                var bridge = root.AddComponent<ImpactPlayerMatchBridge>();
+                var unityEvent = new ImpactPlayerLineupUnityEvent();
+                string unityIncoming = null, unityOutgoing = null;
+                unityEvent.AddListener((incomingId, outgoingId) => { unityIncoming = incomingId; unityOutgoing = outgoingId; });
+                SetField(bridge, "onLineupReplacementRequested", unityEvent);
+                bridge.SetSelectionPanel(panel);
+                bool typedRaised = false;
+                bridge.LineupReplacementRequested += (player, outgoingId, decision) =>
+                    typedRaised = player.playerId == incoming.playerId && outgoingId == outgoing.playerId && decision.isAllowed;
+
+                incomingDropdown.value = 1;
+                replacedDropdown.value = 1;
+                applyButton.onClick.Invoke();
+
+                Assert.IsTrue(typedRaised);
+                Assert.AreEqual(incoming.playerId, unityIncoming);
+                Assert.AreEqual(outgoing.playerId, unityOutgoing);
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
         private static void SetField(object target, string fieldName, object value)
         {
             FieldInfo field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
