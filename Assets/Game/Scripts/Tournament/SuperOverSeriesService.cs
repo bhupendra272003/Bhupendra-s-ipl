@@ -112,9 +112,13 @@ namespace IPLLegends.Tournament
             IList<string> teamTwoMatchRoster)
         {
             if (string.IsNullOrWhiteSpace(matchId)) throw new ArgumentException("Match ID is required.", nameof(matchId));
-            if (string.IsNullOrWhiteSpace(teamOneId) || string.IsNullOrWhiteSpace(teamTwoId) || teamOneId == teamTwoId)
+            string normalizedTeamOne = teamOneId == null ? string.Empty : teamOneId.Trim();
+            string normalizedTeamTwo = teamTwoId == null ? string.Empty : teamTwoId.Trim();
+            string normalizedSecondBatting = teamBattedSecondInRegulation == null ? string.Empty : teamBattedSecondInRegulation.Trim();
+            if (string.IsNullOrWhiteSpace(normalizedTeamOne) || string.IsNullOrWhiteSpace(normalizedTeamTwo) ||
+                normalizedTeamOne == normalizedTeamTwo)
                 throw new ArgumentException("Two distinct match teams are required.");
-            if (teamBattedSecondInRegulation != teamOneId && teamBattedSecondInRegulation != teamTwoId)
+            if (normalizedSecondBatting != normalizedTeamOne && normalizedSecondBatting != normalizedTeamTwo)
                 throw new ArgumentException("The regulation second-batting team must be one of the match teams.", nameof(teamBattedSecondInRegulation));
             teamOneRoster = ValidateRoster(teamOneMatchRoster, nameof(teamOneMatchRoster));
             teamTwoRoster = ValidateRoster(teamTwoMatchRoster, nameof(teamTwoMatchRoster));
@@ -123,10 +127,10 @@ namespace IPLLegends.Tournament
             data = new SuperOverSeriesSnapshot
             {
                 matchId = matchId.Trim(),
-                teamOneId = teamOneId.Trim(),
-                teamTwoId = teamTwoId.Trim(),
-                regulationSecondBattingTeamId = teamBattedSecondInRegulation.Trim(),
-                nextRoundFirstBattingTeamId = teamBattedSecondInRegulation.Trim(),
+                teamOneId = normalizedTeamOne,
+                teamTwoId = normalizedTeamTwo,
+                regulationSecondBattingTeamId = normalizedSecondBatting,
+                nextRoundFirstBattingTeamId = normalizedSecondBatting,
                 currentRoundNumber = 1,
                 status = SuperOverSeriesStatus.AwaitingNominations
             };
@@ -138,42 +142,50 @@ namespace IPLLegends.Tournament
             if (data.status != SuperOverSeriesStatus.AwaitingNominations &&
                 data.status != SuperOverSeriesStatus.TieRequiresNextRound)
                 throw new InvalidOperationException("Team nominations can only be submitted before a Super Over round.");
-            if (teamId != data.teamOneId && teamId != data.teamTwoId)
+            string normalizedTeamId = teamId == null ? string.Empty : teamId.Trim();
+            string normalizedBowlerId = bowlerId == null ? string.Empty : bowlerId.Trim();
+            string normalizedBallId = selectedBallId == null ? string.Empty : selectedBallId.Trim();
+            string normalizedEndId = bowlingEndId == null ? string.Empty : bowlingEndId.Trim();
+            if (normalizedTeamId != data.teamOneId && normalizedTeamId != data.teamTwoId)
                 throw new ArgumentException("The nominated team is not part of this match.", nameof(teamId));
             if (batterIds == null || batterIds.Count != 3)
                 throw new ArgumentException("Exactly three nominated batters are required.", nameof(batterIds));
-            if (string.IsNullOrWhiteSpace(bowlerId) || string.IsNullOrWhiteSpace(selectedBallId) ||
-                string.IsNullOrWhiteSpace(bowlingEndId))
+            if (string.IsNullOrWhiteSpace(normalizedBowlerId) || string.IsNullOrWhiteSpace(normalizedBallId) ||
+                string.IsNullOrWhiteSpace(normalizedEndId))
                 throw new ArgumentException("A nominated bowler, selected ball and bowling end are required.");
 
-            HashSet<string> roster = teamId == data.teamOneId ? teamOneRoster : teamTwoRoster;
+            HashSet<string> roster = normalizedTeamId == data.teamOneId ? teamOneRoster : teamTwoRoster;
+            var normalizedBatters = new List<string>();
             var uniqueBatters = new HashSet<string>(StringComparer.Ordinal);
             foreach (string batterId in batterIds)
             {
-                if (string.IsNullOrWhiteSpace(batterId) || !roster.Contains(batterId) || !uniqueBatters.Add(batterId))
+                string normalizedBatterId = batterId == null ? string.Empty : batterId.Trim();
+                if (string.IsNullOrWhiteSpace(normalizedBatterId) || !roster.Contains(normalizedBatterId) ||
+                    !uniqueBatters.Add(normalizedBatterId))
                     throw new ArgumentException("All three nominated batters must be distinct players in the match squad.", nameof(batterIds));
-                if (WasDismissedInPreviousSuperOver(teamId, batterId))
+                if (WasDismissedInPreviousSuperOver(normalizedTeamId, normalizedBatterId))
                     throw new InvalidOperationException("A batter dismissed in a previous Super Over cannot bat in the next Super Over.");
+                normalizedBatters.Add(normalizedBatterId);
             }
-            if (!roster.Contains(bowlerId))
+            if (!roster.Contains(normalizedBowlerId))
                 throw new ArgumentException("The nominated bowler must be in the match squad.", nameof(bowlerId));
-            if (WasPreviousSuperOverBowler(teamId, bowlerId))
+            if (WasPreviousSuperOverBowler(normalizedTeamId, normalizedBowlerId))
                 throw new InvalidOperationException("A bowler who bowled the previous Super Over cannot bowl the next Super Over.");
 
-            string previousBall = teamId == data.teamOneId ? data.teamOneSelectedBallId : data.teamTwoSelectedBallId;
-            string previousEnd = teamId == data.teamOneId ? data.teamOnePreviousBowlingEndId : data.teamTwoPreviousBowlingEndId;
-            if (!string.IsNullOrWhiteSpace(previousBall) && previousBall != selectedBallId)
+            string previousBall = normalizedTeamId == data.teamOneId ? data.teamOneSelectedBallId : data.teamTwoSelectedBallId;
+            string previousEnd = normalizedTeamId == data.teamOneId ? data.teamOnePreviousBowlingEndId : data.teamTwoPreviousBowlingEndId;
+            if (!string.IsNullOrWhiteSpace(previousBall) && previousBall != normalizedBallId)
                 throw new InvalidOperationException("The same ball selected by this team must be reused in subsequent Super Overs.");
-            if (!string.IsNullOrWhiteSpace(previousEnd) && previousEnd == bowlingEndId)
+            if (!string.IsNullOrWhiteSpace(previousEnd) && previousEnd == normalizedEndId)
                 throw new InvalidOperationException("The team must bowl the next Super Over from the opposite end.");
 
-            nominations[teamId] = new SuperOverTeamNomination
+            nominations[normalizedTeamId] = new SuperOverTeamNomination
             {
-                teamId = teamId,
-                batterIds = new List<string>(batterIds),
-                bowlerId = bowlerId,
-                selectedBallId = selectedBallId,
-                bowlingEndId = bowlingEndId
+                teamId = normalizedTeamId,
+                batterIds = normalizedBatters,
+                bowlerId = normalizedBowlerId,
+                selectedBallId = normalizedBallId,
+                bowlingEndId = normalizedEndId
             };
         }
 
