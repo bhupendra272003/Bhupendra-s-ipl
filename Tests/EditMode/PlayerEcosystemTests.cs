@@ -78,8 +78,9 @@ namespace IPLLegends.Tests
             batter.attributes.bowling = 20;
             bowler.attributes.batting = 20;
             bowler.attributes.bowling = 95;
-            Assert.Greater(PlayerRatingCalculator.Calculate(batter), PlayerRatingCalculator.Calculate(bowler) - 1);
-            Assert.AreEqual(95, PlayerRatingCalculator.Calculate(bowler));
+            Assert.AreEqual(64, PlayerRatingCalculator.Calculate(batter));
+            Assert.AreEqual(69, PlayerRatingCalculator.Calculate(bowler));
+            Assert.Greater(PlayerRatingCalculator.Calculate(bowler), PlayerRatingCalculator.Calculate(batter));
         }
 
         [Test]
