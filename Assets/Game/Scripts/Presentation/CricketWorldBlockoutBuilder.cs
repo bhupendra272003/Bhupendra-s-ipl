@@ -194,24 +194,6 @@ namespace IPLLegends.Presentation
             }
         }
 
-        private static Color GetFranchiseAccent(string id)
-        {
-            switch (id)
-            {
-                case "CSK": return new Color(0.95f, 0.72f, 0.12f);
-                case "DC": return new Color(0.13f, 0.36f, 0.78f);
-                case "GT": return new Color(0.10f, 0.16f, 0.29f);
-                case "KKR": return new Color(0.36f, 0.25f, 0.57f);
-                case "LSG": return new Color(0.15f, 0.45f, 0.78f);
-                case "MI": return new Color(0.08f, 0.29f, 0.65f);
-                case "PBKS": return new Color(0.78f, 0.12f, 0.18f);
-                case "RR": return new Color(0.90f, 0.34f, 0.60f);
-                case "RCB": return new Color(0.78f, 0.12f, 0.14f);
-                case "SRH": return new Color(0.92f, 0.34f, 0.08f);
-                default: return new Color(0.28f, 0.34f, 0.39f);
-            }
-        }
-
         private void BuildOvalField(Material material)
         {
             var vertices = new Vector3[fieldSegments + 1];
