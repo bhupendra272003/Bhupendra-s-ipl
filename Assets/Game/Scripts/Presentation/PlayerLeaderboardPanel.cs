@@ -23,7 +23,7 @@ namespace IPLLegends.Presentation
             PerformanceCategory.MostRunOuts, PerformanceCategory.MostStumpings, PerformanceCategory.TopFielder
         };
 
-        private void Awake() { PopulateOptions(); }
+        private void Awake() { franchiseIds.RemoveAll(string.IsNullOrWhiteSpace); PopulateOptions(); }
         private void OnEnable()
         {
             if (categoryDropdown != null) categoryDropdown.onValueChanged.AddListener(OnSelectionChanged);
@@ -96,6 +96,24 @@ namespace IPLLegends.Presentation
                 default: return string.Empty;
             }
         }
-        private static string Title(PerformanceCategory c) => c.ToString();
+        private static string Title(PerformanceCategory c)
+        {
+            switch (c)
+            {
+                case PerformanceCategory.OrangeCap: return "Orange Cap — Top Run Scorers";
+                case PerformanceCategory.PurpleCap: return "Purple Cap — Top Wicket Takers";
+                case PerformanceCategory.MostFours: return "Most Fours";
+                case PerformanceCategory.MostSixes: return "Most Sixes";
+                case PerformanceCategory.BestStrikeRate: return "Best Strike Rate";
+                case PerformanceCategory.BestBattingAverage: return "Best Batting Average";
+                case PerformanceCategory.BestEconomy: return "Best Bowling Economy";
+                case PerformanceCategory.BestBowlingFigures: return "Best Bowling Figures";
+                case PerformanceCategory.MostCatches: return "Most Catches";
+                case PerformanceCategory.MostRunOuts: return "Most Run-outs";
+                case PerformanceCategory.MostStumpings: return "Most Stumpings";
+                case PerformanceCategory.TopFielder: return "Top Fielder";
+                default: return c.ToString();
+            }
+        }
     }
 }
