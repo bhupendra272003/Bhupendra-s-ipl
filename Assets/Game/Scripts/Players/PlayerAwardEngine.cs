@@ -48,7 +48,20 @@ namespace IPLLegends.Players
         public static PlayerAwardResult GetMostValuablePlayer(PlayerPerformanceLedger ledger,
             string manualOverridePlayerId = null)
         {
-            return GetSeasonAward(ledger, PlayerAwardType.MostValuablePlayer, manualOverridePlayerId);
+            if (ledger == null) throw new ArgumentNullException(nameof(ledger));
+            var players = ledger.GetTournamentPlayerTotals();
+            PlayerPerformanceRecord best = null;
+            float bestScore = 0f;
+            foreach (var player in players)
+            {
+                float score = ScoreMvp(player);
+                if (best == null || score > bestScore) { best = player; bestScore = score; }
+            }
+            if (!string.IsNullOrWhiteSpace(manualOverridePlayerId))
+                foreach (var player in players)
+                    if (player.playerId == manualOverridePlayerId)
+                        return Build(PlayerAwardType.MostValuablePlayer, player, ScoreMvp(player), true);
+            return best == null || bestScore <= 0f ? null : Build(PlayerAwardType.MostValuablePlayer, best, bestScore, false);
         }
 
         public static PlayerAwardResult GetEmergingPlayer(PlayerPerformanceLedger ledger,
@@ -80,6 +93,13 @@ namespace IPLLegends.Players
                 (p.legalBallsBowled > 0 ? Math.Max(-12f, Math.Min(12f, (8f - p.Economy) * (p.legalBallsBowled / 6f))) : 0f);
             float fielding = p.catches * 8f + p.runOuts * 10f + p.stumpings * 8f + p.fieldingAssists * 3f;
             return batting + bowling + fielding;
+        }
+
+        public static float ScoreMvp(PlayerPerformanceRecord p)
+        {
+            if (p == null) return 0f;
+            return p.fours * 2f + p.sixes * 3f + p.wickets * 20f + p.dotBalls +
+                p.catches * 8f + p.stumpings * 8f + p.runOuts * 8f + p.fieldingAssists * 2f;
         }
 
         public static float ScoreSeason(PlayerPerformanceRecord p)
