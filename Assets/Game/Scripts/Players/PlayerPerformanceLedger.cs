@@ -1,0 +1,200 @@
+using System;
+using System.Collections.Generic;
+using IPLLegends.Rules;
+
+namespace IPLLegends.Players
+{
+    public enum PerformanceCategory { OrangeCap, PurpleCap, MostFours, MostSixes, BestStrikeRate, BestBattingAverage, BestEconomy, BestBowlingFigures, MostCatches, MostRunOuts, MostStumpings, TopFielder }
+
+    [Serializable]
+    public sealed class PlayerPerformanceRecord
+    {
+        public string playerId, teamId;
+        public int matches, battingInnings, runs, ballsFaced, fours, sixes, dismissals, notOuts;
+        public int bowlingInnings, legalBallsBowled, runsConceded, wickets, wides, noBalls, dotBalls, maidens;
+        public int catches, runOuts, stumpings, fieldingAssists;
+        public float StrikeRate => ballsFaced == 0 ? 0f : runs * 100f / ballsFaced;
+        public float BattingAverage => dismissals == 0 ? (runs > 0 ? runs : 0f) : (float)runs / dismissals;
+        public float Economy => legalBallsBowled == 0 ? 0f : runsConceded * 6f / legalBallsBowled;
+        public float BowlingAverage => wickets == 0 ? 0f : (float)runsConceded / wickets;
+        public float BowlingStrikeRate => wickets == 0 ? 0f : (float)legalBallsBowled / wickets;
+        public int FieldingDismissals => catches + runOuts + stumpings;
+        public int FieldingImpact => catches * 2 + runOuts * 2 + stumpings * 2 + fieldingAssists;
+    }
+
+    [Serializable]
+    public sealed class MatchPlayerPerformance
+    {
+        public string matchId, playerId, teamId;
+        public int runs, ballsFaced, fours, sixes, wickets, legalBallsBowled, runsConceded, catches, runOuts, stumpings;
+    }
+
+    public sealed class LeaderboardEntry
+    {
+        public int rank;
+        public PlayerPerformanceRecord performance;
+        public float primaryValue;
+    }
+
+    /// <summary>Records only validated outcomes after umpire adjudication.</summary>
+    public sealed class PlayerPerformanceLedger
+    {
+        private readonly List<PlayerPerformanceRecord> players = new List<PlayerPerformanceRecord>();
+        private readonly List<MatchPlayerPerformance> matchHistory = new List<MatchPlayerPerformance>();
+        private readonly List<string> inningsParticipants = new List<string>();
+        private string currentMatchId = string.Empty;
+        private bool inningsOpen;
+
+        public IReadOnlyList<PlayerPerformanceRecord> Players => players;
+        public IReadOnlyList<MatchPlayerPerformance> MatchHistory => matchHistory;
+
+        public void BeginMatch(string matchId)
+        {
+            if (string.IsNullOrWhiteSpace(matchId)) throw new ArgumentException("Match id is required.", nameof(matchId));
+            currentMatchId = matchId.Trim();
+            inningsParticipants.Clear();
+            inningsOpen = true;
+        }
+
+        public void RegisterDelivery(DeliveryOutcome outcome, string battingTeamId, string bowlingTeamId)
+        {
+            if (!inningsOpen) throw new InvalidOperationException("BeginMatch must be called before recording deliveries.");
+            if (outcome == null) throw new ArgumentNullException(nameof(outcome));
+            outcome.Validate();
+            if (string.IsNullOrWhiteSpace(battingTeamId) || string.IsNullOrWhiteSpace(bowlingTeamId))
+                throw new ArgumentException("Both team IDs are required.");
+
+            var batter = GetOrCreate(outcome.strikerId, battingTeamId);
+            var bowler = GetOrCreate(outcome.bowlerId, bowlingTeamId);
+            var batterMatch = GetOrCreateMatch(outcome.strikerId, battingTeamId);
+            var bowlerMatch = GetOrCreateMatch(outcome.bowlerId, bowlingTeamId);
+            if (!inningsParticipants.Contains(outcome.strikerId))
+            {
+                inningsParticipants.Add(outcome.strikerId);
+                batter.battingInnings++;
+            }
+            batter.runs += outcome.batterRuns;
+            batterMatch.runs += outcome.batterRuns;
+            if (outcome.CountsAsBallFaced) { batter.ballsFaced++; batterMatch.ballsFaced++; }
+            if (outcome.batterRuns == 4) { batter.fours++; batterMatch.fours++; }
+            if (outcome.batterRuns == 6) { batter.sixes++; batterMatch.sixes++; }
+            if (outcome.isWicket && outcome.dismissedPlayerId == outcome.strikerId) batter.dismissals++;
+
+            bowler.bowlingInnings = Math.Max(1, bowler.bowlingInnings);
+            if (outcome.IsLegalBall) { bowler.legalBallsBowled++; bowlerMatch.legalBallsBowled++; }
+            bowler.runsConceded += outcome.BowlerConcededRuns;
+            bowlerMatch.runsConceded += outcome.BowlerConcededRuns;
+            if (outcome.TotalRuns == 0) bowler.dotBalls++;
+            if (outcome.extraType == ExtraType.Wide) bowler.wides++;
+            if (outcome.extraType == ExtraType.NoBall) bowler.noBalls++;
+            if (outcome.CreditsBowlerWithWicket) { bowler.wickets++; bowlerMatch.wickets++; }
+
+            if (!string.IsNullOrWhiteSpace(outcome.fielderId))
+            {
+                var fielder = GetOrCreate(outcome.fielderId, bowlingTeamId);
+                var fielderMatch = GetOrCreateMatch(outcome.fielderId, bowlingTeamId);
+                if (outcome.isWicket && outcome.wicketKind == WicketKind.Caught) { fielder.catches++; fielderMatch.catches++; }
+                else if (outcome.isWicket && outcome.wicketKind == WicketKind.RunOut) { fielder.runOuts++; fielderMatch.runOuts++; }
+                else if (outcome.isWicket && outcome.wicketKind == WicketKind.Stumped) { fielder.stumpings++; fielderMatch.stumpings++; }
+                else if (outcome.isWicket) fielder.fieldingAssists++;
+            }
+            if (!string.IsNullOrWhiteSpace(outcome.assistFielderId) && outcome.isWicket && outcome.assistFielderId != outcome.fielderId)
+                GetOrCreate(outcome.assistFielderId, bowlingTeamId).fieldingAssists++;
+        }
+
+        public void EndInnings(string strikerId, string nonStrikerId)
+        {
+            if (!inningsOpen) return;
+            MarkNotOut(strikerId);
+            if (nonStrikerId != strikerId) MarkNotOut(nonStrikerId);
+            inningsOpen = false;
+        }
+
+        public List<LeaderboardEntry> GetLeaderboard(PerformanceCategory category, string teamId = null,
+            int minimumBattingBalls = 10, int minimumBowlingBalls = 12)
+        {
+            var eligible = new List<PlayerPerformanceRecord>();
+            foreach (var p in players)
+            {
+                if (!string.IsNullOrWhiteSpace(teamId) && p.teamId != teamId) continue;
+                if (category == PerformanceCategory.BestStrikeRate && p.ballsFaced < Math.Max(1, minimumBattingBalls)) continue;
+                if (category == PerformanceCategory.BestBattingAverage && (p.ballsFaced < Math.Max(1, minimumBattingBalls) || p.dismissals == 0)) continue;
+                if ((category == PerformanceCategory.BestEconomy || category == PerformanceCategory.BestBowlingFigures) && p.legalBallsBowled < Math.Max(1, minimumBowlingBalls)) continue;
+                eligible.Add(p);
+            }
+            eligible.Sort((a, b) => Compare(category, a, b));
+            var result = new List<LeaderboardEntry>(eligible.Count);
+            for (int i = 0; i < eligible.Count; i++)
+                result.Add(new LeaderboardEntry { rank = i + 1, performance = eligible[i], primaryValue = Value(category, eligible[i]) });
+            return result;
+        }
+
+        public List<MatchPlayerPerformance> GetPlayerMatchHistory(string playerId)
+        {
+            var result = new List<MatchPlayerPerformance>();
+            foreach (var item in matchHistory) if (item.playerId == playerId) result.Add(item);
+            return result;
+        }
+
+        private void MarkNotOut(string playerId)
+        {
+            if (string.IsNullOrWhiteSpace(playerId) || !inningsParticipants.Contains(playerId)) return;
+            var record = Find(playerId, null);
+            if (record != null && record.dismissals < record.battingInnings) record.notOuts++;
+        }
+        private PlayerPerformanceRecord GetOrCreate(string playerId, string teamId)
+        {
+            var record = Find(playerId, teamId);
+            if (record != null) return record;
+            record = new PlayerPerformanceRecord { playerId = playerId, teamId = teamId };
+            players.Add(record);
+            return record;
+        }
+        private PlayerPerformanceRecord Find(string playerId, string teamId)
+        {
+            foreach (var p in players) if (p.playerId == playerId && (teamId == null || p.teamId == teamId)) return p;
+            return null;
+        }
+        private MatchPlayerPerformance GetOrCreateMatch(string playerId, string teamId)
+        {
+            foreach (var p in matchHistory) if (p.matchId == currentMatchId && p.playerId == playerId && p.teamId == teamId) return p;
+            var created = new MatchPlayerPerformance { matchId = currentMatchId, playerId = playerId, teamId = teamId };
+            matchHistory.Add(created);
+            var season = GetOrCreate(playerId, teamId);
+            if (!HasEarlierMatch(playerId, teamId, currentMatchId)) season.matches++;
+            return created;
+        }
+        private bool HasEarlierMatch(string playerId, string teamId, string matchId)
+        {
+            foreach (var p in matchHistory) if (p.playerId == playerId && p.teamId == teamId && p.matchId != matchId) return true;
+            return false;
+        }
+        private static int Compare(PerformanceCategory c, PlayerPerformanceRecord a, PlayerPerformanceRecord b)
+        {
+            int order = Value(c, b).CompareTo(Value(c, a));
+            if (c == PerformanceCategory.BestEconomy) order = Value(c, a).CompareTo(Value(c, b));
+            if (order != 0) return order;
+            order = b.runs.CompareTo(a.runs);
+            return order != 0 ? order : string.Compare(a.playerId, b.playerId, StringComparison.Ordinal);
+        }
+        private static float Value(PerformanceCategory c, PlayerPerformanceRecord p)
+        {
+            switch (c)
+            {
+                case PerformanceCategory.OrangeCap: return p.runs;
+                case PerformanceCategory.PurpleCap: return p.wickets;
+                case PerformanceCategory.MostFours: return p.fours;
+                case PerformanceCategory.MostSixes: return p.sixes;
+                case PerformanceCategory.BestStrikeRate: return p.StrikeRate;
+                case PerformanceCategory.BestBattingAverage: return p.BattingAverage;
+                case PerformanceCategory.BestEconomy: return p.Economy;
+                case PerformanceCategory.BestBowlingFigures: return p.wickets * 1000f - p.runsConceded;
+                case PerformanceCategory.MostCatches: return p.catches;
+                case PerformanceCategory.MostRunOuts: return p.runOuts;
+                case PerformanceCategory.MostStumpings: return p.stumpings;
+                case PerformanceCategory.TopFielder: return p.FieldingImpact;
+                default: return 0f;
+            }
+        }
+    }
+}
