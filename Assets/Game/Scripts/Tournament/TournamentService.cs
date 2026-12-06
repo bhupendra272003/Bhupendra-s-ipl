@@ -151,11 +151,21 @@ namespace IPLLegends.Tournament
         public void GeneratePlayoffs()
         {
             if (data.playoffsGenerated) throw new InvalidOperationException("Playoffs have already been generated.");
+            if (data.teamIds == null || data.teamIds.Count != RequiredTeamCount ||
+                data.standings == null || data.standings.Count != RequiredTeamCount)
+                throw new InvalidOperationException("A valid ten-team league must be initialized before playoffs can be generated.");
+            int leagueFixtureCount = 0;
+            foreach (var fixture in data.fixtures)
+                if (fixture != null && fixture.stage == TournamentFixtureStage.League) leagueFixtureCount++;
+            if (leagueFixtureCount != 90)
+                throw new InvalidOperationException("The complete 90-fixture double round-robin league must be initialized before playoffs can be generated.");
             foreach (var fixture in data.fixtures)
                 if (fixture.stage == TournamentFixtureStage.League && fixture.status == TournamentFixtureStatus.Scheduled)
                     throw new InvalidOperationException("Every league fixture must be completed or marked no-result before playoffs.");
 
             List<TournamentStanding> table = GetPointsTable();
+            if (table.Count != RequiredTeamCount)
+                throw new InvalidOperationException("The league points table is incomplete; playoffs cannot be generated.");
             data.fixtures.Add(new TournamentFixture
             {
                 fixtureId = "Q1", roundNumber = 19, stage = TournamentFixtureStage.Qualifier1,
