@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using IPLLegends.Franchise;
 
 namespace IPLLegends.Presentation
 {
@@ -14,6 +15,7 @@ namespace IPLLegends.Presentation
         [Header("Build")]
         [SerializeField] private bool buildOnPlay = false;
         [SerializeField] private bool createLighting = true;
+        [SerializeField] private string stadiumId = "chepauk";
         [SerializeField, Min(24)] private int fieldSegments = 96;
 
         [Header("Ground dimensions (metres)")]
@@ -51,13 +53,17 @@ namespace IPLLegends.Presentation
             Material creaseMat = MakeMaterial("Crease | Chalk", new Color(0.91f, 0.88f, 0.76f));
             Material ropeMat = MakeMaterial("Boundary | Rope", new Color(0.93f, 0.78f, 0.32f));
             Material standMat = MakeMaterial("Stands | Concrete", new Color(0.16f, 0.19f, 0.23f));
-            Material seatMat = MakeMaterial("Stands | Seat Accent", new Color(0.28f, 0.34f, 0.39f));
+            StadiumRecord venue = IPLStadiumCatalog.GetById(stadiumId);
+            Color accent = GetFranchiseAccent(venue == null ? string.Empty : venue.franchiseId);
+            Material seatMat = MakeMaterial("Stands | Franchise Seat Accent", accent);
             Material stumpMat = MakeMaterial("Wickets | Timber", new Color(0.88f, 0.81f, 0.63f));
 
             BuildOvalField(grass);
             BuildPitch(pitchMat, creaseMat);
             BuildBoundary(ropeMat);
             BuildStands(standMat, seatMat);
+            if (venue != null && venue.architecture == StadiumArchitectureStyle.MountainScenicBowl)
+                BuildMountainBackdrop();
             BuildWickets(stumpMat);
             BuildPlayerAnchors();
 
@@ -78,6 +84,43 @@ namespace IPLLegends.Presentation
             if (Application.isPlaying) Destroy(old.gameObject);
             else DestroyImmediate(old.gameObject);
             generatedRoot = null;
+        }
+
+        public void SetStadium(string id)
+        {
+            stadiumId = id;
+            BuildWorld();
+        }
+
+        private void BuildMountainBackdrop()
+        {
+            Material mountain = MakeMaterial("Venue Scenery | Distant Mountain", new Color(0.20f, 0.29f, 0.39f));
+            float[] x = { -fieldRadiusX * 1.25f, -fieldRadiusX * 0.6f, 0f, fieldRadiusX * 0.6f, fieldRadiusX * 1.25f };
+            for (int i = 0; i < x.Length - 1; i++)
+            {
+                float mid = (x[i] + x[i + 1]) * 0.5f;
+                float h = 22f + (i % 2) * 9f;
+                Vector3[] v = { new Vector3(x[i], 0f, fieldRadiusZ + 85f), new Vector3(mid, h, fieldRadiusZ + 86f), new Vector3(x[i + 1], 0f, fieldRadiusZ + 85f) };
+                CreateMeshObject("Mountain Silhouette " + (i + 1), v, new[] { 0, 1, 2 }, mountain, Vector3.zero);
+            }
+        }
+
+        private static Color GetFranchiseAccent(string id)
+        {
+            switch (id)
+            {
+                case "CSK": return new Color(0.95f, 0.72f, 0.12f);
+                case "DC": return new Color(0.13f, 0.36f, 0.78f);
+                case "GT": return new Color(0.10f, 0.16f, 0.29f);
+                case "KKR": return new Color(0.36f, 0.25f, 0.57f);
+                case "LSG": return new Color(0.15f, 0.45f, 0.78f);
+                case "MI": return new Color(0.08f, 0.29f, 0.65f);
+                case "PBKS": return new Color(0.78f, 0.12f, 0.18f);
+                case "RR": return new Color(0.90f, 0.34f, 0.60f);
+                case "RCB": return new Color(0.78f, 0.12f, 0.14f);
+                case "SRH": return new Color(0.92f, 0.34f, 0.08f);
+                default: return new Color(0.28f, 0.34f, 0.39f);
+            }
         }
 
         private void BuildOvalField(Material material)
