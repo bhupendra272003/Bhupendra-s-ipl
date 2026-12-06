@@ -19,7 +19,7 @@ namespace IPLLegends.Franchise
             ValidateBranding(branding);
             if (startingBudget <= 0) throw new ArgumentOutOfRangeException(nameof(startingBudget));
             if (playerPurse < 0 || operationsReserve < 0) throw new ArgumentOutOfRangeException("Budget allocations cannot be negative.");
-            if (playerPurse + operationsReserve > startingBudget)
+            if (playerPurse > startingBudget || operationsReserve > startingBudget - playerPurse)
                 throw new ArgumentException("Player purse and operations reserve cannot exceed the starting budget.");
             return FranchiseRecord.Create(branding, FranchiseFinance.Create(startingBudget, playerPurse, operationsReserve), acquisitionType);
         }
@@ -42,6 +42,7 @@ namespace IPLLegends.Franchise
             if (franchise == null) throw new ArgumentNullException(nameof(franchise));
             if (contract == null) throw new ArgumentNullException(nameof(contract));
             if (franchise.finance == null) throw new InvalidOperationException("Franchise finance is missing.");
+            RequireText(contract.contractId, "Contract ID");
             RequireText(contract.displayName, "Staff member name");
             if (contract.annualSalary <= 0) throw new ArgumentOutOfRangeException(nameof(contract.annualSalary));
             if (contract.seasonsRemaining <= 0) throw new ArgumentOutOfRangeException(nameof(contract.seasonsRemaining));
@@ -60,6 +61,7 @@ namespace IPLLegends.Franchise
         public static void ReleaseStaff(FranchiseRecord franchise, string contractId)
         {
             if (franchise == null) throw new ArgumentNullException(nameof(franchise));
+            if (franchise.finance == null) throw new InvalidOperationException("Franchise finance is missing.");
             if (string.IsNullOrWhiteSpace(contractId)) throw new ArgumentException("Contract ID is required.", nameof(contractId));
             if (franchise.staff == null) return;
             var contract = franchise.staff.Find(x => x != null && x.contractId == contractId);
