@@ -98,13 +98,14 @@ namespace IPLLegends.Rules
                 return Reject("This substitution would exceed the overseas players on-field limit.");
 
             bool replacedHasBatted = state.battersWhoHaveBatted.Contains(request.replacedPlayerId);
-            bool canBat = state.isBattingTeam && !replacedHasBatted &&
+            bool canBatWhenTeamBats = !replacedHasBatted &&
                 state.battersWhoHaveBatted.Count < rules.maximumBattersPerInnings;
+            bool canBat = state.isBattingTeam && canBatWhenTeamBats;
             return new ImpactPlayerDecision
             {
                 isAllowed = true,
                 canBatInCurrentInnings = canBat,
-                canBatWhenTeamBats = canBat,
+                canBatWhenTeamBats = canBatWhenTeamBats,
                 canBowlInCurrentInnings = !state.isBattingTeam,
                 reason = canBat ? "Valid Impact Player substitution. Incoming player may bat." :
                     state.isBattingTeam ? "Valid substitution. The incoming player cannot bat because the replaced player has already batted or the innings batting limit is reached." :
