@@ -3,13 +3,14 @@ using System.Collections.Generic;
 using IPLLegends.Core;
 using IPLLegends.Franchise;
 using IPLLegends.Players;
+using IPLLegends.Tournament;
 
 namespace IPLLegends.Persistence
 {
     [Serializable]
     public sealed class CareerSave
     {
-        public int schemaVersion = 2;
+        public int schemaVersion = 3;
         public string careerId;
         public string careerName;
         public GameMode gameMode;
@@ -19,6 +20,7 @@ namespace IPLLegends.Persistence
         public int currentSeasonNumber = 1;
         public FranchiseRecord franchise;
         public PlayerPerformanceLedgerSnapshot seasonPerformance = new PlayerPerformanceLedgerSnapshot();
+        public TournamentSnapshot tournament = new TournamentSnapshot();
         public List<string> completedMilestones = new List<string>();
 
         public static CareerSave Create(string careerName, GameMode gameMode, string seasonId, FranchiseRecord franchise)
@@ -34,7 +36,8 @@ namespace IPLLegends.Persistence
                 modifiedUtcTicks = now,
                 franchise = franchise,
                 completedMilestones = new List<string>(),
-                seasonPerformance = new PlayerPerformanceLedgerSnapshot()
+                seasonPerformance = new PlayerPerformanceLedgerSnapshot(),
+                tournament = new TournamentSnapshot()
             };
         }
     }
