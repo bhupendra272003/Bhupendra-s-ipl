@@ -124,6 +124,21 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void AbandoningMidInningsPreservesPartialRoundFigures()
+        {
+            var series = Create();
+            NominateInitial(series);
+            series.RegisterDelivery(Single("b1", "aBowler"));
+            series.Abandon();
+            var snapshot = series.ExportSnapshot();
+            Assert.AreEqual(1, snapshot.rounds.Count);
+            Assert.IsFalse(snapshot.rounds[0].firstInnings.isComplete);
+            Assert.AreEqual(1, snapshot.rounds[0].firstInnings.runs);
+            Assert.AreEqual(1, snapshot.rounds[0].firstInnings.legalBalls);
+            Assert.IsNull(snapshot.rounds[0].secondInnings);
+        }
+
+        [Test]
         public void AbandonedSuperOverCanBeRecordedForLeagueTieOrPlayoffFallback()
         {
             var series = Create();
