@@ -73,9 +73,103 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void LegacyVersionOneActiveSnapshotDoesNotInventNotOuts()
+        {
+            var legacy = new PlayerPerformanceLedgerSnapshot
+            {
+                snapshotVersion = 1,
+                currentMatchId = "legacy-active",
+                inningsOpen = true
+            };
+            legacy.players.Add(new PlayerPerformanceRecord
+            {
+                playerId = "player", teamId = "TEAM-A", battingInnings = 1, dismissals = 0
+            });
+            legacy.matchHistory.Add(new MatchPlayerPerformance
+            {
+                matchId = "legacy-active", playerId = "player", teamId = "TEAM-A", battingInnings = 1
+            });
+            legacy.inningsParticipants.Add("player");
+
+            var restored = PlayerPerformanceLedger.FromSnapshot(legacy);
+            restored.EndInnings("player", null);
+            var migrated = restored.ExportSnapshot();
+            Assert.AreEqual(2, migrated.snapshotVersion);
+            Assert.IsFalse(migrated.activeNotOutTrackingSafe);
+            Assert.AreEqual(0, restored.Players[0].notOuts);
+        }
+
+        [Test]
+        public void ActiveInningsSnapshotRestoresDismissedPlayersForNotOutCalculation()
+        {
+            var ledger = new PlayerPerformanceLedger();
+            ledger.BeginMatch("active-dismissal");
+            ledger.RegisterDelivery(new DeliveryOutcome
+            {
+                strikerId = "player", bowlerId = "bowler", isWicket = true,
+                wicketKind = WicketKind.Bowled, dismissedPlayerId = "player"
+            }, "TEAM-A", "TEAM-B");
+            var restored = PlayerPerformanceLedger.FromSnapshot(ledger.ExportSnapshot());
+            restored.EndInnings("player", null);
+
+            PlayerPerformanceRecord record = null;
+            foreach (var row in restored.Players)
+                if (row.playerId == "player" && row.teamId == "TEAM-A") record = row;
+            Assert.IsNotNull(record);
+            Assert.AreEqual(1, record.dismissals);
+            Assert.AreEqual(0, record.notOuts);
+        }
+
+        [Test]
+        public void PreviousInningsNotOutDoesNotMakeLaterDismissalNotOutAgain()
+        {
+            var ledger = new PlayerPerformanceLedger();
+            ledger.BeginMatch("two-innings");
+            ledger.RegisterBatterParticipation("player", "TEAM-A");
+            ledger.EndInnings("player", null);
+
+            ledger.BeginInnings();
+            ledger.RegisterDelivery(new DeliveryOutcome
+            {
+                strikerId = "player", bowlerId = "bowler", isWicket = true,
+                wicketKind = WicketKind.Bowled, dismissedPlayerId = "player"
+            }, "TEAM-A", "TEAM-B");
+            ledger.EndInnings("player", null);
+
+            var player = ledger.Players;
+            PlayerPerformanceRecord record = null;
+            foreach (var row in player) if (row.playerId == "player" && row.teamId == "TEAM-A") record = row;
+            Assert.IsNotNull(record);
+            Assert.AreEqual(2, record.battingInnings);
+            Assert.AreEqual(1, record.dismissals);
+            Assert.AreEqual(1, record.notOuts);
+        }
+
+        [Test]
+        public void MatchIdsPersistAndPreventDuplicateMatchAggregation()
+        {
+            var ledger = new PlayerPerformanceLedger();
+            ledger.BeginMatch("match-unique");
+            ledger.EndInnings(null, null);
+            var restored = PlayerPerformanceLedger.FromSnapshot(ledger.ExportSnapshot());
+            Assert.Throws<InvalidOperationException>(() => restored.BeginMatch("match-unique"));
+            Assert.DoesNotThrow(() => restored.BeginMatch("match-next"));
+        }
+
+        [Test]
+        public void BeginInningsCannotDiscardAnOpenInnings()
+        {
+            var ledger = new PlayerPerformanceLedger();
+            ledger.BeginMatch("match-a");
+            Assert.Throws<InvalidOperationException>(() => ledger.BeginInnings());
+            ledger.EndInnings(null, null);
+            Assert.DoesNotThrow(() => ledger.BeginInnings());
+        }
+
+        [Test]
         public void SnapshotRejectsFutureVersionAndNegativeCounters()
         {
-            var future = new PlayerPerformanceLedgerSnapshot { snapshotVersion = 2 };
+            var future = new PlayerPerformanceLedgerSnapshot { snapshotVersion = 3 };
             Assert.Throws<InvalidOperationException>(() => PlayerPerformanceLedger.FromSnapshot(future));
             var negative = new PlayerPerformanceLedgerSnapshot();
             negative.players.Add(new PlayerPerformanceRecord { playerId = "p1", teamId = "team-a", runs = -1 });
