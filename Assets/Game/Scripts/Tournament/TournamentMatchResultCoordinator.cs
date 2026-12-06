@@ -108,6 +108,12 @@ namespace IPLLegends.Tournament
             TournamentFixture selected = tournament.GetFixture(activeFixtureId);
             if (selected.stage == TournamentFixtureStage.League)
                 throw new InvalidOperationException("League matches use league points for an abandoned Super Over.");
+            bool teamsMatch = (result.firstBattingTeamId == selected.homeTeamId && result.secondBattingTeamId == selected.awayTeamId) ||
+                              (result.firstBattingTeamId == selected.awayTeamId && result.secondBattingTeamId == selected.homeTeamId);
+            if (!teamsMatch || result.firstInningsRuns != result.secondInningsRuns ||
+                !string.IsNullOrWhiteSpace(result.winnerTeamId) ||
+                result.oversPerSide != tournament.ExportSnapshot().oversPerSide)
+                throw new InvalidOperationException("The supplied match result does not represent a tied regulation result for the selected playoff fixture.");
             tournament.ResolvePlayoffByLeaguePosition(activeFixtureId, series);
             TournamentFixture recorded = tournament.GetFixture(activeFixtureId);
             ClearActiveFixture();
