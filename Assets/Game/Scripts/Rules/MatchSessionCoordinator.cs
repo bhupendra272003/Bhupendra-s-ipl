@@ -66,18 +66,23 @@ namespace IPLLegends.Rules
             PlayerPerformanceLedger sharedSeasonLedger = null)
         {
             if (string.IsNullOrWhiteSpace(matchId)) throw new ArgumentException("Match ID is required.", nameof(matchId));
-            if (string.IsNullOrWhiteSpace(teamOneId) || string.IsNullOrWhiteSpace(teamTwoId) || teamOneId == teamTwoId)
+            if (string.IsNullOrWhiteSpace(teamOneId) || string.IsNullOrWhiteSpace(teamTwoId))
                 throw new ArgumentException("Two different team IDs are required.");
-            if (firstBattingTeamId != teamOneId && firstBattingTeamId != teamTwoId)
+            string normalizedTeamOne = teamOneId.Trim();
+            string normalizedTeamTwo = teamTwoId.Trim();
+            string normalizedFirstBatting = firstBattingTeamId == null ? string.Empty : firstBattingTeamId.Trim();
+            if (string.Equals(normalizedTeamOne, normalizedTeamTwo, StringComparison.Ordinal))
+                throw new ArgumentException("Two different team IDs are required.");
+            if (normalizedFirstBatting != normalizedTeamOne && normalizedFirstBatting != normalizedTeamTwo)
                 throw new ArgumentException("The first batting team must be one of the match teams.", nameof(firstBattingTeamId));
             if (oversPerSide != 5 && oversPerSide != 10 && oversPerSide != 20)
                 throw new ArgumentOutOfRangeException(nameof(oversPerSide));
             if (maxWickets < 1 || maxWickets > 10) throw new ArgumentOutOfRangeException(nameof(maxWickets));
 
             this.matchId = matchId.Trim();
-            this.teamOneId = teamOneId.Trim();
-            this.teamTwoId = teamTwoId.Trim();
-            this.firstBattingTeamId = firstBattingTeamId;
+            this.teamOneId = normalizedTeamOne;
+            this.teamTwoId = normalizedTeamTwo;
+            this.firstBattingTeamId = normalizedFirstBatting;
             this.oversPerSide = oversPerSide;
             this.maxWickets = maxWickets;
             performanceLedger = sharedSeasonLedger ?? new PlayerPerformanceLedger();
