@@ -101,17 +101,20 @@ namespace IPLLegends.Tournament
 
             int homeRuns, awayRuns, homeBalls, awayBalls;
             bool homeAllOut, awayAllOut;
+            int homeWickets, awayWickets;
             if (result.firstBattingTeamId == fixture.homeTeamId)
             {
                 homeRuns = result.firstInningsRuns; awayRuns = result.secondInningsRuns;
                 homeBalls = result.firstInningsLegalBalls; awayBalls = result.secondInningsLegalBalls;
                 homeAllOut = result.firstInningsAllOut; awayAllOut = result.secondInningsAllOut;
+                homeWickets = result.firstInningsWickets; awayWickets = result.secondInningsWickets;
             }
             else
             {
                 homeRuns = result.secondInningsRuns; awayRuns = result.firstInningsRuns;
                 homeBalls = result.secondInningsLegalBalls; awayBalls = result.firstInningsLegalBalls;
                 homeAllOut = result.secondInningsAllOut; awayAllOut = result.firstInningsAllOut;
+                homeWickets = result.secondInningsWickets; awayWickets = result.firstInningsWickets;
             }
 
             fixture.homeRuns = homeRuns; fixture.awayRuns = awayRuns;
@@ -119,6 +122,7 @@ namespace IPLLegends.Tournament
             fixture.homeAllOut = homeAllOut; fixture.awayAllOut = awayAllOut;
             fixture.isTied = result.resultType == MatchResultType.Tie;
             fixture.winnerTeamId = result.winnerTeamId;
+            fixture.superOverSeries = SuperOverSeriesService.CloneSnapshot(result.superOverSeries);
             fixture.status = TournamentFixtureStatus.Completed;
 
             ApplyPlayedPoints(fixture.homeTeamId, fixture.awayTeamId, fixture.isTied, result.winnerTeamId);
@@ -129,6 +133,9 @@ namespace IPLLegends.Tournament
             int awayBallsBowled = homeAllOut ? fullQuotaBalls : homeBalls;
             ApplyNetRunRate(fixture.homeTeamId, homeRuns, homeBallsFaced, awayRuns, homeBallsBowled);
             ApplyNetRunRate(fixture.awayTeamId, awayRuns, awayBallsFaced, homeRuns, awayBallsBowled);
+            // Tied matches are completed results too; only fixtures marked NoResult are excluded.
+            ApplyWicketRate(fixture.homeTeamId, awayWickets, awayBalls);
+            ApplyWicketRate(fixture.awayTeamId, homeWickets, homeBalls);
         }
 
         public void RecordNoResult(string fixtureId)
@@ -157,6 +164,8 @@ namespace IPLLegends.Tournament
                     throw new InvalidOperationException("Every league fixture must be completed or marked no-result before playoffs.");
 
             List<TournamentStanding> table = GetPointsTable();
+            if (table.Count != RequiredTeamCount)
+                throw new InvalidOperationException("The league points table is incomplete; playoffs cannot be generated.");
             data.fixtures.Add(new TournamentFixture
             {
                 fixtureId = "Q1", roundNumber = 19, stage = TournamentFixtureStage.Qualifier1,
@@ -196,32 +205,72 @@ namespace IPLLegends.Tournament
                 (result.winnerTeamId != fixture.homeTeamId && result.winnerTeamId != fixture.awayTeamId))
                 throw new InvalidOperationException("A playoff tie must be resolved and the winner must be one of the two teams.");
 
-            fixture.winnerTeamId = result.winnerTeamId;
+            StorePlayoffScore(fixture, result);
+            AdvancePlayoff(fixture, result.winnerTeamId);
+        }
+
+        /// <summary>
+        /// Applies the IPL playoff fallback when a tied/no-result playoff cannot be completed by Super Over.
+        /// The caller must provide the abandoned Super Over series as evidence that the tie-break was unavailable.
+        /// </summary>
+        public void ResolvePlayoffByLeaguePosition(string fixtureId, SuperOverSeriesService superOverSeries)
+        {
+            if (!data.playoffsGenerated) throw new InvalidOperationException("Generate the playoff bracket first.");
+            if (superOverSeries == null || superOverSeries.Status != SuperOverSeriesStatus.Abandoned)
+                throw new InvalidOperationException("League-position fallback is only available after the Super Over series is abandoned.");
+            TournamentFixture fixture = FindFixture(fixtureId);
+            if (fixture.stage == TournamentFixtureStage.League)
+                throw new InvalidOperationException("League-position fallback applies only to playoff fixtures.");
+            EnsureScheduled(fixture);
+            if (!SuperOverTeamsMatchFixture(superOverSeries.ExportSnapshot(), fixture))
+                throw new InvalidOperationException("The abandoned Super Over must belong to the scheduled playoff teams.");
+
+            List<TournamentStanding> table = GetPointsTable();
+            int homeRank = FindStandingRank(table, fixture.homeTeamId);
+            int awayRank = FindStandingRank(table, fixture.awayTeamId);
+            if (homeRank < 0 || awayRank < 0 || homeRank == awayRank)
+                throw new InvalidOperationException("Both playoff teams must have distinct league-table positions.");
+
+            string winner = homeRank < awayRank ? fixture.homeTeamId : fixture.awayTeamId;
+            fixture.decidedByLeaguePosition = true;
+            fixture.superOverSeries = superOverSeries.ExportSnapshot();
+            AdvancePlayoff(fixture, winner);
+        }
+
+        private void AdvancePlayoff(TournamentFixture fixture, string winnerTeamId)
+        {
+            fixture.winnerTeamId = winnerTeamId;
             fixture.isTied = false;
             fixture.status = TournamentFixtureStatus.Completed;
-            StorePlayoffScore(fixture, result);
-            string loser = result.winnerTeamId == fixture.homeTeamId ? fixture.awayTeamId : fixture.homeTeamId;
+            string loser = winnerTeamId == fixture.homeTeamId ? fixture.awayTeamId : fixture.homeTeamId;
 
             switch (fixture.stage)
             {
                 case TournamentFixtureStage.Qualifier1:
-                    data.qualifierOneWinner = result.winnerTeamId;
+                    data.qualifierOneWinner = winnerTeamId;
                     data.qualifierOneLoser = loser;
                     UpdatePlayoffSlot("Q2", true, data.qualifierOneLoser);
                     UpdatePlayoffSlot("FINAL", true, data.qualifierOneWinner);
                     break;
                 case TournamentFixtureStage.Eliminator:
-                    data.eliminatorWinner = result.winnerTeamId;
+                    data.eliminatorWinner = winnerTeamId;
                     UpdatePlayoffSlot("Q2", false, data.eliminatorWinner);
                     break;
                 case TournamentFixtureStage.Qualifier2:
-                    data.qualifierTwoWinner = result.winnerTeamId;
+                    data.qualifierTwoWinner = winnerTeamId;
                     UpdatePlayoffSlot("FINAL", false, data.qualifierTwoWinner);
                     break;
                 case TournamentFixtureStage.Final:
-                    data.championTeamId = result.winnerTeamId;
+                    data.championTeamId = winnerTeamId;
                     break;
             }
+        }
+
+        private static int FindStandingRank(List<TournamentStanding> table, string teamId)
+        {
+            for (int i = 0; i < table.Count; i++)
+                if (table[i].teamId == teamId) return i;
+            return -1;
         }
 
         private void GenerateFixtures()
@@ -281,6 +330,20 @@ namespace IPLLegends.Tournament
             {
                 if (result.winnerTeamId != null || result.firstInningsRuns != result.secondInningsRuns)
                     throw new ArgumentException("A tied result must have equal scores and no winner.", nameof(result));
+                if (result.superOverSeries == null ||
+                    result.superOverSeries.status != SuperOverSeriesStatus.Abandoned ||
+                    !SuperOverTeamsMatchFixture(result.superOverSeries, fixture))
+                    throw new ArgumentException("A final tied match result requires an abandoned Super Over series for the scheduled teams.", nameof(result));
+            }
+            else if (result.resultType == MatchResultType.SuperOverWinner)
+            {
+                if (result.winnerTeamId != fixture.homeTeamId && result.winnerTeamId != fixture.awayTeamId)
+                    throw new ArgumentException("Super Over winner must be one of the scheduled teams.", nameof(result));
+                if (result.firstInningsRuns != result.secondInningsRuns ||
+                    result.superOverSeries == null ||
+                    !HasCompletedSuperOverWinner(result.superOverSeries, result.winnerTeamId) ||
+                    !SuperOverTeamsMatchFixture(result.superOverSeries, fixture))
+                    throw new ArgumentException("A Super Over winner requires a tied regulation score and a matching completed Super Over series for the scheduled teams.", nameof(result));
             }
             else
             {
@@ -301,6 +364,7 @@ namespace IPLLegends.Tournament
 
         private void StorePlayoffScore(TournamentFixture fixture, MatchResult result)
         {
+            fixture.superOverSeries = SuperOverSeriesService.CloneSnapshot(result.superOverSeries);
             if (result.firstBattingTeamId == fixture.homeTeamId)
             {
                 fixture.homeRuns = result.firstInningsRuns; fixture.awayRuns = result.secondInningsRuns;
@@ -347,6 +411,13 @@ namespace IPLLegends.Tournament
             home.points++; away.points++;
         }
 
+        private void ApplyWicketRate(string teamId, int wicketsTaken, int fairBallsBowled)
+        {
+            TournamentStanding row = FindStanding(teamId);
+            row.wicketsTaken += wicketsTaken;
+            row.fairBallsBowled += fairBallsBowled;
+        }
+
         private void ApplyNetRunRate(string teamId, int runsFor, int ballsFaced, int runsAgainst, int ballsBowled)
         {
             TournamentStanding row = FindStanding(teamId);
@@ -385,6 +456,22 @@ namespace IPLLegends.Tournament
                 throw new InvalidOperationException("The playoff fixture is waiting for its qualifying teams.");
         }
 
+        private static bool HasCompletedSuperOverWinner(SuperOverSeriesSnapshot series, string winnerTeamId)
+        {
+            if (series == null || series.status != SuperOverSeriesStatus.Completed ||
+                string.IsNullOrWhiteSpace(winnerTeamId) || series.winnerTeamId != winnerTeamId ||
+                series.rounds == null || series.rounds.Count == 0) return false;
+            SuperOverRoundSnapshot lastRound = series.rounds[series.rounds.Count - 1];
+            return lastRound != null && !lastRound.isTied && lastRound.winnerTeamId == winnerTeamId;
+        }
+
+        private static bool SuperOverTeamsMatchFixture(SuperOverSeriesSnapshot series, TournamentFixture fixture)
+        {
+            if (series == null) return false;
+            return (series.teamOneId == fixture.homeTeamId && series.teamTwoId == fixture.awayTeamId) ||
+                   (series.teamOneId == fixture.awayTeamId && series.teamTwoId == fixture.homeTeamId);
+        }
+
         private static bool TeamsMatchFixture(TournamentFixture fixture, string first, string second)
         {
             return (first == fixture.homeTeamId && second == fixture.awayTeamId) ||
@@ -401,7 +488,8 @@ namespace IPLLegends.Tournament
                 if (row == null || !teamSet.Contains(row.teamId) || !standingsSet.Add(row.teamId))
                     throw new ArgumentException("Tournament standings contain an invalid or duplicate team.");
                 if (row.played < 0 || row.won < 0 || row.lost < 0 || row.tied < 0 || row.noResults < 0 ||
-                    row.points < 0 || row.runsFor < 0 || row.ballsFaced < 0 || row.runsAgainst < 0 || row.ballsBowled < 0)
+                    row.points < 0 || row.runsFor < 0 || row.ballsFaced < 0 || row.runsAgainst < 0 || row.ballsBowled < 0 ||
+                    row.wicketsTaken < 0 || row.fairBallsBowled < 0)
                     throw new ArgumentException("Tournament standings contain negative statistics.");
             }
             var fixtureSet = new HashSet<string>(StringComparer.Ordinal);
@@ -435,6 +523,29 @@ namespace IPLLegends.Tournament
                 if (fixture.status == TournamentFixtureStatus.NoResult &&
                     (!string.IsNullOrWhiteSpace(fixture.winnerTeamId) || fixture.isTied))
                     throw new ArgumentException("A no-result fixture cannot have a winner or be tied.");
+                if (fixture.decidedByLeaguePosition &&
+                    (fixture.stage == TournamentFixtureStage.League ||
+                     fixture.status != TournamentFixtureStatus.Completed ||
+                     string.IsNullOrWhiteSpace(fixture.winnerTeamId)))
+                    throw new ArgumentException("League-position fallback must resolve a completed playoff fixture.");
+                if (fixture.superOverSeries != null)
+                {
+                    if (!Enum.IsDefined(typeof(SuperOverSeriesStatus), fixture.superOverSeries.status) ||
+                        !SuperOverTeamsMatchFixture(fixture.superOverSeries, fixture))
+                        throw new ArgumentException("Fixture contains an invalid or mismatched Super Over series.");
+                    if (fixture.superOverSeries.status != SuperOverSeriesStatus.Completed &&
+                        fixture.superOverSeries.status != SuperOverSeriesStatus.Abandoned)
+                        throw new ArgumentException("A completed fixture cannot persist an in-progress Super Over series.");
+                    if (fixture.isTied && fixture.superOverSeries.status != SuperOverSeriesStatus.Abandoned)
+                        throw new ArgumentException("A completed tied fixture must have an abandoned Super Over series.");
+                    if (!fixture.isTied && fixture.superOverSeries.status == SuperOverSeriesStatus.Abandoned &&
+                        !fixture.decidedByLeaguePosition)
+                        throw new ArgumentException("An abandoned Super Over playoff fixture must use the league-position fallback.");
+                    if (!fixture.isTied && fixture.superOverSeries.status == SuperOverSeriesStatus.Completed &&
+                        !fixture.decidedByLeaguePosition &&
+                        !HasCompletedSuperOverWinner(fixture.superOverSeries, fixture.winnerTeamId))
+                        throw new ArgumentException("Fixture winner does not match the completed Super Over series.");
+                }
             }
             if (!string.IsNullOrWhiteSpace(data.championTeamId) && !teamSet.Contains(data.championTeamId))
                 throw new ArgumentException("Tournament champion is not registered.");
@@ -454,9 +565,11 @@ namespace IPLLegends.Tournament
         {
             int order = b.points.CompareTo(a.points);
             if (order != 0) return order;
+            order = b.won.CompareTo(a.won);
+            if (order != 0) return order;
             order = b.NetRunRate.CompareTo(a.NetRunRate);
             if (order != 0) return order;
-            order = b.won.CompareTo(a.won);
+            order = b.WicketsPerFairBall.CompareTo(a.WicketsPerFairBall);
             return order != 0 ? order : string.Compare(a.teamId, b.teamId, StringComparison.Ordinal);
         }
 
@@ -489,7 +602,8 @@ namespace IPLLegends.Tournament
                 teamId = row.teamId, played = row.played, won = row.won, lost = row.lost,
                 tied = row.tied, noResults = row.noResults, points = row.points,
                 runsFor = row.runsFor, ballsFaced = row.ballsFaced,
-                runsAgainst = row.runsAgainst, ballsBowled = row.ballsBowled
+                runsAgainst = row.runsAgainst, ballsBowled = row.ballsBowled,
+                wicketsTaken = row.wicketsTaken, fairBallsBowled = row.fairBallsBowled
             };
         }
 
@@ -501,6 +615,8 @@ namespace IPLLegends.Tournament
                 fixtureId = fixture.fixtureId, roundNumber = fixture.roundNumber, stage = fixture.stage,
                 status = fixture.status, homeTeamId = fixture.homeTeamId, awayTeamId = fixture.awayTeamId,
                 winnerTeamId = fixture.winnerTeamId, isTied = fixture.isTied,
+                decidedByLeaguePosition = fixture.decidedByLeaguePosition,
+                superOverSeries = SuperOverSeriesService.CloneSnapshot(fixture.superOverSeries),
                 homeRuns = fixture.homeRuns, awayRuns = fixture.awayRuns,
                 homeLegalBalls = fixture.homeLegalBalls, awayLegalBalls = fixture.awayLegalBalls,
                 homeAllOut = fixture.homeAllOut, awayAllOut = fixture.awayAllOut
