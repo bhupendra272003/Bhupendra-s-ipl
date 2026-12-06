@@ -24,8 +24,22 @@ namespace IPLLegends.Presentation
         private readonly Dictionary<string, PlayerRecord> playersById = new Dictionary<string, PlayerRecord>();
         public event Action<PlayerRecord, string, ImpactPlayerDecision> SubstitutionApplied;
 
-        private void Awake() { if (applyButton != null) applyButton.onClick.AddListener(ApplySelection); SetStatus("Select a nominated substitute and a player to replace."); }
-        private void OnDestroy() { if (applyButton != null) applyButton.onClick.RemoveListener(ApplySelection); }
+        private void Awake()
+        {
+            if (applyButton != null) applyButton.onClick.AddListener(ApplySelection);
+            if (incomingPlayerDropdown != null) incomingPlayerDropdown.onValueChanged.AddListener(OnSelectionChanged);
+            if (replacedPlayerDropdown != null) replacedPlayerDropdown.onValueChanged.AddListener(OnSelectionChanged);
+            SetStatus("Select a nominated substitute and a player to replace.");
+        }
+
+        private void OnDestroy()
+        {
+            if (applyButton != null) applyButton.onClick.RemoveListener(ApplySelection);
+            if (incomingPlayerDropdown != null) incomingPlayerDropdown.onValueChanged.RemoveListener(OnSelectionChanged);
+            if (replacedPlayerDropdown != null) replacedPlayerDropdown.onValueChanged.RemoveListener(OnSelectionChanged);
+        }
+
+        private void OnSelectionChanged(int _) => RefreshEligibility();
 
         public void Configure(ImpactPlayerRuleset ruleset, ImpactPlayerTeamState state, IList<PlayerRecord> roster,
             ImpactSubstitutionWindow substitutionWindow, int currentInnings, int currentOver, int matchOvers)
@@ -48,7 +62,15 @@ namespace IPLLegends.Presentation
         {
             if (rules == null || teamState == null || incomingOptions.Count == 0 || replacedOptions.Count == 0)
             { SetEligibility("No eligible selection is currently available."); if (applyButton != null) applyButton.interactable = false; return; }
-            var request = BuildRequest(GetSelectedIncoming(), GetSelectedReplacement());
+            PlayerRecord incoming = GetSelectedIncoming();
+            string replaced = GetSelectedReplacement();
+            if (incoming == null || string.IsNullOrWhiteSpace(replaced) || !playersById.ContainsKey(replaced))
+            {
+                SetEligibility("The selected incoming or outgoing player is missing from the verified roster.");
+                if (applyButton != null) applyButton.interactable = false;
+                return;
+            }
+            var request = BuildRequest(incoming, replaced);
             var decision = ImpactPlayerSubstitutionService.Validate(rules, teamState, request);
             SetEligibility(decision.reason); if (applyButton != null) applyButton.interactable = decision.isAllowed;
         }
@@ -72,7 +94,7 @@ namespace IPLLegends.Presentation
         private void ApplySelection()
         {
             PlayerRecord incoming = GetSelectedIncoming(); string replaced = GetSelectedReplacement();
-            if (incoming == null || string.IsNullOrWhiteSpace(replaced)) return;
+            if (incoming == null || string.IsNullOrWhiteSpace(replaced) || !playersById.ContainsKey(replaced)) return;
             var request = BuildRequest(incoming, replaced); ImpactPlayerDecision decision;
             if (!ImpactPlayerSubstitutionService.Apply(rules, teamState, request, out decision))
             { SetStatus(decision.reason); RefreshEligibility(); return; }
