@@ -405,6 +405,7 @@ namespace IPLLegends.Tournament
                 runs = source.runs,
                 wickets = source.wickets,
                 legalBalls = source.legalBalls,
+                unsuccessfulReviewsUsed = source.unsuccessfulReviewsUsed,
                 isComplete = source.isComplete,
                 completionReason = source.completionReason,
                 dismissedBatterIds = source.dismissedBatterIds == null ? new List<string>() : new List<string>(source.dismissedBatterIds)
