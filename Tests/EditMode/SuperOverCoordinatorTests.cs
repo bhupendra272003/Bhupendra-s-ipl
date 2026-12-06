@@ -214,6 +214,7 @@ namespace IPLLegends.Tests
             Assert.AreEqual(1, game.RoundsPlayed);
             var match = new MatchResult
             {
+                firstBattingTeamId = "CSK", secondBattingTeamId = "MI",
                 firstInningsRuns = 120,
                 secondInningsRuns = 120,
                 resultType = MatchResultType.Tie
