@@ -139,6 +139,31 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void OneUnsuccessfulReviewIsAllowedPerSuperOverInnings()
+        {
+            var series = Create();
+            NominateInitial(series);
+            Assert.IsTrue(series.RegisterUnsuccessfulReview());
+            Assert.IsFalse(series.RegisterUnsuccessfulReview());
+            for (int i = 0; i < 6; i++) series.RegisterDelivery(Dot("b1", "aBowler"));
+            Assert.AreEqual(SuperOverSeriesStatus.SecondInnings, series.Status);
+            Assert.AreEqual(0, series.CurrentUnsuccessfulReviewsUsed);
+            Assert.IsTrue(series.RegisterUnsuccessfulReview());
+        }
+
+        [Test]
+        public void AbandonedSuperOverSnapshotPreservesUnsuccessfulReviewCount()
+        {
+            var series = Create();
+            NominateInitial(series);
+            Assert.IsTrue(series.RegisterUnsuccessfulReview());
+            series.RegisterDelivery(Dot("b1", "aBowler"));
+            series.Abandon();
+            var snapshot = series.ExportSnapshot();
+            Assert.AreEqual(1, snapshot.rounds[0].firstInnings.unsuccessfulReviewsUsed);
+        }
+
+        [Test]
         public void AbandonedSuperOverCanBeRecordedForLeagueTieOrPlayoffFallback()
         {
             var series = Create();
