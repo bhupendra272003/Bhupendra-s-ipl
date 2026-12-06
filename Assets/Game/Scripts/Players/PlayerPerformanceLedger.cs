@@ -254,6 +254,17 @@ namespace IPLLegends.Players
             int order = Value(c, b).CompareTo(Value(c, a));
             if (c == PerformanceCategory.BestEconomy) order = Value(c, a).CompareTo(Value(c, b));
             if (order != 0) return order;
+            if (c == PerformanceCategory.OrangeCap)
+            {
+                order = b.StrikeRate.CompareTo(a.StrikeRate);
+                if (order != 0) return order;
+            }
+            if (c == PerformanceCategory.PurpleCap || c == PerformanceCategory.BestBowlingFigures ||
+                c == PerformanceCategory.BestEconomy)
+            {
+                order = a.Economy.CompareTo(b.Economy);
+                if (order != 0) return order;
+            }
             order = b.runs.CompareTo(a.runs);
             return order != 0 ? order : string.Compare(a.playerId, b.playerId, StringComparison.Ordinal);
         }
