@@ -19,8 +19,7 @@ namespace IPLLegends.Persistence
         public int currentSeasonNumber = 1;
         public FranchiseRecord franchise;
         public PlayerPerformanceLedgerSnapshot seasonPerformance = new PlayerPerformanceLedgerSnapshot();
-        public List<string> completedMilestones = new List<string>(),
-                seasonPerformance = new PlayerPerformanceLedgerSnapshot();
+        public List<string> completedMilestones = new List<string>();
 
         public static CareerSave Create(string careerName, GameMode gameMode, string seasonId, FranchiseRecord franchise)
         {
@@ -34,7 +33,8 @@ namespace IPLLegends.Persistence
                 createdUtcTicks = now,
                 modifiedUtcTicks = now,
                 franchise = franchise,
-                completedMilestones = new List<string>()
+                completedMilestones = new List<string>(),
+                seasonPerformance = new PlayerPerformanceLedgerSnapshot()
             };
         }
     }
