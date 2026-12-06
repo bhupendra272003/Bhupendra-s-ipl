@@ -68,6 +68,16 @@ namespace IPLLegends.Tests
             Assert.AreEqual(SuperOverPhase.MatchDecided, game.Phase);
             Assert.AreEqual("CSK", game.WinnerTeamId);
             Assert.AreEqual(1, game.RoundsPlayed);
+            var tiedMatch = new MatchResult
+            {
+                firstBattingTeamId = "CSK", secondBattingTeamId = "MI",
+                firstInningsRuns = 155, secondInningsRuns = 155,
+                resultType = MatchResultType.Tie
+            };
+            game.ApplyToMatchResult(tiedMatch);
+            Assert.AreEqual(MatchResultType.SuperOverWinner, tiedMatch.resultType);
+            Assert.AreEqual("CSK", tiedMatch.winnerTeamId);
+            Assert.AreEqual(1, tiedMatch.superOversPlayed);
         }
 
         [Test]
