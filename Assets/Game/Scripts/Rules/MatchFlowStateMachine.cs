@@ -21,6 +21,13 @@ namespace IPLLegends.Rules
             return true;
         }
 
+        public bool CancelUnlaunchedDelivery()
+        {
+            if (State != MatchFlowState.BallInFlight) return false;
+            State = MatchFlowState.ReadyForDelivery;
+            return true;
+        }
+
         public bool MarkBallSettled()
         {
             if (State != MatchFlowState.BallInFlight) return false;
