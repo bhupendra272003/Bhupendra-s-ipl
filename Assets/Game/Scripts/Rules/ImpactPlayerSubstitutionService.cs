@@ -111,6 +111,12 @@ namespace IPLLegends.Rules
                 return Reject("Impact Player can only enter at an allowed match stoppage.");
             if (request.currentOverNumber > Math.Min(rules.latestEntryOver, request.oversPerSide))
                 return Reject("The Impact Player entry deadline has passed.");
+            if ((request.window == ImpactSubstitutionWindow.FallOfWicket ||
+                 request.window == ImpactSubstitutionWindow.BatterRetired) && request.currentOverNumber < 1)
+                return Reject("A wicket or retirement substitution must identify the over in progress.");
+            if (request.window == ImpactSubstitutionWindow.EndOfOver &&
+                request.currentOverNumber >= Math.Min(rules.latestEntryOver, request.oversPerSide))
+                return Reject("The end-of-over substitution window has closed.");
 
             bool incomingOverseas = PlayerEligibilityPolicy.CountsAsOverseas(request.incomingPlayer.countryCode);
             if (incomingOverseas && rules.requiresFewerThanFourOverseasInStartingXIForOverseasImpact &&
@@ -157,7 +163,7 @@ namespace IPLLegends.Rules
             if (window == ImpactSubstitutionWindow.StartOfInnings) return currentOver == 0;
             if (window == ImpactSubstitutionWindow.EndOfOver) return currentOver >= 1 && currentOver < latestEntryOver;
             if (window == ImpactSubstitutionWindow.FallOfWicket || window == ImpactSubstitutionWindow.BatterRetired)
-                return currentOver >= 0;
+                return currentOver >= 1 && currentOver <= latestEntryOver;
             return false;
         }
         private static ImpactPlayerDecision Reject(string reason) =>
