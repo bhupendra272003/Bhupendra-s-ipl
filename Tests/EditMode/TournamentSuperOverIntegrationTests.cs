@@ -18,6 +18,63 @@ namespace IPLLegends.Tests
             return series;
         }
 
+        private static SuperOverSeriesSnapshot CompletedSeries(string matchId, string teamOne,
+            string teamTwo, string regulationSecondBattingTeam, string winner)
+        {
+            string firstBatting = regulationSecondBattingTeam;
+            string secondBatting = firstBatting == teamOne ? teamTwo : teamOne;
+            int firstRuns = winner == firstBatting ? 101 : 100;
+            int secondRuns = winner == secondBatting ? 101 : 100;
+            var firstNomination = new SuperOverTeamNomination
+            {
+                teamId = firstBatting,
+                batterIds = new List<string> { firstBatting + "-1", firstBatting + "-2", firstBatting + "-3" },
+                bowlerId = secondBatting + "-bowler",
+                selectedBallId = secondBatting + "-ball",
+                bowlingEndId = "north"
+            };
+            var secondNomination = new SuperOverTeamNomination
+            {
+                teamId = secondBatting,
+                batterIds = new List<string> { secondBatting + "-1", secondBatting + "-2", secondBatting + "-3" },
+                bowlerId = firstBatting + "-bowler",
+                selectedBallId = firstBatting + "-ball",
+                bowlingEndId = "south"
+            };
+            return new SuperOverSeriesSnapshot
+            {
+                matchId = matchId,
+                teamOneId = teamOne,
+                teamTwoId = teamTwo,
+                regulationSecondBattingTeamId = regulationSecondBattingTeam,
+                currentRoundNumber = 1,
+                status = SuperOverSeriesStatus.Completed,
+                winnerTeamId = winner,
+                rounds = new List<SuperOverRoundSnapshot>
+                {
+                    new SuperOverRoundSnapshot
+                    {
+                        roundNumber = 1,
+                        firstBattingTeamId = firstBatting,
+                        secondBattingTeamId = secondBatting,
+                        firstTeamNomination = firstNomination,
+                        secondTeamNomination = secondNomination,
+                        firstInnings = new SuperOverInningsResult
+                        {
+                            battingTeamId = firstBatting, bowlingTeamId = secondBatting,
+                            bowlerId = secondBatting + "-bowler", runs = firstRuns, legalBalls = 6, isComplete = true
+                        },
+                        secondInnings = new SuperOverInningsResult
+                        {
+                            battingTeamId = secondBatting, bowlingTeamId = firstBatting,
+                            bowlerId = firstBatting + "-bowler", runs = secondRuns, legalBalls = 6, isComplete = true
+                        },
+                        winnerTeamId = winner
+                    }
+                }
+            };
+        }
+
         private static MatchResult RegulationTie(string first, string second, SuperOverSeriesSnapshot series = null)
         {
             return new MatchResult
@@ -73,15 +130,8 @@ namespace IPLLegends.Tests
         {
             var tournament = TournamentService.CreateDoubleRoundRobin("IPL-2026", 2026, 20, Teams());
             var fixture = tournament.Fixtures[0];
-            var series = new SuperOverSeriesSnapshot
-            {
-                matchId = "tie-match", teamOneId = fixture.homeTeamId, teamTwoId = fixture.awayTeamId,
-                status = SuperOverSeriesStatus.Completed, winnerTeamId = fixture.homeTeamId,
-                rounds = new List<SuperOverRoundSnapshot>
-                {
-                    new SuperOverRoundSnapshot { roundNumber = 1, winnerTeamId = fixture.homeTeamId, isTied = false }
-                }
-            };
+            var series = CompletedSeries("tie-match", fixture.homeTeamId, fixture.awayTeamId,
+                fixture.awayTeamId, fixture.homeTeamId);
             var result = RegulationTie(fixture.homeTeamId, fixture.awayTeamId, series);
             result.resultType = MatchResultType.SuperOverWinner;
             result.winnerTeamId = fixture.homeTeamId;
@@ -100,15 +150,8 @@ namespace IPLLegends.Tests
                     RegulationWin(fixture.homeTeamId, fixture.awayTeamId, fixture.homeTeamId));
             tournament.GeneratePlayoffs();
             var q1 = tournament.GetFixture("Q1");
-            var series = new SuperOverSeriesSnapshot
-            {
-                matchId = "playoff-tie", teamOneId = q1.homeTeamId, teamTwoId = q1.awayTeamId,
-                status = SuperOverSeriesStatus.Completed, winnerTeamId = q1.awayTeamId,
-                rounds = new List<SuperOverRoundSnapshot>
-                {
-                    new SuperOverRoundSnapshot { roundNumber = 1, winnerTeamId = q1.awayTeamId, isTied = false }
-                }
-            };
+            var series = CompletedSeries("playoff-tie", q1.homeTeamId, q1.awayTeamId,
+                q1.awayTeamId, q1.awayTeamId);
             var result = RegulationTie(q1.homeTeamId, q1.awayTeamId, series);
             result.resultType = MatchResultType.SuperOverWinner;
             result.winnerTeamId = q1.awayTeamId;
