@@ -1,5 +1,6 @@
 using System;
 using IPLLegends.Players;
+using IPLLegends.Tournament;
 
 namespace IPLLegends.Rules
 {
@@ -14,7 +15,7 @@ namespace IPLLegends.Rules
         Completed
     }
 
-    public enum MatchResultType { FirstBattingTeamWonByRuns, SecondBattingTeamWonByWickets, Tie }
+    public enum MatchResultType { FirstBattingTeamWonByRuns, SecondBattingTeamWonByWickets, Tie, SuperOverWinner }
 
     [Serializable]
     public sealed class MatchResult
@@ -35,6 +36,7 @@ namespace IPLLegends.Rules
         public MatchResultType resultType;
         public int winningMargin;
         public string summary;
+        public SuperOverSeriesSnapshot superOverSeries;
     }
 
     /// <summary>
@@ -176,6 +178,41 @@ namespace IPLLegends.Rules
                 Result = BuildResult();
                 Phase = MatchSessionPhase.Completed;
             }
+        }
+
+        /// <summary>Attaches the completed or abandoned Super Over series to a tied regulation result.</summary>
+        public void ResolveTieWithSuperOver(SuperOverSeriesService series)
+        {
+            if (Phase != MatchSessionPhase.Completed || Result == null || Result.resultType != MatchResultType.Tie)
+                throw new InvalidOperationException("Only a completed regulation tie can enter a Super Over.");
+            if (series == null) throw new ArgumentNullException(nameof(series));
+            if (series.Status != SuperOverSeriesStatus.Completed && series.Status != SuperOverSeriesStatus.Abandoned)
+                throw new InvalidOperationException("The Super Over series must be completed or abandoned before resolving the regulation tie.");
+
+            SuperOverSeriesSnapshot snapshot = series.ExportSnapshot();
+            bool teamsMatch = (snapshot.teamOneId == teamOneId && snapshot.teamTwoId == teamTwoId) ||
+                              (snapshot.teamOneId == teamTwoId && snapshot.teamTwoId == teamOneId);
+            if (!teamsMatch || snapshot.matchId != matchId)
+                throw new InvalidOperationException("The Super Over series must belong to this regulation match and its two teams.");
+            if (snapshot.regulationSecondBattingTeamId != Result.secondBattingTeamId)
+                throw new InvalidOperationException("The Super Over first-batting order does not match the regulation match.");
+
+            if (series.Status == SuperOverSeriesStatus.Completed)
+            {
+                if (series.WinnerTeamId != teamOneId && series.WinnerTeamId != teamTwoId)
+                    throw new InvalidOperationException("The Super Over winner is not one of the regulation match teams.");
+                Result.winnerTeamId = series.WinnerTeamId;
+                Result.resultType = MatchResultType.SuperOverWinner;
+                Result.winningMargin = 0;
+                Result.summary = series.WinnerTeamId + " won after a Super Over.";
+            }
+            else
+            {
+                Result.winnerTeamId = null;
+                Result.resultType = MatchResultType.Tie;
+                Result.summary = "Match tied after the Super Over was abandoned.";
+            }
+            Result.superOverSeries = snapshot;
         }
 
         public void StartSecondInnings()
