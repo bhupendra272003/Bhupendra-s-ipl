@@ -112,6 +112,10 @@ namespace IPLLegends.Tests
                 series.NominateTeam("A", new[] { "a1", "a2", "a3" }, "aBowler", "ball-A", "south"));
             Assert.Throws<System.InvalidOperationException>(() =>
                 series.NominateTeam("B", new[] { "b1", "b2", "b3" }, "bBowler2", "ball-B", "north"));
+            Assert.Throws<System.InvalidOperationException>(() =>
+                series.NominateTeam("A", new[] { "a1", "a2", "a3" }, "aBowler2", "ball-A2", "south"));
+            Assert.Throws<System.InvalidOperationException>(() =>
+                series.NominateTeam("A", new[] { "a1", "a2", "a3" }, "aBowler2", "ball-A", "north"));
 
             series.NominateTeam("A", new[] { "a1", "a2", "a3" }, "aBowler2", "ball-A", "south");
             series.NominateTeam("B", new[] { "b2", "b3", "b4" }, "bBowler2", "ball-B", "north");
