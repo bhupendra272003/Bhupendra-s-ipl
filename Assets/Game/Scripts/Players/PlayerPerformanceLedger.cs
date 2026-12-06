@@ -78,7 +78,16 @@ namespace IPLLegends.Players
             if (outcome.CountsAsBallFaced) { batter.ballsFaced++; batterMatch.ballsFaced++; }
             if (outcome.batterRuns == 4) { batter.fours++; batterMatch.fours++; }
             if (outcome.batterRuns == 6) { batter.sixes++; batterMatch.sixes++; }
-            if (outcome.isWicket && outcome.dismissedPlayerId == outcome.strikerId) batter.dismissals++;
+            if (outcome.isWicket)
+            {
+                var dismissed = GetOrCreate(outcome.dismissedPlayerId, battingTeamId);
+                if (!inningsParticipants.Contains(outcome.dismissedPlayerId))
+                {
+                    inningsParticipants.Add(outcome.dismissedPlayerId);
+                    dismissed.battingInnings++;
+                }
+                dismissed.dismissals++;
+            }
 
             bowler.bowlingInnings = Math.Max(1, bowler.bowlingInnings);
             if (outcome.IsLegalBall) { bowler.legalBallsBowled++; bowlerMatch.legalBallsBowled++; }
@@ -161,7 +170,7 @@ namespace IPLLegends.Players
             var created = new MatchPlayerPerformance { matchId = currentMatchId, playerId = playerId, teamId = teamId };
             matchHistory.Add(created);
             var season = GetOrCreate(playerId, teamId);
-            if (!HasEarlierMatch(playerId, teamId, currentMatchId)) season.matches++;
+            season.matches++;
             return created;
         }
         private bool HasEarlierMatch(string playerId, string teamId, string matchId)
