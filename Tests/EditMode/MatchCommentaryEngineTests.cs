@@ -38,6 +38,21 @@ namespace IPLLegends.Tests
             Assert.AreNotEqual(MatchCommentaryEngine.Build(wide, Context()).English,
                 MatchCommentaryEngine.Build(noBall, Context()).English);
         }
+        [Test] public void NoBallByesCommentaryMentionsBothNoBallAndByeRuns()
+        {
+            var outcome = new DeliveryOutcome { strikerId="b1", bowlerId="p1",
+                extraType=ExtraType.Bye, extraRuns=2, isNoBall=true };
+            var line = MatchCommentaryEngine.Build(outcome, Context());
+            StringAssert.Contains("No-ball plus byes", line.English);
+            StringAssert.Contains("No-ball", line.HindiEnglish);
+        }
+        [Test] public void NoBallRunOutCommentaryExplainsDismissalStands()
+        {
+            var outcome = new DeliveryOutcome { strikerId="b1", bowlerId="p1", isNoBall=true,
+                isWicket=true, wicketKind=WicketKind.RunOut, dismissedPlayerId="b1" };
+            var line = MatchCommentaryEngine.Build(outcome, Context());
+            StringAssert.Contains("No-ball, but the dismissal stands", line.English);
+        }
         [Test] public void LanguageSelectionReturnsExpectedVariant()
         {
             var outcome = new DeliveryOutcome { strikerId="b1", bowlerId="p1", batterRuns=1 };
