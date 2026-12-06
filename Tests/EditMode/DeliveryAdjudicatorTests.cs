@@ -144,7 +144,7 @@ namespace IPLLegends.Tests
             var input = Input();
             input.isWicket = true;
             input.wicketKind = WicketKind.Bowled;
-            Assert.Throws<ArgumentException>(() => DeliveryAdjudicator.Adjudicate(input));
+            Assert.Throws<InvalidOperationException>(() => DeliveryAdjudicator.Adjudicate(input));
         }
     }
 }
