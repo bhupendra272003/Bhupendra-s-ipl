@@ -14,7 +14,7 @@ namespace IPLLegends.Rules
         Completed
     }
 
-    public enum MatchResultType { FirstBattingTeamWonByRuns, SecondBattingTeamWonByWickets, Tie }
+    public enum MatchResultType { FirstBattingTeamWonByRuns, SecondBattingTeamWonByWickets, Tie, SuperOverWinner }
 
     [Serializable]
     public sealed class MatchResult
@@ -34,6 +34,8 @@ namespace IPLLegends.Rules
         public bool secondInningsAllOut;
         public MatchResultType resultType;
         public int winningMargin;
+        public int superOversPlayed;
+        public bool superOverAbandoned;
         public string summary;
     }
 
