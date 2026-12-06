@@ -133,6 +133,7 @@ namespace IPLLegends.Presentation
             int previousBatterRuns = scoring.GetBatterRuns(commentaryStrikerId);
             DeliveryOutcome outcome = DeliveryAdjudicator.Adjudicate(evidence);
             InningsSnapshot snapshot = scoring.RegisterDelivery(outcome);
+            int previousPartnershipRuns = partnershipRuns;
             partnershipRuns += outcome.TotalRuns;
             currentOverRuns += outcome.TotalRuns;
             if (outcome.IsLegalBall)
@@ -189,6 +190,7 @@ namespace IPLLegends.Presentation
                     previousBatterRuns = previousBatterRuns,
                     batterRuns = scoring.GetBatterRuns(commentaryStrikerId),
                     batterBalls = scoring.GetBatterBalls(commentaryStrikerId),
+                    previousPartnershipRuns = previousPartnershipRuns,
                     partnershipRuns = partnershipRuns,
                     partnershipBalls = partnershipLegalBalls,
                     partnershipEnded = outcome.isWicket,
