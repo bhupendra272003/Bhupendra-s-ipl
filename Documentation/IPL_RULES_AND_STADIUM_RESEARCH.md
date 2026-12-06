@@ -80,23 +80,23 @@ The official IPL venue directory identifies the ten primary home grounds. The BC
 
 ## Stadium visual reference review
 
-These are visual research links only. Do not package copyrighted photographs, franchise marks, sponsor boards or broadcast graphics as game assets without permission. Build original geometry, materials, signage and crowd art.
+These pages and images were reviewed for ground silhouette, stand arrangement, roof treatment and atmosphere. They are research references only. Do not package copyrighted photographs, franchise marks, sponsor boards or broadcast graphics as game assets without permission.
 
 | Venue | Visual references and design cues |
 |---|---|
-| Chepauk | ICC venue profile: https://www.icc-cricket.com/tournaments/mens-t20-world-cup-2026/venues/ma-chidambaram-stadium ; yellow seating tiers, older urban oval, partial white canopy |
-| Wankhede | Mumbai Indians official stadium page: https://www.mumbaiindians.com/stadium ; compact coastal urban bowl, pavilion ends, blue/white seats |
-| Eden Gardens | ICC venue profile: https://www.icc-cricket.com/tournaments/mens-t20-world-cup-2026/venues/eden-gardens-x3603 ; historic grand oval, broad stands, pavilion, floodlights |
-| Arun Jaitley | Image reference: https://cricket.one/match-hub/arun-jaitley-stadium-delhi-pitch-report-for-ind-vs-afg-world-cup-2023-match/6524e4dcde38a068f4cc9328 ; compact city stadium, blue seating |
-| Narendra Modi | Image reference: https://www.amarujala.com/photo-gallery/cricket/cricket-news/new-motera-stadium-world-largest-cricket-ground-also-known-as-sardar-patel-cricket-ground-has-several-world-class-facilities ; huge circular orange/yellow seating bowl and roof ring |
-| Ekana | Image reference: https://iplmatcheslive.com/bharat-ratna-shri-atal-bihari-vajpayee-ekana-cricket-stadium/ ; distinctive green/white roof, red/blue seating |
-| Mullanpur | Image reference: https://m.economictimes.com/news/sports/maharaja-yadavindra-singh-stadium-all-about-punjab-kings-new-turf/articleshow/108037927.cms ; modern red/navy seating and open concourses |
-| Sawai Mansingh | Image reference: https://www.livehindustan.com/cricket/rr-vs-rcb-pitch-report-ipl-2024-match-28-sawai-mansingh-stadium-jaipur-records-highest-score-and-toss-prediction-201744509627209.html ; pink/blue identity and pavilion character |
-| Chinnaswamy | RCB official photo/news: https://www.royalchallengers.com/rcb-cricket-news/news/you-have-to-be-pretty-good-at-home-to-do-well-in-the-ipl-andy-flower ; compact red/black night-match bowl |
-| Rajiv Gandhi Stadium | Image reference: https://thesportsrush.com/cricket-news-hyderabad-cricket-stadium-boundary-length-rajiv-gandhi-international-stadium-ground-size-in-metres/ ; broad oval, blue/white seating and canopy |
-| Barsapara | Rajasthan Royals venue page: https://www.rajasthanroyals.com/latest-news/assam-cricket-association-aca-stadium-cricket-barsapara-t20-records-stats ; white canopy, multi-colour seating and Northeast setting |
-| HPCA Dharamshala | Image reference: https://www.indiatoday.in/sports/ipl-2023/story/ipl-pbks-vs-dc-dharamsala-beautiful-cricket-ground-shikhar-dhawan-2380522-2023-05-17 ; mountain skyline and colourful stands |
-| Raipur | Image reference: https://www.haribhoomi.com/state-local/chhattisgarh/odi-match-raipur-tickets-available-starting-today-656147 ; large modern oval, blue/teal/orange seat blocks |
+| Chepauk | [ICC venue profile](https://www.icc-cricket.com/tournaments/mens-t20-world-cup-2026/venues/icc-men-s-t20-world-cup-2026-ma-chidambaram-stadium) — historic urban oval and yellow CSK seating identity |
+| Wankhede | [Mumbai Indians official stadium page](https://www.mumbaiindians.com/stadium) — compact coastal-city bowl, pavilion ends and blue/white seating |
+| Eden Gardens | [ICC venue profile](https://www.icc-cricket.com/tournaments/mens-t20-world-cup-2026/venues/eden-gardens-x3603) — historic grand oval, broad stands and strong crowd scale |
+| Arun Jaitley | [ICC venue profile](https://www.icc-cricket.com/tournaments/mens-t20-world-cup-2026/venues/icc-men-s-t20-world-cup-2026-arun-jaitley-stadium) — historic compact city stadium and pavilion blocks |
+| Narendra Modi | [ICC venue profile](https://www.icc-cricket.com/tournaments/mens-t20-world-cup-2026/venues/icc-men-s-t20-world-cup-2026-narendra-modi-stadium) — very large circular bowl, continuous roof ring and vast seating tiers |
+| Ekana | [Official IPL venues directory](https://www.iplt20.com/venues) and visual search references — modern oval, roof canopy and contrasting red/blue seating |
+| Mullanpur | [Official IPL venues directory](https://www.iplt20.com/venues) and visual search references — modern red/navy seating and open concourses |
+| Sawai Mansingh | [Official IPL venues directory](https://www.iplt20.com/venues) and visual search references — Jaipur pink/blue identity and pavilion character |
+| Chinnaswamy | [Official IPL venues directory](https://www.iplt20.com/venues) and visual search references — compact urban bowl and red/black night-match identity |
+| Rajiv Gandhi Stadium | [ICC venue profile](https://www.icc-cricket.com/tournaments/cricketworldcup/venues/rajiv-gandhi-stadium) — broad oval and modern seating bowl |
+| Barsapara | [Rajasthan Royals venue page](https://www.rajasthanroyals.com/latest-news/assam-cricket-association-aca-stadium-cricket-barsapara-t20-records-stats) — white canopy, multi-colour seating and Northeast setting |
+| HPCA Dharamshala | [India Today visual reference](https://www.indiatoday.in/sports/ipl-2023/story/ipl-pbks-vs-dc-dharamsala-beautiful-cricket-ground-shikhar-dhawan-2380522-2023-05-17) — mountain skyline and colourful stands |
+| Raipur | [Hari Bhoomi visual reference](https://www.haribhoomi.com/state-local/chhattisgarh/odi-match-raipur-tickets-available-starting-today-656147) — large modern oval, blue/teal/orange seat blocks |
 
 ## Visual implementation direction
 - Keep real-world ground identity in the silhouette, roof coverage, seating palette, pavilion placement and environment—not copied logos or photo textures.
