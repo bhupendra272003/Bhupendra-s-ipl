@@ -232,10 +232,15 @@ namespace IPLLegends.Tournament
                 throw new InvalidOperationException("The abandoned Super Over must belong to the scheduled playoff teams.");
             if (tiedMatchResult != null)
             {
+                SuperOverSeriesSnapshot liveSeries = superOverSeries.ExportSnapshot();
                 ValidateMatchResult(fixture, tiedMatchResult);
                 if (tiedMatchResult.resultType != MatchResultType.Tie ||
-                    !TeamsMatchFixture(fixture, tiedMatchResult.firstBattingTeamId, tiedMatchResult.secondBattingTeamId))
-                    throw new InvalidOperationException("The supplied playoff result must be a tied regulation match for this fixture.");
+                    !TeamsMatchFixture(fixture, tiedMatchResult.firstBattingTeamId, tiedMatchResult.secondBattingTeamId) ||
+                    tiedMatchResult.superOverSeries == null ||
+                    tiedMatchResult.superOverSeries.matchId != liveSeries.matchId ||
+                    tiedMatchResult.superOverSeries.teamOneId != liveSeries.teamOneId ||
+                    tiedMatchResult.superOverSeries.teamTwoId != liveSeries.teamTwoId)
+                    throw new InvalidOperationException("The supplied playoff result must be the tied regulation match and abandoned Super Over for this fixture.");
                 StorePlayoffScore(fixture, tiedMatchResult);
             }
 
