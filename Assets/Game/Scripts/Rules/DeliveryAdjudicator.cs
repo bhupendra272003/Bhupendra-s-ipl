@@ -46,6 +46,11 @@ namespace IPLLegends.Rules
                         input.wicketKind != WicketKind.ObstructingField)
                         throw new InvalidOperationException("This dismissal is not permitted from a wide in the current rules model.");
                     extraType = ExtraType.Wide;
+                    if (input.boundary != BoundaryResult.None)
+                    {
+                        // A wide reaching the boundary is four wides plus the one-run wide penalty.
+                        extraRuns = 4;
+                    }
                     batterRuns = 0;
                     break;
                 case DeliveryCall.NoBall:
