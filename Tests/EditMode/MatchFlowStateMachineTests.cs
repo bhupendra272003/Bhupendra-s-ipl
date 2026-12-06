@@ -16,6 +16,16 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void RejectedLaunchCanReturnToReadyWithoutScoring()
+        {
+            var flow = new MatchFlowStateMachine();
+            Assert.IsTrue(flow.TryStartDelivery());
+            Assert.IsTrue(flow.CancelUnlaunchedDelivery());
+            Assert.AreEqual(MatchFlowState.ReadyForDelivery, flow.State);
+            Assert.IsTrue(flow.TryStartDelivery());
+        }
+
+        [Test]
         public void NormalDeliveryReturnsToReadyAfterScoring()
         {
             var flow = new MatchFlowStateMachine();
