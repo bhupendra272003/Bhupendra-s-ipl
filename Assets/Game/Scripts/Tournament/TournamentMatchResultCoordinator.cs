@@ -102,7 +102,7 @@ namespace IPLLegends.Tournament
                 throw new InvalidOperationException("The playoff Super Over series must be abandoned.");
             SuperOverSeriesSnapshot snapshot = series.ExportSnapshot();
             if (snapshot.matchId != activeMatchId || result.superOverSeries.matchId != activeMatchId ||
-                !SuperOverSeriesService.SnapshotsMatch(result.superOverSeries, snapshot))
+                !SameSuperOverSnapshot(result.superOverSeries, snapshot))
                 throw new InvalidOperationException("The abandoned Super Over must belong to the active match session.");
 
             TournamentFixture selected = tournament.GetFixture(activeFixtureId);
@@ -120,6 +120,35 @@ namespace IPLLegends.Tournament
             if (!string.IsNullOrWhiteSpace(activeMatchId))
                 throw new InvalidOperationException("A bound match session must be completed or explicitly aborted by the match lifecycle before its fixture can be released.");
             ClearActiveFixture();
+        }
+
+        private static bool SameSuperOverSnapshot(SuperOverSeriesSnapshot first, SuperOverSeriesSnapshot second)
+        {
+            if (first == null || second == null || first.matchId != second.matchId ||
+                first.teamOneId != second.teamOneId || first.teamTwoId != second.teamTwoId ||
+                first.status != second.status || first.winnerTeamId != second.winnerTeamId ||
+                first.currentRoundNumber != second.currentRoundNumber ||
+                first.rounds == null || second.rounds == null || first.rounds.Count != second.rounds.Count)
+                return false;
+
+            for (int i = 0; i < first.rounds.Count; i++)
+            {
+                SuperOverRoundSnapshot a = first.rounds[i];
+                SuperOverRoundSnapshot b = second.rounds[i];
+                if (a == null || b == null || a.roundNumber != b.roundNumber ||
+                    a.firstBattingTeamId != b.firstBattingTeamId || a.secondBattingTeamId != b.secondBattingTeamId ||
+                    a.winnerTeamId != b.winnerTeamId || a.isTied != b.isTied)
+                    return false;
+                if (a.firstInnings != null && b.firstInnings != null &&
+                    (a.firstInnings.runs != b.firstInnings.runs || a.firstInnings.wickets != b.firstInnings.wickets ||
+                     a.firstInnings.legalBalls != b.firstInnings.legalBalls)) return false;
+                if ((a.firstInnings == null) != (b.firstInnings == null)) return false;
+                if (a.secondInnings != null && b.secondInnings != null &&
+                    (a.secondInnings.runs != b.secondInnings.runs || a.secondInnings.wickets != b.secondInnings.wickets ||
+                     a.secondInnings.legalBalls != b.secondInnings.legalBalls)) return false;
+                if ((a.secondInnings == null) != (b.secondInnings == null)) return false;
+            }
+            return true;
         }
 
         private void EnsureActiveFixture()
