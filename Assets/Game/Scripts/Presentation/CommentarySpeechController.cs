@@ -21,7 +21,6 @@ namespace IPLLegends.Presentation
         private int initStatus = -1;
         private bool voiceReady;
         private bool initHandled;
-        private string lastQueuedText;
 
         public bool VoiceEnabled => voiceEnabled;
         public bool VoiceReady => voiceReady;
@@ -83,7 +82,6 @@ namespace IPLLegends.Presentation
 #if UNITY_ANDROID && !UNITY_EDITOR
             if (textToSpeech != null) textToSpeech.Call<int>("stop");
 #endif
-            lastQueuedText = null;
         }
 
         private void OnSpeechRequested(string text, CommentarySpeechPriority priority)
@@ -91,7 +89,7 @@ namespace IPLLegends.Presentation
             if (!CommentarySpeechPolicy.ShouldSpeak(priority, voiceEnabled, voiceReady, text))
                 return;
 #if UNITY_ANDROID && !UNITY_EDITOR
-            if (textToSpeech == null || text == lastQueuedText) return;
+            if (textToSpeech == null) return;
             try
             {
                 string language = ContainsDevanagari(text) ? "hi" : "en";
@@ -100,7 +98,6 @@ namespace IPLLegends.Presentation
                     SetStatus("No installed offline " + (language == "hi" ? "Hindi" : "English") + " voice; text commentary remains available.");
                     return;
                 }
-                lastQueuedText = text;
                 // QUEUE_ADD allows a wicket plus its milestone call to be heard in order.
                 textToSpeech.Call<int>("speak", text, 1, null);
             }
