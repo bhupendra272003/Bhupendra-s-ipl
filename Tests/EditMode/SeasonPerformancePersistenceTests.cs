@@ -73,6 +73,27 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void MatchIdsPersistAndPreventDuplicateMatchAggregation()
+        {
+            var ledger = new PlayerPerformanceLedger();
+            ledger.BeginMatch("match-unique");
+            ledger.EndInnings(null, null);
+            var restored = PlayerPerformanceLedger.FromSnapshot(ledger.ExportSnapshot());
+            Assert.Throws<InvalidOperationException>(() => restored.BeginMatch("match-unique"));
+            Assert.DoesNotThrow(() => restored.BeginMatch("match-next"));
+        }
+
+        [Test]
+        public void BeginInningsCannotDiscardAnOpenInnings()
+        {
+            var ledger = new PlayerPerformanceLedger();
+            ledger.BeginMatch("match-a");
+            Assert.Throws<InvalidOperationException>(() => ledger.BeginInnings());
+            ledger.EndInnings(null, null);
+            Assert.DoesNotThrow(() => ledger.BeginInnings());
+        }
+
+        [Test]
         public void SnapshotRejectsFutureVersionAndNegativeCounters()
         {
             var future = new PlayerPerformanceLedgerSnapshot { snapshotVersion = 2 };
