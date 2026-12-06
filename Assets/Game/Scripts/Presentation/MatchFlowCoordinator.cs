@@ -123,7 +123,6 @@ namespace IPLLegends.Presentation
             InningsSnapshot snapshot = scoring.RegisterDelivery(outcome);
             bool overComplete = !snapshot.isComplete && snapshot.legalBalls > 0 && snapshot.legalBalls % 6 == 0;
             bool batterChange = outcome.isWicket && !snapshot.isComplete;
-            bool dismissedStriker = batterChange && outcome.dismissedPlayerId == strikerId;
 
             if ((GetStrikeChangingRuns(evidence, outcome) & 1) == 1) SwapStrike();
             if (overComplete) SwapStrike();
@@ -132,8 +131,18 @@ namespace IPLLegends.Presentation
             pendingBowlerChange = overComplete;
             if (batterChange)
             {
-                if (dismissedStriker) { strikerId = string.Empty; strikerName = "Select batter"; strikerSlotEmpty = true; }
-                else { nonStrikerId = string.Empty; nonStrikerName = "Select batter"; strikerSlotEmpty = false; }
+                if (outcome.dismissedPlayerId == strikerId)
+                {
+                    strikerId = string.Empty;
+                    strikerName = "Select batter";
+                    strikerSlotEmpty = true;
+                }
+                else
+                {
+                    nonStrikerId = string.Empty;
+                    nonStrikerName = "Select batter";
+                    strikerSlotEmpty = false;
+                }
             }
 
             flow.MarkDeliveryScored(snapshot.isComplete, overComplete, batterChange);
