@@ -92,6 +92,45 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void CompletedRunsOnFairByeAreCountedAsExtras()
+        {
+            var input = Input();
+            input.runningExtraType = ExtraType.Bye;
+            input.completedRuns = 2;
+            var outcome = DeliveryAdjudicator.Adjudicate(input);
+            Assert.AreEqual(2, outcome.TotalRuns);
+            Assert.AreEqual(0, outcome.batterRuns);
+            Assert.AreEqual(2, outcome.extraRuns);
+            Assert.AreEqual(0, outcome.BowlerConcededRuns);
+            Assert.IsTrue(outcome.IsLegalBall);
+        }
+
+        [Test]
+        public void CompletedRunsOnLegByeAreCountedAsExtras()
+        {
+            var input = Input();
+            input.runningExtraType = ExtraType.LegBye;
+            input.completedRuns = 3;
+            var outcome = DeliveryAdjudicator.Adjudicate(input);
+            Assert.AreEqual(3, outcome.TotalRuns);
+            Assert.AreEqual(0, outcome.batterRuns);
+            Assert.AreEqual(0, outcome.BowlerConcededRuns);
+        }
+
+        [Test]
+        public void CompletedRunsOnNoBallByeIncludeOnlyPenaltyInBowlerFigures()
+        {
+            var input = Input();
+            input.call = DeliveryCall.NoBall;
+            input.runningExtraType = ExtraType.Bye;
+            input.completedRuns = 2;
+            var outcome = DeliveryAdjudicator.Adjudicate(input);
+            Assert.AreEqual(3, outcome.TotalRuns);
+            Assert.AreEqual(1, outcome.BowlerConcededRuns);
+            Assert.IsTrue(outcome.IsNoBall);
+        }
+
+        [Test]
         public void NoBallByesKeepByeRunsOffBowlerAndAddNoBallPenalty()
         {
             var input = Input();
