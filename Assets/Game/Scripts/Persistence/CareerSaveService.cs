@@ -132,6 +132,8 @@ namespace IPLLegends.Persistence
                 throw new InvalidDataException("Career save schema version is invalid.");
             // Schema 1 careers predate season statistics; preserve the career and migrate in memory.
             if (career.seasonPerformance == null) career.seasonPerformance = new IPLLegends.Players.PlayerPerformanceLedgerSnapshot();
+            // Validate nested statistics before a save can overwrite the last known-good file.
+            IPLLegends.Players.PlayerPerformanceLedger.FromSnapshot(career.seasonPerformance);
             career.completedMilestones = career.completedMilestones ?? new List<string>();
             career.schemaVersion = CurrentSchemaVersion;
             FranchiseService.ValidateBranding(career.franchise.branding);

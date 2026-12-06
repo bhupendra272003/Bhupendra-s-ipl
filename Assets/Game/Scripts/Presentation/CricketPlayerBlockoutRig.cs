@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace IPLLegends.Presentation
@@ -14,6 +15,12 @@ namespace IPLLegends.Presentation
         [SerializeField, Min(0.01f)] private float scale = 1f;
         [SerializeField] private bool buildOnStart;
         private const string RootName = "__PlayerBlockoutVisual";
+        private readonly List<Material> generatedMaterials = new List<Material>();
+
+        private void OnDestroy()
+        {
+            ClearRig();
+        }
 
         private void Start()
         {
@@ -60,9 +67,18 @@ namespace IPLLegends.Presentation
         public void ClearRig()
         {
             Transform old = transform.Find(RootName);
-            if (old == null) return;
-            if (Application.isPlaying) Destroy(old.gameObject);
-            else DestroyImmediate(old.gameObject);
+            if (old != null)
+            {
+                if (Application.isPlaying) Destroy(old.gameObject);
+                else DestroyImmediate(old.gameObject);
+            }
+            for (int i = 0; i < generatedMaterials.Count; i++)
+            {
+                if (generatedMaterials[i] == null) continue;
+                if (Application.isPlaying) Destroy(generatedMaterials[i]);
+                else DestroyImmediate(generatedMaterials[i]);
+            }
+            generatedMaterials.Clear();
         }
 
         private static void CreateLimb(string label, Transform parent, Vector3 start, Vector3 end, float radius, Material material)
@@ -109,11 +125,13 @@ namespace IPLLegends.Presentation
             anchor.transform.localPosition = position;
         }
 
-        private static Material MakeMaterial(string label, Color color)
+        private Material MakeMaterial(string label, Color color)
         {
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
-            return new Material(shader) { name = label, color = color };
+            var material = new Material(shader) { name = label, color = color };
+            generatedMaterials.Add(material);
+            return material;
         }
 
         private static void RemoveCollider(GameObject go)

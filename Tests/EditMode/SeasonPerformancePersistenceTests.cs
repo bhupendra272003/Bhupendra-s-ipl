@@ -22,6 +22,7 @@ namespace IPLLegends.Tests
             var ledger = new PlayerPerformanceLedger(); ledger.BeginMatch("match-a");
             ledger.RegisterPlayerDisplayName("player-1", "team-a", "Player One");
             ledger.RegisterDelivery(new DeliveryOutcome { strikerId = "player-1", bowlerId = "bowler-a", batterRuns = 4 }, "team-a", "team-x");
+            ledger.EndInnings("player-1", null);
             ledger.BeginMatch("match-b");
             ledger.RegisterDelivery(new DeliveryOutcome { strikerId = "player-1", bowlerId = "bowler-b", batterRuns = 6 }, "team-b", "team-y");
             var restored = PlayerPerformanceLedger.FromSnapshot(ledger.ExportSnapshot());
@@ -69,6 +70,26 @@ namespace IPLLegends.Tests
             Assert.AreEqual(2, migrated.schemaVersion);
             Assert.IsNotNull(migrated.seasonPerformance);
             Assert.AreEqual("Legacy XI", migrated.franchise.branding.franchiseName);
+        }
+
+        [Test]
+        public void SnapshotRejectsFutureVersionAndNegativeCounters()
+        {
+            var future = new PlayerPerformanceLedgerSnapshot { snapshotVersion = 2 };
+            Assert.Throws<InvalidOperationException>(() => PlayerPerformanceLedger.FromSnapshot(future));
+            var negative = new PlayerPerformanceLedgerSnapshot();
+            negative.players.Add(new PlayerPerformanceRecord { playerId = "p1", teamId = "team-a", runs = -1 });
+            Assert.Throws<ArgumentException>(() => PlayerPerformanceLedger.FromSnapshot(negative));
+        }
+
+        [Test]
+        public void StartingANewMatchCannotDiscardAnOpenInnings()
+        {
+            var ledger = new PlayerPerformanceLedger();
+            ledger.BeginMatch("match-a");
+            Assert.Throws<InvalidOperationException>(() => ledger.BeginMatch("match-b"));
+            ledger.EndInnings(null, null);
+            Assert.DoesNotThrow(() => ledger.BeginMatch("match-b"));
         }
 
         [Test]
