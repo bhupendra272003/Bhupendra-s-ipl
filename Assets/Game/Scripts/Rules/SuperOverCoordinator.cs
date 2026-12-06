@@ -49,6 +49,7 @@ namespace IPLLegends.Rules
         public int wickets;
         public int legalBalls;
         public int target;
+        public int unsuccessfulReviewsUsed;
         public bool isComplete;
         public string completionReason;
         public List<string> dismissedPlayerIds = new List<string>();
@@ -89,6 +90,7 @@ namespace IPLLegends.Rules
             public int wickets;
             public int legalBalls;
             public int target;
+            public int unsuccessfulReviewsUsed;
             public bool complete;
             public string completionReason = string.Empty;
             public int vacantBatterSlot = -1;
@@ -122,6 +124,7 @@ namespace IPLLegends.Rules
         public string SecondBattingTeamId { get; private set; }
         public string CurrentStrikerId => innings != null && innings.activeBatters.Count > 0 ? innings.activeBatters[0] : null;
         public string CurrentNonStrikerId => innings != null && innings.activeBatters.Count > 1 ? innings.activeBatters[1] : null;
+        public int UnsuccessfulReviewsUsed => innings == null ? 0 : innings.unsuccessfulReviewsUsed;
 
         public SuperOverCoordinator(string teamOneId, string teamTwoId, string regulationFirstBattingTeamId,
             IList<string> teamOneNominatedPlayers, IList<string> teamTwoNominatedPlayers,
@@ -227,6 +230,15 @@ namespace IPLLegends.Rules
             return Snapshot(innings);
         }
 
+        public bool RegisterUnsuccessfulReview()
+        {
+            if ((Phase != SuperOverPhase.FirstInnings && Phase != SuperOverPhase.SecondInnings) ||
+                innings == null || innings.complete) return false;
+            if (innings.unsuccessfulReviewsUsed >= rules.unsuccessfulReviewsPerInnings) return false;
+            innings.unsuccessfulReviewsUsed++;
+            return true;
+        }
+
         public void SetNextBatter(string playerId)
         {
             if ((Phase != SuperOverPhase.FirstInnings && Phase != SuperOverPhase.SecondInnings) ||
@@ -278,6 +290,23 @@ namespace IPLLegends.Rules
             if (currentRound != null &&
                 (rounds.Count == 0 || rounds[rounds.Count - 1].roundNumber != currentRound.roundNumber))
             {
+                if (innings != null)
+                {
+                    if (Phase == SuperOverPhase.FirstInnings)
+                    {
+                        currentRound.firstInningsRuns = innings.runs;
+                        currentRound.firstInningsWickets = innings.wickets;
+                        currentRound.firstInningsLegalBalls = innings.legalBalls;
+                    }
+                    else if (Phase == SuperOverPhase.SecondInnings)
+                    {
+                        currentRound.secondInningsRuns = innings.runs;
+                        currentRound.secondInningsWickets = innings.wickets;
+                        currentRound.secondInningsLegalBalls = innings.legalBalls;
+                    }
+                    innings.complete = true;
+                    innings.completionReason = "Super Over abandoned";
+                }
                 currentRound.isAbandoned = true;
                 rounds.Add(Clone(currentRound));
             }
@@ -419,6 +448,7 @@ namespace IPLLegends.Rules
                 wickets = state.wickets,
                 legalBalls = state.legalBalls,
                 target = state.target,
+                unsuccessfulReviewsUsed = state.unsuccessfulReviewsUsed,
                 isComplete = state.complete,
                 completionReason = state.completionReason
             };
