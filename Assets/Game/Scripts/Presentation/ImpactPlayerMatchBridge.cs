@@ -1,58 +1,51 @@
-using System;
+using UnityEngine;
 using IPLLegends.Players;
 using IPLLegends.Rules;
-using UnityEngine;
-using UnityEngine.Events;
 
 namespace IPLLegends.Presentation
 {
-    [Serializable]
-    public sealed class ImpactPlayerLineupUnityEvent : UnityEvent<string, string> { }
-
     /// <summary>
-    /// Connects the selection panel's validated substitution to scene-level lineup systems.
-    /// The UnityEvent arguments are incoming player ID and replaced player ID.
-    /// The C# event also supplies the PlayerRecord and validated batting/bowling permissions.
+    /// Connects the Impact Player selection panel to the live match coordinator.
+    /// Assign both references in the Inspector; subscribe to PlayerIdentityReplaced for fielding/rig updates.
     /// </summary>
     public sealed class ImpactPlayerMatchBridge : MonoBehaviour
     {
         [SerializeField] private ImpactPlayerSelectionPanel selectionPanel;
-        [SerializeField] private ImpactPlayerLineupUnityEvent onLineupReplacementRequested =
-            new ImpactPlayerLineupUnityEvent();
-
-        public event Action<PlayerRecord, string, ImpactPlayerDecision> LineupReplacementRequested;
+        [SerializeField] private MatchFlowCoordinator matchCoordinator;
 
         private void OnEnable()
         {
             if (selectionPanel != null)
-                selectionPanel.SubstitutionApplied += HandleSubstitutionApplied;
+            {
+                selectionPanel.SubstitutionPreflight += CanApply;
+                selectionPanel.SubstitutionApplied += Apply;
+            }
         }
 
         private void OnDisable()
         {
             if (selectionPanel != null)
-                selectionPanel.SubstitutionApplied -= HandleSubstitutionApplied;
+            {
+                selectionPanel.SubstitutionPreflight -= CanApply;
+                selectionPanel.SubstitutionApplied -= Apply;
+            }
         }
 
-        public void SetSelectionPanel(ImpactPlayerSelectionPanel panel)
+        private bool CanApply(PlayerRecord incoming, string outgoingPlayerId, ImpactPlayerDecision decision)
         {
-            if (selectionPanel == panel) return;
-            if (isActiveAndEnabled && selectionPanel != null)
-                selectionPanel.SubstitutionApplied -= HandleSubstitutionApplied;
-            selectionPanel = panel;
-            if (isActiveAndEnabled && selectionPanel != null)
-                selectionPanel.SubstitutionApplied += HandleSubstitutionApplied;
+            return matchCoordinator != null &&
+                   matchCoordinator.CanApplyImpactPlayerReplacement(incoming, outgoingPlayerId, decision);
         }
 
-        private void HandleSubstitutionApplied(PlayerRecord incoming, string replacedPlayerId,
-            ImpactPlayerDecision decision)
+        private void Apply(PlayerRecord incoming, string outgoingPlayerId, ImpactPlayerDecision decision)
         {
-            if (incoming == null || string.IsNullOrWhiteSpace(replacedPlayerId) ||
-                decision == null || !decision.isAllowed) return;
-
-            // External lineup controller owns fielding positions and active player object replacement.
-            onLineupReplacementRequested?.Invoke(incoming.playerId, replacedPlayerId);
-            LineupReplacementRequested?.Invoke(incoming, replacedPlayerId, decision);
+            if (matchCoordinator == null ||
+                !matchCoordinator.ApplyImpactPlayerReplacement(incoming, outgoingPlayerId, decision))
+            {
+                // The panel has already committed the domain substitution. This indicates a scene lifecycle
+                // race or a missing/changed match state and must be visible during development.
+                Debug.LogError("Impact Player state was committed but the live MatchFlowCoordinator rejected the lineup update.", this);
+            }
         }
     }
 }

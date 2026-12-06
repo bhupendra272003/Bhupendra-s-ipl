@@ -55,6 +55,7 @@ namespace IPLLegends.Presentation
         public event Action<MatchFlowState> StateChanged;
         public event Action<InningsSnapshot> ScoreUpdated;
         public event Action<DeliveryOutcome> DeliveryScored;
+        public event Action<PlayerRecord, string> PlayerIdentityReplaced;
 
         private void Awake()
         {
@@ -267,6 +268,77 @@ namespace IPLLegends.Presentation
             if (!flow.CompleteBowlerChange()) return false;
             lastStatus = "Ready";
             RenderHud(); SetState(flow.State);
+            return true;
+        }
+
+        /// <summary>Preflight for an Impact Player replacement before the rules service mutates team state.</summary>
+        public bool CanApplyImpactPlayerReplacement(PlayerRecord incoming, string outgoingPlayerId,
+            ImpactPlayerDecision decision)
+        {
+            if (incoming == null || string.IsNullOrWhiteSpace(incoming.playerId) ||
+                string.IsNullOrWhiteSpace(outgoingPlayerId) || decision == null || !decision.isAllowed)
+                return false;
+
+            if (flow.State == MatchFlowState.BallInFlight ||
+                flow.State == MatchFlowState.AwaitingAdjudication ||
+                flow.State == MatchFlowState.InningsComplete)
+                return false;
+
+            bool replacesActiveBatter = outgoingPlayerId == strikerId || outgoingPlayerId == nonStrikerId;
+            if (replacesActiveBatter && !decision.canBatInCurrentInnings)
+                return false;
+
+            if (outgoingPlayerId == bowlerId)
+            {
+                if (!decision.canBowlInCurrentInnings) return false;
+                // A replacement bowler may take over only at an over boundary, never midway through an over.
+                if (scoring == null || scoring.Snapshot.legalBalls % 6 != 0) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Updates active batter/bowler identities where applicable and notifies fielding/animation owners.
+        /// The caller must first pass CanApplyImpactPlayerReplacement.
+        /// </summary>
+        public bool ApplyImpactPlayerReplacement(PlayerRecord incoming, string outgoingPlayerId,
+            ImpactPlayerDecision decision)
+        {
+            if (!CanApplyImpactPlayerReplacement(incoming, outgoingPlayerId, decision))
+                return false;
+
+            if (outgoingPlayerId == strikerId)
+            {
+                performanceLedger.RemoveBatterParticipation(strikerId, battingTeam);
+                strikerId = incoming.playerId;
+                strikerName = string.IsNullOrWhiteSpace(incoming.displayName) ? incoming.playerId : incoming.displayName;
+                performanceLedger.RegisterBatterParticipation(strikerId, battingTeam);
+                performanceLedger.RegisterPlayerDisplayName(strikerId, battingTeam, strikerName);
+            }
+            else if (outgoingPlayerId == nonStrikerId)
+            {
+                performanceLedger.RemoveBatterParticipation(nonStrikerId, battingTeam);
+                nonStrikerId = incoming.playerId;
+                nonStrikerName = string.IsNullOrWhiteSpace(incoming.displayName) ? incoming.playerId : incoming.displayName;
+                performanceLedger.RegisterBatterParticipation(nonStrikerId, battingTeam);
+                performanceLedger.RegisterPlayerDisplayName(nonStrikerId, battingTeam, nonStrikerName);
+            }
+
+            if (outgoingPlayerId == bowlerId)
+            {
+                bowlerId = incoming.playerId;
+                bowlerName = string.IsNullOrWhiteSpace(incoming.displayName) ? incoming.playerId : incoming.displayName;
+                performanceLedger.RegisterPlayerDisplayName(bowlerId, bowlingTeam, bowlerName);
+                if (pendingBowlerChange)
+                {
+                    pendingBowlerChange = false;
+                    flow.CompleteBowlerChange();
+                }
+            }
+
+            PlayerIdentityReplaced?.Invoke(incoming, outgoingPlayerId);
+            lastStatus = "Impact Player active — lineup references refreshed";
+            RenderHud();
             return true;
         }
 
