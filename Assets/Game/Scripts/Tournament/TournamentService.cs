@@ -119,6 +119,8 @@ namespace IPLLegends.Tournament
             fixture.homeAllOut = homeAllOut; fixture.awayAllOut = awayAllOut;
             fixture.isTied = result.resultType == MatchResultType.Tie;
             fixture.winnerTeamId = result.winnerTeamId;
+            fixture.superOverSeries = SuperOverSeriesService.CloneSnapshot(result.superOverSeries);
+            fixture.superOverSeries = SuperOverSeriesService.CloneSnapshot(result.superOverSeries);
             fixture.status = TournamentFixtureStatus.Completed;
 
             ApplyPlayedPoints(fixture.homeTeamId, fixture.awayTeamId, fixture.isTied, result.winnerTeamId);
@@ -310,6 +312,19 @@ namespace IPLLegends.Tournament
             {
                 if (result.winnerTeamId != null || result.firstInningsRuns != result.secondInningsRuns)
                     throw new ArgumentException("A tied result must have equal scores and no winner.", nameof(result));
+                if (result.superOverSeries == null ||
+                    result.superOverSeries.status != SuperOverSeriesStatus.Abandoned)
+                    throw new ArgumentException("A final tied match result requires an abandoned Super Over series.", nameof(result));
+            }
+            else if (result.resultType == MatchResultType.SuperOverWinner)
+            {
+                if (result.winnerTeamId != fixture.homeTeamId && result.winnerTeamId != fixture.awayTeamId)
+                    throw new ArgumentException("Super Over winner must be one of the scheduled teams.", nameof(result));
+                if (result.firstInningsRuns != result.secondInningsRuns ||
+                    result.superOverSeries == null ||
+                    result.superOverSeries.status != SuperOverSeriesStatus.Completed ||
+                    result.superOverSeries.winnerTeamId != result.winnerTeamId)
+                    throw new ArgumentException("A Super Over winner requires a tied regulation score and a matching completed Super Over series.", nameof(result));
             }
             else
             {
@@ -531,6 +546,7 @@ namespace IPLLegends.Tournament
                 status = fixture.status, homeTeamId = fixture.homeTeamId, awayTeamId = fixture.awayTeamId,
                 winnerTeamId = fixture.winnerTeamId, isTied = fixture.isTied,
                 decidedByLeaguePosition = fixture.decidedByLeaguePosition,
+                superOverSeries = SuperOverSeriesService.CloneSnapshot(fixture.superOverSeries),
                 homeRuns = fixture.homeRuns, awayRuns = fixture.awayRuns,
                 homeLegalBalls = fixture.homeLegalBalls, awayLegalBalls = fixture.awayLegalBalls,
                 homeAllOut = fixture.homeAllOut, awayAllOut = fixture.awayAllOut
