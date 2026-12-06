@@ -82,10 +82,15 @@ namespace IPLLegends.Presentation
         {
             if (fixture.status == TournamentFixtureStatus.Scheduled) return "Scheduled";
             if (fixture.status == TournamentFixtureStatus.NoResult) return "No result";
-            if (fixture.isTied) return "Tied — awaiting tie-break";
+            if (fixture.isTied)
+                return fixture.superOverSeries != null && fixture.superOverSeries.status == SuperOverSeriesStatus.Abandoned
+                    ? "Tied — Super Over abandoned"
+                    : "Tied — awaiting tie-break";
+            string resolution = fixture.decidedByLeaguePosition ? " (league-table fallback)" :
+                fixture.superOverSeries != null ? " (Super Over)" : string.Empty;
             return fixture.homeRuns + "/" + BallsText(fixture.homeLegalBalls) +
                 "  -  " + fixture.awayRuns + "/" + BallsText(fixture.awayLegalBalls) +
-                "  | Winner: " + fixture.winnerTeamId;
+                "  | Winner: " + fixture.winnerTeamId + resolution;
         }
 
         private static string BallsText(int legalBalls) => (legalBalls / 6) + "." + (legalBalls % 6);
