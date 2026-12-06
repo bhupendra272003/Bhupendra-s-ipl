@@ -40,3 +40,12 @@ Milestones are gated by tests and playable acceptance criteria. No complete-game
 - [x] EditMode speech-policy tests and Android manifest service query.
 - [ ] Unity compilation and EditMode execution.
 - [ ] Android APK build, airplane-mode Hindi/English voice checks and device profiling.
+
+
+## M17 — Player Ecosystem Foundation
+- [x] Player profile schema, role/hand/bowling style, attributes, condition, injury and contract data.
+- [x] Role-weighted overall rating helper.
+- [x] Configurable squad/overseas registration validation with associate-country and custom blocked-country policy.
+- [x] Seven EditMode tests authored.
+- [ ] Unity compile and Test Runner validation.
+- [ ] Verified player database, career-save integration, progression, scouting and auction transactions.
