@@ -2,7 +2,7 @@
 
 Offline-first 3D cricket franchise simulator for Android, built with Unity 6 LTS and C#.
 
-> M1 foundation: project architecture, offline profile persistence, configurable match rules, player eligibility policy, bootstrap/navigation, documentation and EditMode tests. This is a foundation milestone, not yet a playable cricket game.
+> M1 foundation is committed on `main`. M2 franchise and career foundations are being developed on `feature/m2-franchise-career`; neither milestone is a playable cricket game yet.
 
 ## Locked product requirements
 - Android only; Unity 6 LTS, C#, URP, realistic 3D target.
@@ -17,8 +17,8 @@ Offline-first 3D cricket franchise simulator for Android, built with Unity 6 LTS
 ## Repository layout
 - `Assets/Game/Scripts/` runtime C# systems
 - `Assets/Game/Data/Rulesets/` versioned JSON rulesets
-- `Tests/EditMode/` rule and policy tests
-- `Documentation/` architecture, rules, persistence, licensing and roadmap
+- `Tests/EditMode/` rule, policy and management-system tests
+- `Documentation/` architecture, rules, licensing, milestones and roadmap
 
 ## Open in Unity
 1. Install Unity Hub and a supported Unity 6 LTS Editor with Android Build Support (SDK, NDK and OpenJDK modules).
@@ -29,8 +29,12 @@ Offline-first 3D cricket franchise simulator for Android, built with Unity 6 LTS
 
 The project version file records the intended Unity editor baseline. Verify the exact installed LTS patch in Unity Hub before opening; do not downgrade project settings without review.
 
-## M1 status
-M1 establishes domain boundaries and tested core policies. It does not yet include completed 3D assets, auction UI, player database, full match simulation, stadiums, or an installable APK. See `Documentation/ROADMAP.md`.
+## Milestone status
+- **M1:** offline core, shared rules, eligibility and local profile foundation committed to `main`.
+- **M2:** franchise identity, budget and staff-contract domain plus local career slots and EditMode tests on `feature/m2-franchise-career`. Unity compile/test validation and UI remain pending.
+- **Not implemented yet:** player database, auction, tournament simulation, 3D cricket gameplay, stadium assets, production save migrations and installable APK.
+
+See [M2 scope](Documentation/M2_FRANCHISE_CAREER.md) and [development roadmap](Documentation/ROADMAP.md).
 
 ## Safety and project boundaries
 This repository is independent. Do not modify the user's VyronOS or VYRON AI repositories.
