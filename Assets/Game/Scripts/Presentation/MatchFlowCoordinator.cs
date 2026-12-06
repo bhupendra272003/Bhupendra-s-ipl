@@ -311,7 +311,7 @@ namespace IPLLegends.Presentation
             {
                 performanceLedger.RemoveBatterParticipation(strikerId, battingTeam);
                 strikerId = incoming.playerId;
-                strikerName = incoming.displayName;
+                strikerName = string.IsNullOrWhiteSpace(incoming.displayName) ? incoming.playerId : incoming.displayName;
                 performanceLedger.RegisterBatterParticipation(strikerId, battingTeam);
                 performanceLedger.RegisterPlayerDisplayName(strikerId, battingTeam, strikerName);
             }
@@ -319,7 +319,7 @@ namespace IPLLegends.Presentation
             {
                 performanceLedger.RemoveBatterParticipation(nonStrikerId, battingTeam);
                 nonStrikerId = incoming.playerId;
-                nonStrikerName = incoming.displayName;
+                nonStrikerName = string.IsNullOrWhiteSpace(incoming.displayName) ? incoming.playerId : incoming.displayName;
                 performanceLedger.RegisterBatterParticipation(nonStrikerId, battingTeam);
                 performanceLedger.RegisterPlayerDisplayName(nonStrikerId, battingTeam, nonStrikerName);
             }
@@ -327,7 +327,7 @@ namespace IPLLegends.Presentation
             if (outgoingPlayerId == bowlerId)
             {
                 bowlerId = incoming.playerId;
-                bowlerName = incoming.displayName;
+                bowlerName = string.IsNullOrWhiteSpace(incoming.displayName) ? incoming.playerId : incoming.displayName;
                 performanceLedger.RegisterPlayerDisplayName(bowlerId, bowlingTeam, bowlerName);
                 if (pendingBowlerChange)
                 {
