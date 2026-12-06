@@ -192,6 +192,9 @@ namespace IPLLegends.Rules
             if (Result.resultType != MatchResultType.Tie || Result.superOverAbandoned || Result.superOversPlayed > 0)
                 throw new InvalidOperationException("The match Super Over result has already been finalized.");
             Result = SuperOver.ApplyToMatchResult(Result);
+            Result.summary = Result.resultType == MatchResultType.SuperOverWinner
+                ? Result.winnerTeamId + " won after " + Result.superOversPlayed + " Super Over(s)."
+                : "Match tied after the Super Over process was abandoned.";
             return Result;
         }
 
