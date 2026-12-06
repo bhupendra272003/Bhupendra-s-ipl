@@ -33,6 +33,12 @@ namespace IPLLegends.Rules
                     extraType = ExtraType.None;
                 }
             }
+            else if (extraType == ExtraType.Bye || extraType == ExtraType.LegBye)
+            {
+                // The completed running runs are extras, never batter runs.
+                batterRuns = 0;
+                if (extraRuns == 0) extraRuns = input.completedRuns;
+            }
             else if (input.completedRuns > 0 && extraType == ExtraType.None)
             {
                 batterRuns = input.completedRuns;
