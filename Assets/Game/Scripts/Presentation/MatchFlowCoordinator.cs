@@ -142,7 +142,7 @@ namespace IPLLegends.Presentation
                 currentOverLegalBalls++;
             }
             if (outcome.isWicket) currentOverWickets++;
-            bool overEnded = snapshot.legalBalls > 0 && snapshot.legalBalls % 6 == 0;
+            bool overEnded = OverProgress.HasOverCompleted(before.legalBalls, snapshot.legalBalls);
             bool overComplete = !snapshot.isComplete && overEnded;
             bool batterChange = outcome.isWicket && !snapshot.isComplete;
 
