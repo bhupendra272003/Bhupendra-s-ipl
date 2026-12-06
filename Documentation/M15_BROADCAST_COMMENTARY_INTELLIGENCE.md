@@ -24,7 +24,7 @@ Make commentary feel like a live cricket broadcast by reacting to score mileston
 M15 extends the existing MatchCommentaryPresenter and MatchFlowCoordinator. No additional scene component is required beyond M14 presenter wiring.
 
 ## Validation
-Run IPLLegends.EditModeTests in Unity Test Runner. Confirm fifty/century transitions, one-time team milestones, partnership end totals, completed-over totals and close-chase runs/balls.
+Run IPLLegends.EditModeTests in Unity Test Runner. Confirm fifty/century transitions, one-time team milestones, partnership end totals, completed-over totals, no-ball/wide over-boundary transitions and close-chase runs/balls.
 
 ## Limitations
 - Commentary remains text-only. Voice output and crowd-reactive audio are not part of M15.
