@@ -30,6 +30,7 @@ namespace IPLLegends.Persistence
             if (!File.Exists(ProfilePath) && File.Exists(BackupPath)) File.Copy(BackupPath, ProfilePath);
             if (!File.Exists(ProfilePath)) return null;
             try { return Validate(JsonUtility.FromJson<LocalProfile>(File.ReadAllText(ProfilePath))); }
+            catch (InvalidOperationException) { throw; }
             catch { if (!File.Exists(BackupPath)) throw; return Validate(JsonUtility.FromJson<LocalProfile>(File.ReadAllText(BackupPath))); }
         }
         private static LocalProfile Validate(LocalProfile profile)
