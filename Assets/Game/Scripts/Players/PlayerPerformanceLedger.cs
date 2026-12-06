@@ -160,6 +160,8 @@ namespace IPLLegends.Players
                 if (category == PerformanceCategory.BestStrikeRate && p.ballsFaced < Math.Max(1, minimumBattingBalls)) continue;
                 if (category == PerformanceCategory.BestBattingAverage && (p.ballsFaced < Math.Max(1, minimumBattingBalls) || p.dismissals == 0)) continue;
                 if ((category == PerformanceCategory.BestEconomy || category == PerformanceCategory.BestBowlingFigures) && p.legalBallsBowled < Math.Max(1, minimumBowlingBalls)) continue;
+                if (category == PerformanceCategory.BestBowlingFigures && p.wickets == 0) continue;
+                if (category != PerformanceCategory.BestEconomy && category != PerformanceCategory.BestBowlingFigures && Value(category, p) <= 0f) continue;
                 eligible.Add(p);
             }
             eligible.Sort((a, b) => Compare(category, a, b));
@@ -234,11 +236,6 @@ namespace IPLLegends.Players
             var season = GetOrCreate(playerId, teamId);
             season.matches++;
             return created;
-        }
-        private bool HasEarlierMatch(string playerId, string teamId, string matchId)
-        {
-            foreach (var p in matchHistory) if (p.playerId == playerId && p.teamId == teamId && p.matchId != matchId) return true;
-            return false;
         }
         private static int Compare(PerformanceCategory c, PlayerPerformanceRecord a, PlayerPerformanceRecord b)
         {
