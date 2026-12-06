@@ -87,7 +87,7 @@ namespace IPLLegends.Rules
                 return Reject("Choose a current playing-XI member to replace.");
             if (state.replacedPlayerIds.Contains(request.replacedPlayerId))
                 return Reject("The selected player has already been replaced.");
-            if (!IsAllowedWindow(request.window, request.currentOverNumber))
+            if (!IsAllowedWindow(request.window, request.currentOverNumber, rules.latestEntryOver))
                 return Reject("Impact Player can only enter at an allowed match stoppage.");
             if (request.currentOverNumber > Math.Min(rules.latestEntryOver, request.oversPerSide))
                 return Reject("The Impact Player entry deadline has passed.");
@@ -131,10 +131,10 @@ namespace IPLLegends.Rules
             return true;
         }
 
-        private static bool IsAllowedWindow(ImpactSubstitutionWindow window, int currentOver)
+        private static bool IsAllowedWindow(ImpactSubstitutionWindow window, int currentOver, int latestEntryOver)
         {
             if (window == ImpactSubstitutionWindow.StartOfInnings) return currentOver == 0;
-            if (window == ImpactSubstitutionWindow.EndOfOver) return currentOver >= 1 && currentOver < 14;
+            if (window == ImpactSubstitutionWindow.EndOfOver) return currentOver >= 1 && currentOver < latestEntryOver;
             if (window == ImpactSubstitutionWindow.FallOfWicket || window == ImpactSubstitutionWindow.BatterRetired)
                 return currentOver >= 0;
             return false;
