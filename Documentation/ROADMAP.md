@@ -31,3 +31,12 @@
 - [ ] Profile graphics and controls on real Android devices.
 
 Milestones are gated by tests and playable acceptance criteria. No complete-game claim until match, tournament and career loops are implemented and tested on Android hardware.
+
+
+## M16 — Offline Hindi/English Voice Commentary
+- [x] Android on-device TTS bridge with network-required and not-installed voice rejection.
+- [x] Prioritized speech events for wickets, boundaries and match milestones; routine deliveries remain text-only.
+- [x] Voice enable/rate controls and text-only fallback.
+- [x] EditMode speech-policy tests and Android manifest service query.
+- [ ] Unity compilation and EditMode execution.
+- [ ] Android APK build, airplane-mode Hindi/English voice checks and device profiling.
