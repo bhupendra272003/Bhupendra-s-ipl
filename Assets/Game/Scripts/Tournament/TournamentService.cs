@@ -277,6 +277,11 @@ namespace IPLLegends.Tournament
                 throw new ArgumentException("Match format does not match the tournament rules.", nameof(result));
             if (!Enum.IsDefined(typeof(MatchResultType), result.resultType))
                 throw new ArgumentException("Match result type is invalid.", nameof(result));
+            if (result.resultType != MatchResultType.Tie && result.superOverAbandoned)
+                throw new ArgumentException("Only an unresolved tied match can be marked as a Super Over abandonment.", nameof(result));
+            if (result.resultType != MatchResultType.SuperOverWinner && result.resultType != MatchResultType.Tie &&
+                result.superOversPlayed != 0)
+                throw new ArgumentException("A regulation win cannot contain Super Over rounds.", nameof(result));
             int maxBalls = data.oversPerSide * 6;
             if (result.firstInningsRuns < 0 || result.secondInningsRuns < 0 ||
                 result.firstInningsLegalBalls < 0 || result.secondInningsLegalBalls < 0 ||
