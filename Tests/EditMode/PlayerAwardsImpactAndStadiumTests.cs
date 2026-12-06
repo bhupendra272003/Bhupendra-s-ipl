@@ -168,6 +168,46 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void ImpactPlayerRejectsOutgoingRosterRecordMismatch()
+        {
+            var state = new ImpactPlayerTeamState { isBattingTeam = false };
+            state.playingXIPlayerIds.Add("outgoing");
+            state.nominatedSubstituteIds.Add("impact");
+            var request = new ImpactPlayerRequest
+            {
+                incomingPlayer = Player("impact", "IND"),
+                replacedPlayer = Player("different-id", "AUS"),
+                replacedPlayerId = "outgoing",
+                replacedPlayerIsOverseas = true,
+                window = ImpactSubstitutionWindow.StartOfInnings,
+                currentOverNumber = 0,
+                oversPerSide = 20
+            };
+            var decision = ImpactPlayerSubstitutionService.Validate(new ImpactPlayerRuleset(), state, request);
+            Assert.IsFalse(decision.isAllowed);
+            StringAssert.Contains("does not match", decision.reason);
+        }
+
+        [Test]
+        public void ImpactPlayerRejectsImpossibleOverAndNegativeStateCounts()
+        {
+            var state = new ImpactPlayerTeamState { isBattingTeam = false, overseasPlayersCurrentlyOnField = -1 };
+            state.playingXIPlayerIds.Add("outgoing");
+            state.nominatedSubstituteIds.Add("impact");
+            var request = new ImpactPlayerRequest
+            {
+                incomingPlayer = Player("impact", "IND"),
+                replacedPlayerId = "outgoing",
+                window = ImpactSubstitutionWindow.StartOfInnings,
+                currentOverNumber = 21,
+                oversPerSide = 20
+            };
+            Assert.IsFalse(ImpactPlayerSubstitutionService.Validate(new ImpactPlayerRuleset(), state, request).isAllowed);
+            request.currentOverNumber = 0;
+            Assert.IsFalse(ImpactPlayerSubstitutionService.Validate(new ImpactPlayerRuleset(), state, request).isAllowed);
+        }
+
+        [Test]
         public void Ipl2026SeasonProfileValidatesAndContainsPublishedCapValues()
         {
             var profile = IPLSeasonRuleProfile.CreateIpl2026();
