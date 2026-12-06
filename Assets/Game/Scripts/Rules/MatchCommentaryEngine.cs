@@ -62,7 +62,7 @@ namespace IPLLegends.Rules
                 return Line("वाइड! एक अतिरिक्त रन मिलेगा और गेंद दोबारा डाली जाएगी।",
                     "Wide called! An extra run, and the delivery will be bowled again.",
                     "Wide! एक extra run और गेंद फिर से डाली जाएगी।");
-            if (outcome.extraType == ExtraType.NoBall)
+            if (outcome.IsNoBall)
                 return Line("नो-बॉल! गेंदबाज़ की गलती, बल्लेबाज़ी टीम को अतिरिक्त रन।",
                     "No-ball! A costly error from the bowler and an extra run for the batting side.",
                     "No-ball! " + bowler + " से गलती—batting side को extra run मिलेगा।");
