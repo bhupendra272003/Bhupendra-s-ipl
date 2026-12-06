@@ -172,8 +172,8 @@ namespace IPLLegends.Rules
             SuperOverSeriesSnapshot snapshot = series.ExportSnapshot();
             bool teamsMatch = (snapshot.teamOneId == teamOneId && snapshot.teamTwoId == teamTwoId) ||
                               (snapshot.teamOneId == teamTwoId && snapshot.teamTwoId == teamOneId);
-            if (!teamsMatch)
-                throw new InvalidOperationException("The Super Over series must belong to the regulation match teams.");
+            if (!teamsMatch || snapshot.matchId != matchId)
+                throw new InvalidOperationException("The Super Over series must belong to this regulation match and its two teams.");
             if (series.Status == SuperOverSeriesStatus.Completed)
             {
                 if (series.WinnerTeamId != teamOneId && series.WinnerTeamId != teamTwoId)
