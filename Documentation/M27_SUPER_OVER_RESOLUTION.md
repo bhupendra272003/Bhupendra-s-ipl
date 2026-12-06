@@ -50,3 +50,11 @@ Static source review and tests authored only. Unity compilation, EditMode/PlayMo
 
 ## M27 audit correction — league table ordering
 The earlier tournament implementation sorted equal-points teams by NRR before wins. The IPL 2026 playing conditions specify this order: points, wins, NRR, wickets taken per fair balls bowled, then drawing lots. The standings model now tracks wickets taken and fair balls bowled from regulation innings and compares wins before NRR, then wicket rate. The final deterministic team-ID fallback is a game reproducibility choice rather than an official IPL tie-break.
+
+
+## Final M27 hardening pass
+- Abandoning a Super Over mid-innings now preserves the partial score, legal balls, wickets, dismissed batters and round nominations in the attached series snapshot. This is a final audit record, not a resumable in-progress save.
+- Tournament fixtures and fixture collections are defensive copies; external UI code cannot mutate internal tournament state.
+- Playoff generation now requires ten teams, ten standings and all 90 league fixtures to be completed/no-result; empty snapshots fail with a clear InvalidOperationException.
+- Dashboard now provides a fixture selector and selected-fixture detail event, and its playoff button stays disabled for empty/incomplete schedules.
+- Corrected points-table tie-break order to points, wins, NRR, wickets per fair ball; the dashboard also displays the wicket-rate metric.
