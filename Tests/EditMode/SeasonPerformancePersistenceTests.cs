@@ -73,6 +73,31 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void PreviousInningsNotOutDoesNotMakeLaterDismissalNotOutAgain()
+        {
+            var ledger = new PlayerPerformanceLedger();
+            ledger.BeginMatch("two-innings");
+            ledger.RegisterBatterParticipation("player", "TEAM-A");
+            ledger.EndInnings("player", null);
+
+            ledger.BeginInnings();
+            ledger.RegisterDelivery(new DeliveryOutcome
+            {
+                strikerId = "player", bowlerId = "bowler", isWicket = true,
+                wicketKind = WicketKind.Bowled, dismissedPlayerId = "player"
+            }, "TEAM-A", "TEAM-B");
+            ledger.EndInnings("player", null);
+
+            var player = ledger.Players;
+            PlayerPerformanceRecord record = null;
+            foreach (var row in player) if (row.playerId == "player" && row.teamId == "TEAM-A") record = row;
+            Assert.IsNotNull(record);
+            Assert.AreEqual(2, record.battingInnings);
+            Assert.AreEqual(1, record.dismissals);
+            Assert.AreEqual(1, record.notOuts);
+        }
+
+        [Test]
         public void MatchIdsPersistAndPreventDuplicateMatchAggregation()
         {
             var ledger = new PlayerPerformanceLedger();
