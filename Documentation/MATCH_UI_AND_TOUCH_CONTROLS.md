@@ -63,7 +63,7 @@ Already included in the project manifest:
 - Cinemachine: gameplay camera rigs.
 - Unity Test Framework: EditMode tests.
 
-No additional paid plugin is required for this prototype. Unity packages above are free to use with Unity. Blender is a free external tool for original models, UVs, rigging and animation authoring.
+No additional paid plugin is required for this prototype. Blender is a free external tool for original models, UVs, rigging and animation authoring.
 
 Optional free Asset Store resources must be checked for exact Unity 6.3/URP compatibility and license before importing. A free animation pack is not automatically a cricket animation pack. Use original cricket-specific batting, bowling, fielding, wicketkeeping and celebration animation clips for the final realistic result.
 
