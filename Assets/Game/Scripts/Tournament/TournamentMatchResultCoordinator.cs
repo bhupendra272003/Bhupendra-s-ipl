@@ -132,8 +132,18 @@ namespace IPLLegends.Tournament
         {
             if (first == null || second == null || first.matchId != second.matchId ||
                 first.teamOneId != second.teamOneId || first.teamTwoId != second.teamTwoId ||
+                first.regulationSecondBattingTeamId != second.regulationSecondBattingTeamId ||
                 first.status != second.status || first.winnerTeamId != second.winnerTeamId ||
                 first.currentRoundNumber != second.currentRoundNumber ||
+                first.nextRoundFirstBattingTeamId != second.nextRoundFirstBattingTeamId ||
+                first.teamOnePreviousBowlerId != second.teamOnePreviousBowlerId ||
+                first.teamTwoPreviousBowlerId != second.teamTwoPreviousBowlerId ||
+                first.teamOneSelectedBallId != second.teamOneSelectedBallId ||
+                first.teamTwoSelectedBallId != second.teamTwoSelectedBallId ||
+                first.teamOnePreviousBowlingEndId != second.teamOnePreviousBowlingEndId ||
+                first.teamTwoPreviousBowlingEndId != second.teamTwoPreviousBowlingEndId ||
+                !SameStringList(first.teamOneDismissedInSuperOvers, second.teamOneDismissedInSuperOvers) ||
+                !SameStringList(first.teamTwoDismissedInSuperOvers, second.teamTwoDismissedInSuperOvers) ||
                 first.rounds == null || second.rounds == null || first.rounds.Count != second.rounds.Count)
                 return false;
 
@@ -143,17 +153,39 @@ namespace IPLLegends.Tournament
                 SuperOverRoundSnapshot b = second.rounds[i];
                 if (a == null || b == null || a.roundNumber != b.roundNumber ||
                     a.firstBattingTeamId != b.firstBattingTeamId || a.secondBattingTeamId != b.secondBattingTeamId ||
-                    a.winnerTeamId != b.winnerTeamId || a.isTied != b.isTied)
+                    a.winnerTeamId != b.winnerTeamId || a.isTied != b.isTied ||
+                    !SameNomination(a.firstTeamNomination, b.firstTeamNomination) ||
+                    !SameNomination(a.secondTeamNomination, b.secondTeamNomination) ||
+                    !SameInnings(a.firstInnings, b.firstInnings) ||
+                    !SameInnings(a.secondInnings, b.secondInnings))
                     return false;
-                if (a.firstInnings != null && b.firstInnings != null &&
-                    (a.firstInnings.runs != b.firstInnings.runs || a.firstInnings.wickets != b.firstInnings.wickets ||
-                     a.firstInnings.legalBalls != b.firstInnings.legalBalls)) return false;
-                if ((a.firstInnings == null) != (b.firstInnings == null)) return false;
-                if (a.secondInnings != null && b.secondInnings != null &&
-                    (a.secondInnings.runs != b.secondInnings.runs || a.secondInnings.wickets != b.secondInnings.wickets ||
-                     a.secondInnings.legalBalls != b.secondInnings.legalBalls)) return false;
-                if ((a.secondInnings == null) != (b.secondInnings == null)) return false;
             }
+            return true;
+        }
+
+        private static bool SameNomination(SuperOverTeamNomination a, SuperOverTeamNomination b)
+        {
+            return a == null ? b == null : b != null && a.teamId == b.teamId &&
+                a.bowlerId == b.bowlerId && a.selectedBallId == b.selectedBallId &&
+                a.bowlingEndId == b.bowlingEndId && SameStringList(a.batterIds, b.batterIds);
+        }
+
+        private static bool SameInnings(SuperOverInningsResult a, SuperOverInningsResult b)
+        {
+            return a == null ? b == null : b != null && a.battingTeamId == b.battingTeamId &&
+                a.bowlingTeamId == b.bowlingTeamId && a.bowlerId == b.bowlerId &&
+                a.runs == b.runs && a.wickets == b.wickets && a.legalBalls == b.legalBalls &&
+                a.unsuccessfulReviewsUsed == b.unsuccessfulReviewsUsed && a.isComplete == b.isComplete &&
+                a.completionReason == b.completionReason &&
+                SameStringList(a.dismissedBatterIds, b.dismissedBatterIds);
+        }
+
+        private static bool SameStringList(System.Collections.Generic.List<string> a,
+            System.Collections.Generic.List<string> b)
+        {
+            if (a == null || b == null) return a == b;
+            if (a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++) if (a[i] != b[i]) return false;
             return true;
         }
 
