@@ -28,12 +28,14 @@ namespace IPLLegends.Presentation
         {
             if (categoryDropdown != null) categoryDropdown.onValueChanged.AddListener(OnSelectionChanged);
             if (teamDropdown != null) teamDropdown.onValueChanged.AddListener(OnSelectionChanged);
+            if (matchFlow != null) matchFlow.DeliveryScored += OnDeliveryScored;
             Refresh();
         }
         private void OnDisable()
         {
             if (categoryDropdown != null) categoryDropdown.onValueChanged.RemoveListener(OnSelectionChanged);
             if (teamDropdown != null) teamDropdown.onValueChanged.RemoveListener(OnSelectionChanged);
+            if (matchFlow != null) matchFlow.DeliveryScored -= OnDeliveryScored;
         }
         public void Refresh()
         {
@@ -74,6 +76,7 @@ namespace IPLLegends.Presentation
             }
         }
         private void OnSelectionChanged(int value) => Refresh();
+        private void OnDeliveryScored( IPLLegends.Rules.DeliveryOutcome outcome) => Refresh();
         private static string Primary(PerformanceCategory c, PlayerPerformanceRecord p)
         {
             switch (c)
