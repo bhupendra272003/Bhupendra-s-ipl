@@ -19,11 +19,13 @@ public class FranchiseServiceTests
     }
 
     [Test]
-    public void CreatesFranchiseWithSeparatedBudgetAllocations()
+    public void CreatesFranchiseWithNonOverlappingBudgetAllocations()
     {
         var franchise = FranchiseService.CreateFranchise(ValidBranding(), 100000000, 80000000, 10000000);
-        Assert.AreEqual(100000000, franchise.finance.remainingBudget);
+        Assert.AreEqual(100000000, franchise.finance.startingBudget);
+        Assert.AreEqual(10000000, franchise.finance.remainingBudget);
         Assert.AreEqual(80000000, franchise.finance.playerPurse);
+        Assert.AreEqual(10000000, franchise.finance.operationsReserve);
         Assert.AreEqual(0, franchise.finance.staffSalaryCommitment);
     }
 
@@ -44,12 +46,12 @@ public class FranchiseServiceTests
     }
 
     [Test]
-    public void HiringStaffDebitsBudgetExactlyOnce()
+    public void HiringStaffDebitsAvailableOperatingBudget()
     {
         var franchise = FranchiseService.CreateFranchise(ValidBranding(), 100000, 50000, 10000);
         var contract = StaffContract.Create(StaffRole.HeadCoach, "Coach One", 12000, 2);
         FranchiseService.HireStaff(franchise, contract);
-        Assert.AreEqual(88000, franchise.finance.remainingBudget);
+        Assert.AreEqual(28000, franchise.finance.remainingBudget);
         Assert.AreEqual(12000, franchise.finance.staffSalaryCommitment);
         Assert.AreEqual(1, franchise.staff.Count);
     }
@@ -60,7 +62,7 @@ public class FranchiseServiceTests
         var franchise = FranchiseService.CreateFranchise(ValidBranding(), 100000, 50000, 10000);
         var contract = StaffContract.Create(StaffRole.HeadCoach, "Coach One", 120000, 2);
         Assert.Throws<System.InvalidOperationException>(() => FranchiseService.HireStaff(franchise, contract));
-        Assert.AreEqual(100000, franchise.finance.remainingBudget);
+        Assert.AreEqual(40000, franchise.finance.remainingBudget);
         Assert.AreEqual(0, franchise.staff.Count);
     }
 
@@ -80,7 +82,7 @@ public class FranchiseServiceTests
         var contract = StaffContract.Create(StaffRole.Analyst, "Analyst One", 1000, 1);
         FranchiseService.HireStaff(franchise, contract);
         FranchiseService.ReleaseStaff(franchise, contract.contractId);
-        Assert.AreEqual(100000, franchise.finance.remainingBudget);
+        Assert.AreEqual(40000, franchise.finance.remainingBudget);
         Assert.AreEqual(0, franchise.finance.staffSalaryCommitment);
         Assert.AreEqual(0, franchise.staff.Count);
     }
