@@ -38,6 +38,7 @@ namespace IPLLegends.Rules
                 batterRuns = input.completedRuns;
             }
 
+            bool isNoBall = false;
             switch (input.call)
             {
                 case DeliveryCall.Wide:
@@ -45,29 +46,31 @@ namespace IPLLegends.Rules
                         input.wicketKind != WicketKind.Stumped && input.wicketKind != WicketKind.HitWicket &&
                         input.wicketKind != WicketKind.ObstructingField)
                         throw new InvalidOperationException("This dismissal is not permitted from a wide in the current rules model.");
+                    if (extraType == ExtraType.Bye || extraType == ExtraType.LegBye)
+                        throw new InvalidOperationException("A wide cannot also be scored as byes or leg-byes.");
                     extraType = ExtraType.Wide;
-                    if (input.boundary != BoundaryResult.None)
-                    {
-                        // A wide reaching the boundary is four wides plus the one-run wide penalty.
-                        extraRuns = 4;
-                    }
-                    else if (input.completedRuns > 0)
-                    {
-                        // Runs completed while the ball remains a wide are additional wides.
-                        extraRuns += input.completedRuns;
-                    }
+                    if (input.boundary != BoundaryResult.None) extraRuns = 4;
+                    else if (input.completedRuns > 0) extraRuns += input.completedRuns;
                     batterRuns = 0;
                     break;
+
                 case DeliveryCall.NoBall:
                     if (input.isWicket && input.wicketKind != WicketKind.RunOut &&
                         input.wicketKind != WicketKind.ObstructingField && input.wicketKind != WicketKind.HitBallTwice)
                         throw new InvalidOperationException("This dismissal is not permitted from a no-ball in the current rules model.");
-                    extraType = ExtraType.NoBall;
+                    if (extraType == ExtraType.Wide)
+                        throw new InvalidOperationException("A no-ball cannot also be scored as a wide.");
+                    isNoBall = true;
+                    // Preserve byes/leg-byes so those runs are not charged to the bowler.
+                    if (extraType != ExtraType.Bye && extraType != ExtraType.LegBye)
+                        extraType = ExtraType.NoBall;
                     break;
+
                 case DeliveryCall.Fair:
                     if (extraType == ExtraType.Wide || extraType == ExtraType.NoBall)
                         throw new InvalidOperationException("A fair delivery cannot carry a wide/no-ball extras type.");
                     break;
+
                 default:
                     throw new ArgumentOutOfRangeException(nameof(input.call));
             }
@@ -79,6 +82,7 @@ namespace IPLLegends.Rules
                 batterRuns = batterRuns,
                 extraRuns = extraRuns,
                 extraType = extraType,
+                isNoBall = isNoBall,
                 isWicket = input.isWicket,
                 wicketKind = input.isWicket ? input.wicketKind : WicketKind.None,
                 dismissedPlayerId = input.isWicket ? input.dismissedPlayerId : null,
