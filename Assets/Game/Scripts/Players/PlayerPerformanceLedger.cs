@@ -42,6 +42,7 @@ namespace IPLLegends.Players
         private readonly List<PlayerPerformanceRecord> players = new List<PlayerPerformanceRecord>();
         private readonly List<MatchPlayerPerformance> matchHistory = new List<MatchPlayerPerformance>();
         private readonly List<string> inningsParticipants = new List<string>();
+        private readonly List<string> inningsBowlers = new List<string>();
         private string currentMatchId = string.Empty;
         private bool inningsOpen;
 
@@ -52,7 +53,15 @@ namespace IPLLegends.Players
         {
             if (string.IsNullOrWhiteSpace(matchId)) throw new ArgumentException("Match id is required.", nameof(matchId));
             currentMatchId = matchId.Trim();
+            BeginInnings();
+        }
+
+        public void BeginInnings()
+        {
+            if (string.IsNullOrWhiteSpace(currentMatchId))
+                throw new InvalidOperationException("BeginMatch must be called before beginning an innings.");
             inningsParticipants.Clear();
+            inningsBowlers.Clear();
             inningsOpen = true;
         }
 
@@ -103,8 +112,11 @@ namespace IPLLegends.Players
                 dismissed.dismissals++;
             }
 
-            if (bowlerMatch.legalBallsBowled == 0 && bowlerMatch.runsConceded == 0 && bowlerMatch.wickets == 0)
+            if (!inningsBowlers.Contains(outcome.bowlerId))
+            {
+                inningsBowlers.Add(outcome.bowlerId);
                 bowler.bowlingInnings++;
+            }
             if (outcome.IsLegalBall) { bowler.legalBallsBowled++; bowlerMatch.legalBallsBowled++; }
             bowler.runsConceded += outcome.BowlerConcededRuns;
             bowlerMatch.runsConceded += outcome.BowlerConcededRuns;
