@@ -1,7 +1,7 @@
 # Development Roadmap
 
 - [x] **M1 — Offline foundation:** shared types, ruleset data, 1/2/4 bowling quota, player eligibility, local profile save, docs and initial tests.
-- [ ] **M2 — Franchise and career:** career slots, team creation/acquisition, budgets, staff roles/contracts, stadium and kit selection.
+- [ ] **M2 — Franchise and career:** career slots, team identity, budget validation, staff roles/contracts, stadium and kit metadata. Code foundation and EditMode tests added on feature branch; Unity validation pending.
 - [ ] **M3 — Player ecosystem:** player schema, attributes, roles, nationality, associate players, contracts, fitness/form/fatigue.
 - [ ] **M4 — Auction:** auction flow, lot order, purse validation, AI bidding and squad construction.
 - [ ] **M5 — Direct tournament:** season rosters, exchange/replacement eligibility, fixtures, standings, NRR, playoffs and awards.
