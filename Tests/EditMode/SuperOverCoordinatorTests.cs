@@ -138,7 +138,7 @@ namespace IPLLegends.Tests
             game.SetNomination(Nomination("CSK", "c2", "c3", "c5", "c5", "csk-ball", "south"));
             game.SetNomination(Nomination("MI", "m2", "m3", "m5", "m5", "mi-ball", "north"));
             game.StartRound();
-            Assert.AreEqual(2, game.CurrentInnings.target == 0 ? game.RoundsPlayed + 1 : game.RoundsPlayed);
+            Assert.AreEqual(2, game.CurrentRoundNumber);
             Assert.AreEqual("c2", game.CurrentStrikerId);
         }
 
