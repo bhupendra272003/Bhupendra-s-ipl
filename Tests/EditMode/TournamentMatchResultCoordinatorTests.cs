@@ -96,6 +96,19 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void ActiveMatchBindingCannotBeSilentlyReplacedOrCancelled()
+        {
+            var tournament = NewTournament();
+            var coordinator = new TournamentMatchResultCoordinator(tournament);
+            var fixtures = tournament.Fixtures;
+            coordinator.BeginMatch(fixtures[0].fixtureId, "match-active");
+            Assert.Throws<InvalidOperationException>(() => coordinator.SelectFixture(fixtures[1].fixtureId));
+            Assert.Throws<InvalidOperationException>(() => coordinator.CancelSelection());
+            Assert.AreEqual(fixtures[0].fixtureId, coordinator.ActiveFixtureId);
+            Assert.AreEqual("match-active", coordinator.ActiveMatchId);
+        }
+
+        [Test]
         public void CompletedFixtureCannotBeSelectedAgain()
         {
             var tournament = NewTournament();
