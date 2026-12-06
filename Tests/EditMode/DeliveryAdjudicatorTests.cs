@@ -45,6 +45,18 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void CompletedRunsOnWideAreAddedAsWides()
+        {
+            var input = Input();
+            input.call = DeliveryCall.Wide;
+            input.completedRuns = 2;
+            DeliveryOutcome outcome = DeliveryAdjudicator.Adjudicate(input);
+            Assert.AreEqual(3, outcome.TotalRuns);
+            Assert.AreEqual(2, outcome.extraRuns);
+            Assert.AreEqual(0, outcome.batterRuns);
+        }
+
+        [Test]
         public void WideBoundaryAddsFourWideRunsPlusPenalty()
         {
             var input = Input();
