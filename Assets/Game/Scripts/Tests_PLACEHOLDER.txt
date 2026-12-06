@@ -1,1 +1,0 @@
-Tests live in the repository-root Tests/EditMode folder. This placeholder is not used by Unity.
