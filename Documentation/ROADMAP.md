@@ -69,3 +69,12 @@ Milestones are gated by tests and playable acceptance criteria. No complete-game
 - [ ] Integrate Impact Player into match flow and UI; support both innings and season ledger persistence.
 - [ ] Build realistic venue-specific 3D geometry, roof/pavilion/camera/crowd systems and Android profiling.
 - [ ] Unity compilation, EditMode/PlayMode execution and Android device validation.
+
+
+## M32 — Super Over and career result integration
+- [x] MatchSessionCoordinator attaches a completed/abandoned Super Over snapshot to the regulation match result.
+- [x] League Super Over winner/tie scoring is validated by TournamentService.
+- [x] Abandoned playoff Super Over uses the higher league-table position through the active match-bound coordinator.
+- [x] Fixture result event continues through the offline tournament + season-ledger autosave chain.
+- [x] One unsuccessful review per Super Over innings; review counts persist in round snapshots.
+- [ ] Per-delivery Super Over checkpoint/resume, nomination/review UI, scene wiring and Android validation.
