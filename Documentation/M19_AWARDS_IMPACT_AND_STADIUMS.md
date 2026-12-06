@@ -15,7 +15,7 @@
 - Validates nominated substitute membership, match participation, replaced-player lockout, substitution window and overseas eligibility.
 - Tracks whether the incoming player may bat in the current innings or when their team next bats.
 - Replaced player cannot return.
-- The match coordinator still needs scene/UI integration and to apply the substitution at a dead-ball stoppage. This milestone is a rules-service foundation, not a fully playable tactical substitution UI.
+- The match coordinator still needs scene/UI integration and to apply the substitution at a dead-ball stoppage. For wicket/retirement windows, currentOverNumber is the 1-based over in progress; for EndOfOver, it is the over just completed. This milestone is a rules-service foundation, not a fully playable tactical substitution UI.
 - Impact Player is kept separate from concussion replacement.
 
 ## IPL 2026 rules profile
@@ -34,8 +34,8 @@ The profile is a versioned starting point and must be checked against the select
 ## Stadiums
 - Offline catalogue has ten primary franchise grounds and three additional 2026 home venues (Guwahati, Dharamshala, Raipur).
 - 2026 split home fixture counts are represented in the catalogue.
-- Franchise branding now supports multiple homeGroundIds while retaining the original homeGroundId field for save compatibility.
-- The procedural blockout builder can select a franchise venue profile for team-coloured seating; the HPCA profile adds a distant mountain silhouette.
+- Franchise branding now supports multiple homeGroundIds while retaining the original homeGroundId field for save compatibility; FranchiseService normalizes legacy single-ground saves.
+- The procedural blockout builder can select a venue profile for stadium-specific seat accents, roof-canopy coverage, pavilion blocks and floodlight towers; the HPCA profile adds a distant mountain silhouette.
 - The catalogue includes visual notes and references for future original stadium geometry. No third-party photo files, logos or sponsor assets have been copied into the repository.
 
 ## Tests authored
