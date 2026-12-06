@@ -64,6 +64,7 @@ namespace IPLLegends.Players
             if (inningsParticipants.Contains(playerId)) return;
             inningsParticipants.Add(playerId);
             GetOrCreate(playerId, teamId).battingInnings++;
+            GetOrCreateMatch(playerId, teamId);
         }
 
         public void RegisterDelivery(DeliveryOutcome outcome, string battingTeamId, string bowlingTeamId)
@@ -95,7 +96,8 @@ namespace IPLLegends.Players
                 dismissed.dismissals++;
             }
 
-            bowler.bowlingInnings = Math.Max(1, bowler.bowlingInnings);
+            if (bowlerMatch.legalBallsBowled == 0 && bowlerMatch.runsConceded == 0 && bowlerMatch.wickets == 0)
+                bowler.bowlingInnings++;
             if (outcome.IsLegalBall) { bowler.legalBallsBowled++; bowlerMatch.legalBallsBowled++; }
             bowler.runsConceded += outcome.BowlerConcededRuns;
             bowlerMatch.runsConceded += outcome.BowlerConcededRuns;
@@ -182,7 +184,10 @@ namespace IPLLegends.Players
         private void MarkNotOut(string playerId)
         {
             if (string.IsNullOrWhiteSpace(playerId) || !inningsParticipants.Contains(playerId)) return;
-            var record = Find(playerId, null);
+            string teamId = null;
+            foreach (var matchRow in matchHistory)
+                if (matchRow.matchId == currentMatchId && matchRow.playerId == playerId) { teamId = matchRow.teamId; break; }
+            var record = Find(playerId, teamId);
             if (record != null && record.dismissals < record.battingInnings) record.notOuts++;
         }
         private PlayerPerformanceRecord GetOrCreate(string playerId, string teamId)
