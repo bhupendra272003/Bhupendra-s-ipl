@@ -60,6 +60,18 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void WicketAndOverEndCanResolveBowlerBeforeBatter()
+        {
+            var flow = new MatchFlowStateMachine();
+            flow.TryStartDelivery(); flow.MarkBallSettled();
+            flow.MarkDeliveryScored(false, true, true);
+            Assert.IsTrue(flow.CompleteBowlerChange());
+            Assert.AreEqual(MatchFlowState.AwaitingBatterChange, flow.State);
+            Assert.IsTrue(flow.CompleteBatterChange());
+            Assert.AreEqual(MatchFlowState.ReadyForDelivery, flow.State);
+        }
+
+        [Test]
         public void CompletedInningsCannotStartAnotherDelivery()
         {
             var flow = new MatchFlowStateMachine();
