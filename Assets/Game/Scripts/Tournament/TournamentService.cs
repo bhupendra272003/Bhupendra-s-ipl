@@ -215,6 +215,12 @@ namespace IPLLegends.Tournament
         /// </summary>
         public void ResolvePlayoffByLeaguePosition(string fixtureId, SuperOverSeriesService superOverSeries)
         {
+            ResolvePlayoffByLeaguePosition(fixtureId, superOverSeries, null);
+        }
+
+        public void ResolvePlayoffByLeaguePosition(string fixtureId, SuperOverSeriesService superOverSeries,
+            MatchResult tiedMatchResult)
+        {
             if (!data.playoffsGenerated) throw new InvalidOperationException("Generate the playoff bracket first.");
             if (superOverSeries == null || superOverSeries.Status != SuperOverSeriesStatus.Abandoned)
                 throw new InvalidOperationException("League-position fallback is only available after the Super Over series is abandoned.");
@@ -224,6 +230,14 @@ namespace IPLLegends.Tournament
             EnsureScheduled(fixture);
             if (!SuperOverTeamsMatchFixture(superOverSeries.ExportSnapshot(), fixture))
                 throw new InvalidOperationException("The abandoned Super Over must belong to the scheduled playoff teams.");
+            if (tiedMatchResult != null)
+            {
+                ValidateMatchResult(fixture, tiedMatchResult);
+                if (tiedMatchResult.resultType != MatchResultType.Tie ||
+                    !TeamsMatchFixture(fixture, tiedMatchResult.firstBattingTeamId, tiedMatchResult.secondBattingTeamId))
+                    throw new InvalidOperationException("The supplied playoff result must be a tied regulation match for this fixture.");
+                StorePlayoffScore(fixture, tiedMatchResult);
+            }
 
             List<TournamentStanding> table = GetPointsTable();
             int homeRank = FindStandingRank(table, fixture.homeTeamId);
