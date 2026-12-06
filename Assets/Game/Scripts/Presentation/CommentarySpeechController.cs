@@ -222,7 +222,11 @@ namespace IPLLegends.Presentation
         }
 #endif
 
-        private void SetStatus(string message)\n        {\n            CurrentStatus = message;\n            VoiceStatusChanged?.Invoke(message);\n        }
+        private void SetStatus(string message)
+        {
+            CurrentStatus = message;
+            VoiceStatusChanged?.Invoke(message);
+        }
 
         private void OnDestroy()
         {
