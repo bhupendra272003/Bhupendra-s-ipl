@@ -121,6 +121,76 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void AbandonedPlayoffSuperOverUsesHigherLeaguePositionAndEmitsSavedFixture()
+        {
+            var tournament = NewTournament();
+            foreach (var fixture in tournament.Fixtures)
+                tournament.RecordLeagueResult(fixture.fixtureId,
+                    Result("league-" + fixture.fixtureId, fixture.homeTeamId, fixture.awayTeamId,
+                        fixture.homeTeamId, 170, 150));
+            tournament.GeneratePlayoffs();
+            var q1 = tournament.GetFixture("Q1");
+            var coordinator = new TournamentMatchResultCoordinator(tournament);
+            coordinator.BeginMatch("Q1", "q1-match");
+            var series = new SuperOverSeriesService("q1-match", q1.homeTeamId, q1.awayTeamId,
+                q1.awayTeamId,
+                new[] { "home-1", "home-2", "home-3" },
+                new[] { "away-1", "away-2", "away-3" });
+            series.Abandon();
+            var tied = new MatchResult
+            {
+                matchId = "q1-match",
+                firstBattingTeamId = q1.homeTeamId,
+                secondBattingTeamId = q1.awayTeamId,
+                firstInningsRuns = 150,
+                secondInningsRuns = 150,
+                firstInningsLegalBalls = 120,
+                secondInningsLegalBalls = 120,
+                oversPerSide = 20,
+                resultType = MatchResultType.Tie,
+                superOverSeries = series.ExportSnapshot()
+            };
+
+            TournamentFixture emitted = null;
+            coordinator.FixtureResultRecorded += fixture => emitted = fixture;
+            TournamentFixture resolved = coordinator.ResolvePlayoffByLeaguePosition(tied, series);
+
+            Assert.IsTrue(resolved.decidedByLeaguePosition);
+            Assert.AreEqual(q1.homeTeamId, resolved.winnerTeamId);
+            Assert.AreEqual(resolved.fixtureId, emitted.fixtureId);
+            Assert.IsFalse(coordinator.HasActiveFixture);
+            Assert.AreEqual(q1.homeTeamId, tournament.GetFixture("FINAL").homeTeamId);
+            Assert.AreEqual(q1.awayTeamId, tournament.GetFixture("Q2").homeTeamId);
+        }
+
+        [Test]
+        public void AbandonedPlayoffSuperOverMustMatchActiveMatchId()
+        {
+            var tournament = NewTournament();
+            foreach (var fixture in tournament.Fixtures)
+                tournament.RecordLeagueResult(fixture.fixtureId,
+                    Result("league-" + fixture.fixtureId, fixture.homeTeamId, fixture.awayTeamId,
+                        fixture.homeTeamId, 170, 150));
+            tournament.GeneratePlayoffs();
+            var q1 = tournament.GetFixture("Q1");
+            var coordinator = new TournamentMatchResultCoordinator(tournament);
+            coordinator.BeginMatch("Q1", "active-q1");
+            var series = new SuperOverSeriesService("stale-q1", q1.homeTeamId, q1.awayTeamId,
+                q1.awayTeamId, new[] { "h1", "h2", "h3" }, new[] { "a1", "a2", "a3" });
+            series.Abandon();
+            var tied = new MatchResult
+            {
+                matchId = "active-q1", firstBattingTeamId = q1.homeTeamId,
+                secondBattingTeamId = q1.awayTeamId, firstInningsRuns = 100,
+                secondInningsRuns = 100, oversPerSide = 20, resultType = MatchResultType.Tie,
+                superOverSeries = series.ExportSnapshot()
+            };
+            Assert.Throws<InvalidOperationException>(() => coordinator.ResolvePlayoffByLeaguePosition(tied, series));
+            Assert.AreEqual(TournamentFixtureStatus.Scheduled, tournament.GetFixture("Q1").status);
+            Assert.IsTrue(coordinator.HasActiveFixture);
+        }
+
+        [Test]
         public void PlayoffTieIsNotRecordedUntilMatchLayerResolvesIt()
         {
             var tournament = NewTournament();
