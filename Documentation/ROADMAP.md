@@ -49,3 +49,10 @@ Milestones are gated by tests and playable acceptance criteria. No complete-game
 - [x] Seven EditMode tests authored.
 - [ ] Unity compile and Test Runner validation.
 - [ ] Verified player database, career-save integration, progression, scouting and auction transactions.
+
+## M18 — Player Performance and Leaderboards
+- [x] Event-driven batting, bowling and named wicket-fielder records.
+- [x] Orange/Purple Cap, boundaries, batting/bowling efficiency, bowling figures and fielding rankings.
+- [x] Tournament aggregate and team-filtered ranking queries, with sample-size thresholds.
+- [x] Match-history rows and a uGUI leaderboard presenter controller.
+- [ ] Unity compilation, EditMode tests, scene wiring, season-save persistence and Android validation.
