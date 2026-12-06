@@ -47,6 +47,8 @@ namespace IPLLegends.Rules
             switch (input.call)
             {
                 case DeliveryCall.Wide:
+                    if (extraType == ExtraType.Bye || extraType == ExtraType.LegBye)
+                        throw new InvalidOperationException("A wide cannot also be scored as byes or leg-byes.");
                     if (input.isWicket && input.wicketKind != WicketKind.RunOut &&
                         input.wicketKind != WicketKind.Stumped && input.wicketKind != WicketKind.HitWicket &&
                         input.wicketKind != WicketKind.ObstructingField)
