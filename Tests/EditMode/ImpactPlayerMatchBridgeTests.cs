@@ -73,5 +73,49 @@ namespace IPLLegends.Tests
             }
             finally { Object.DestroyImmediate(root); }
         }
+        [Test]
+        public void BridgePreflightPreventsTeamStateCommitWhenActiveBowlerIsMidOver()
+        {
+            var root = new GameObject("ImpactPlayerBridgePreflightTest");
+            try
+            {
+                var coordinator = root.AddComponent<MatchFlowCoordinator>();
+                var incomingDropdown = root.AddComponent<UnityEngine.UI.Dropdown>();
+                var outgoingDropdown = root.AddComponent<UnityEngine.UI.Dropdown>();
+                var applyButton = root.AddComponent<UnityEngine.UI.Button>();
+                var panel = root.AddComponent<ImpactPlayerSelectionPanel>();
+                SetField(panel, "incomingPlayerDropdown", incomingDropdown);
+                SetField(panel, "replacedPlayerDropdown", outgoingDropdown);
+                SetField(panel, "applyButton", applyButton);
+
+                var incoming = new PlayerRecord { playerId = "impact-mid-over", displayName = "Impact Bowler", countryCode = "IND" };
+                var outgoing = new PlayerRecord { playerId = "bowler_01", displayName = "Current Bowler", countryCode = "IND" };
+                var state = new ImpactPlayerTeamState { teamId = "AWAY", isBattingTeam = false };
+                state.playingXIPlayerIds.Add(outgoing.playerId);
+                state.nominatedSubstituteIds.Add(incoming.playerId);
+                panel.Configure(new ImpactPlayerRuleset(), state, new[] { incoming, outgoing },
+                    ImpactSubstitutionWindow.EndOfOver, 1, 1, 20);
+
+                var scoringField = typeof(MatchFlowCoordinator).GetField("scoring", BindingFlags.Instance | BindingFlags.NonPublic);
+                var scoring = (InningsScoringEngine)scoringField.GetValue(coordinator);
+                scoring.RegisterDelivery(new DeliveryOutcome { strikerId = "batter_01", bowlerId = "bowler_01" });
+
+                var bridge = root.AddComponent<ImpactPlayerMatchBridge>();
+                SetField(bridge, "selectionPanel", panel);
+                SetField(bridge, "matchCoordinator", coordinator);
+                bridge.enabled = false;
+                bridge.enabled = true;
+
+                incomingDropdown.value = 1;
+                outgoingDropdown.value = 1;
+                panel.ApplySelection();
+
+                CollectionAssert.Contains(state.playingXIPlayerIds, outgoing.playerId);
+                CollectionAssert.DoesNotContain(state.playingXIPlayerIds, incoming.playerId);
+                Assert.AreEqual(0, state.impactPlayersUsed);
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
     }
 }
