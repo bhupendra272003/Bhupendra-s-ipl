@@ -98,3 +98,6 @@ These are feature-branch code foundations, not yet a complete playable loop. Uni
 - See [M27 Super Over rules and integration](Documentation/M27_SUPER_OVER_RESOLUTION.md).
 
 The service is a domain foundation driven by adjudicated deliveries. Time intervals, match-referee cut-offs, ball/end selection UI, mid-Super-Over save/resume, scene wiring, Unity test execution and Android validation remain pending.
+
+
+M27 also corrects the league table tie-break order (points → wins → NRR → wickets per fair ball), protects tournament state with defensive fixture copies, and adds a fixture selector to the dashboard. The Super Over domain preserves partial figures when a series is abandoned, but does not resume an in-progress Super Over after loading.
