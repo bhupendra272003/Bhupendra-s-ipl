@@ -58,7 +58,7 @@ namespace IPLLegends.Players
             if (isEligible == null) throw new ArgumentNullException(nameof(isEligible));
             PlayerPerformanceRecord best = null;
             float bestScore = 0f;
-            foreach (var player in ledger.Players)
+            foreach (var player in ledger.GetTournamentPlayerTotals())
             {
                 if (!isEligible(player.playerId)) continue;
                 float score = ScoreSeason(player);
