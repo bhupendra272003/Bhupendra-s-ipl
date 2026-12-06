@@ -105,6 +105,7 @@ namespace IPLLegends.Tournament
         public int CurrentRuns => activeInnings == null ? 0 : activeInnings.Runs;
         public int CurrentWickets => activeInnings == null ? 0 : activeInnings.Wickets;
         public int CurrentLegalBalls => activeInnings == null ? 0 : activeInnings.LegalBalls;
+        public int FirstInningsWickets => activeRound == null || activeRound.firstInnings == null ? 0 : activeRound.firstInnings.wickets;
 
         public SuperOverSeriesService(string matchId, string teamOneId, string teamTwoId,
             string teamBattedSecondInRegulation, IList<string> teamOneMatchRoster,
