@@ -60,6 +60,7 @@ namespace IPLLegends.Presentation
         public void Bind(TournamentService service)
         {
             tournament = service;
+            UnbindListeners();
             BindListeners();
             SetStatus(tournament == null ? "No tournament loaded." : "Tournament loaded.");
             Refresh();
