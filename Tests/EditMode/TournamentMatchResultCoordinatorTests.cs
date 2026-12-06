@@ -157,6 +157,9 @@ namespace IPLLegends.Tests
 
             Assert.IsTrue(resolved.decidedByLeaguePosition);
             Assert.AreEqual(q1.homeTeamId, resolved.winnerTeamId);
+            Assert.AreEqual(150, resolved.homeRuns);
+            Assert.AreEqual(150, resolved.awayRuns);
+            Assert.IsNotNull(resolved.superOverSeries);
             Assert.AreEqual(resolved.fixtureId, emitted.fixtureId);
             Assert.IsFalse(coordinator.HasActiveFixture);
             Assert.AreEqual(q1.homeTeamId, tournament.GetFixture("FINAL").homeTeamId);
