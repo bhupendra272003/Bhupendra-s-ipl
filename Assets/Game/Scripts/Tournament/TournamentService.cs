@@ -188,32 +188,69 @@ namespace IPLLegends.Tournament
                 (result.winnerTeamId != fixture.homeTeamId && result.winnerTeamId != fixture.awayTeamId))
                 throw new InvalidOperationException("A playoff tie must be resolved and the winner must be one of the two teams.");
 
-            fixture.winnerTeamId = result.winnerTeamId;
+            StorePlayoffScore(fixture, result);
+            AdvancePlayoff(fixture, result.winnerTeamId);
+        }
+
+        /// <summary>
+        /// Applies the IPL playoff fallback when a tied/no-result playoff cannot be completed by Super Over.
+        /// The caller must provide the abandoned Super Over series as evidence that the tie-break was unavailable.
+        /// </summary>
+        public void ResolvePlayoffByLeaguePosition(string fixtureId, SuperOverSeriesService superOverSeries)
+        {
+            if (!data.playoffsGenerated) throw new InvalidOperationException("Generate the playoff bracket first.");
+            if (superOverSeries == null || superOverSeries.Status != SuperOverSeriesStatus.Abandoned)
+                throw new InvalidOperationException("League-position fallback is only available after the Super Over series is abandoned.");
+            TournamentFixture fixture = FindFixture(fixtureId);
+            if (fixture.stage == TournamentFixtureStage.League)
+                throw new InvalidOperationException("League-position fallback applies only to playoff fixtures.");
+            EnsureScheduled(fixture);
+
+            List<TournamentStanding> table = GetPointsTable();
+            int homeRank = FindStandingRank(table, fixture.homeTeamId);
+            int awayRank = FindStandingRank(table, fixture.awayTeamId);
+            if (homeRank < 0 || awayRank < 0 || homeRank == awayRank)
+                throw new InvalidOperationException("Both playoff teams must have distinct league-table positions.");
+
+            string winner = homeRank < awayRank ? fixture.homeTeamId : fixture.awayTeamId;
+            fixture.decidedByLeaguePosition = true;
+            AdvancePlayoff(fixture, winner);
+        }
+
+        private void AdvancePlayoff(TournamentFixture fixture, string winnerTeamId)
+        {
+            fixture.winnerTeamId = winnerTeamId;
             fixture.isTied = false;
             fixture.status = TournamentFixtureStatus.Completed;
-            StorePlayoffScore(fixture, result);
-            string loser = result.winnerTeamId == fixture.homeTeamId ? fixture.awayTeamId : fixture.homeTeamId;
+            string loser = winnerTeamId == fixture.homeTeamId ? fixture.awayTeamId : fixture.homeTeamId;
 
             switch (fixture.stage)
             {
                 case TournamentFixtureStage.Qualifier1:
-                    data.qualifierOneWinner = result.winnerTeamId;
+                    data.qualifierOneWinner = winnerTeamId;
                     data.qualifierOneLoser = loser;
                     UpdatePlayoffSlot("Q2", true, data.qualifierOneLoser);
                     UpdatePlayoffSlot("FINAL", true, data.qualifierOneWinner);
                     break;
                 case TournamentFixtureStage.Eliminator:
-                    data.eliminatorWinner = result.winnerTeamId;
+                    data.eliminatorWinner = winnerTeamId;
                     UpdatePlayoffSlot("Q2", false, data.eliminatorWinner);
                     break;
                 case TournamentFixtureStage.Qualifier2:
-                    data.qualifierTwoWinner = result.winnerTeamId;
+                    data.qualifierTwoWinner = winnerTeamId;
                     UpdatePlayoffSlot("FINAL", false, data.qualifierTwoWinner);
                     break;
                 case TournamentFixtureStage.Final:
-                    data.championTeamId = result.winnerTeamId;
+                    data.championTeamId = winnerTeamId;
                     break;
             }
+        }
+
+        private static int FindStandingRank(List<TournamentStanding> table, string teamId)
+        {
+            for (int i = 0; i < table.Count; i++)
+                if (table[i].teamId == teamId) return i;
+            return -1;
         }
 
         private void GenerateFixtures()
@@ -493,6 +530,7 @@ namespace IPLLegends.Tournament
                 fixtureId = fixture.fixtureId, roundNumber = fixture.roundNumber, stage = fixture.stage,
                 status = fixture.status, homeTeamId = fixture.homeTeamId, awayTeamId = fixture.awayTeamId,
                 winnerTeamId = fixture.winnerTeamId, isTied = fixture.isTied,
+                decidedByLeaguePosition = fixture.decidedByLeaguePosition,
                 homeRuns = fixture.homeRuns, awayRuns = fixture.awayRuns,
                 homeLegalBalls = fixture.homeLegalBalls, awayLegalBalls = fixture.awayLegalBalls,
                 homeAllOut = fixture.homeAllOut, awayAllOut = fixture.awayAllOut
