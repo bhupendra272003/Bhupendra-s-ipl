@@ -168,7 +168,7 @@ namespace IPLLegends.Rules
                 " विकेट। अब तक का स्कोर " + context.runs + "/" + context.wickets + "।",
                 "End of over " + completedOver + ": " + context.overRuns + " runs and " +
                 context.overWickets + " wickets. The score moves to " + context.runs + "/" + context.wickets + ".",
-                "Over " + completedOver + खत्म—" + context.overRuns + " runs, " + context.overWickets +
+                "Over " + completedOver + " खत्म—" + context.overRuns + " runs, " + context.overWickets +
                 " wicket. Score: " + context.runs + "/" + context.wickets + ".");
         }
 
