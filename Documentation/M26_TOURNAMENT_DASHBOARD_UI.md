@@ -28,3 +28,11 @@
 
 ## Validation
 Static source review and tests authored only. Unity compilation, EditMode/PlayMode execution, scene/prefab wiring, Android build and device profiling have not been run.
+
+## Dashboard review improvements included in M27
+- Added a fixture dropdown that emits a defensive fixture snapshot and displays selected fixture stage, status, score and winner.
+- Dashboard listener binding is idempotent and refreshes cleanly when a different career tournament is bound.
+- The Generate Playoffs button now requires exactly ten teams, ten standings and all 90 league fixtures to exist and be finalized.
+- TournamentService.Fixtures now returns defensive copies; callers cannot mutate internal fixture state through the read-only collection.
+- TournamentService.GeneratePlayoffs now rejects empty/incomplete snapshots with a clear InvalidOperationException instead of indexing an empty points table.
+- Added dashboard tests for 90 fixtures, fixture selection and empty tournament safety.
