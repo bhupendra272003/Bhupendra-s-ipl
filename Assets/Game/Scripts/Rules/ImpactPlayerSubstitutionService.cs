@@ -69,7 +69,10 @@ namespace IPLLegends.Rules
             if (!rules.enabled) return Reject("Impact Player is disabled in this season ruleset.");
             if (request.oversPerSide < rules.minimumOversPerSide) return Reject("Impact Player is unavailable in this reduced-overs match.");
             if (state.impactPlayersUsed >= rules.impactPlayersPerTeamPerMatch) return Reject("This team has already used its Impact Player.");
-            if (state.nominatedSubstituteIds == null || state.nominatedSubstituteIds.Count > rules.nominatedSubstituteLimit)
+            if (state.playingXIPlayerIds == null || state.nominatedSubstituteIds == null ||
+                state.usedSubstituteIds == null || state.replacedPlayerIds == null || state.battersWhoHaveBatted == null)
+                return Reject("The team match state is incomplete.");
+            if (state.nominatedSubstituteIds.Count > rules.nominatedSubstituteLimit)
                 return Reject("The nominated substitute list exceeds the season limit.");
             if (request.incomingPlayer == null || string.IsNullOrWhiteSpace(request.incomingPlayer.playerId))
                 return Reject("Select a valid nominated substitute.");
@@ -131,13 +134,13 @@ namespace IPLLegends.Rules
         private static bool IsAllowedWindow(ImpactSubstitutionWindow window, int currentOver)
         {
             if (window == ImpactSubstitutionWindow.StartOfInnings) return currentOver == 0;
-            if (window == ImpactSubstitutionWindow.EndOfOver) return currentOver >= 1;
+            if (window == ImpactSubstitutionWindow.EndOfOver) return currentOver >= 1 && currentOver < 14;
             if (window == ImpactSubstitutionWindow.FallOfWicket || window == ImpactSubstitutionWindow.BatterRetired)
                 return currentOver >= 0;
             return false;
         }
         private static ImpactPlayerDecision Reject(string reason) =>
             new ImpactPlayerDecision { isAllowed = false, canBatInCurrentInnings = false,
-                canBowlInCurrentInnings = false, reason = reason };
+                canBatWhenTeamBats = false, canBowlInCurrentInnings = false, reason = reason };
     }
 }
