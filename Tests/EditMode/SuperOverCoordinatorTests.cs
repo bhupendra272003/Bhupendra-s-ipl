@@ -180,6 +180,24 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void SuperOverResultRejectsDifferentRegulationBattingOrder()
+        {
+            var game = Create();
+            NominateRoundOne(game);
+            BowlDots(game, 6);
+            game.StartSecondInnings();
+            BowlDots(game, 6);
+            game.AbandonAsTie();
+            var wrongOrder = new MatchResult
+            {
+                firstBattingTeamId = "MI", secondBattingTeamId = "CSK",
+                firstInningsRuns = 100, secondInningsRuns = 100,
+                resultType = MatchResultType.Tie
+            };
+            Assert.Throws<System.ArgumentException>(() => game.ApplyToMatchResult(wrongOrder));
+        }
+
+        [Test]
         public void AbandoningAfterATiedRoundDoesNotDuplicateRoundHistory()
         {
             var game = Create();
