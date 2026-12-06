@@ -81,6 +81,32 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void OddCompletedRunsRotateTheActiveStriker()
+        {
+            var game = Create();
+            NominateRoundOne(game);
+            game.RecordDelivery(new DeliveryOutcome { strikerId = "m1", bowlerId = "c4", batterRuns = 1 });
+            Assert.AreEqual("m2", game.CurrentStrikerId);
+            Assert.AreEqual("m1", game.CurrentNonStrikerId);
+        }
+
+        [Test]
+        public void DismissedOrUnnominatedPlayerCannotFillNextBatterSlot()
+        {
+            var game = Create();
+            NominateRoundOne(game);
+            game.RecordDelivery(new DeliveryOutcome
+            {
+                strikerId = "m1", bowlerId = "c4", isWicket = true,
+                wicketKind = WicketKind.Bowled, dismissedPlayerId = "m1"
+            });
+            Assert.Throws<System.ArgumentException>(() => game.SetNextBatter("m1"));
+            Assert.Throws<System.ArgumentException>(() => game.SetNextBatter("not-nominated"));
+            game.SetNextBatter("m3");
+            Assert.AreEqual("m3", game.CurrentStrikerId);
+        }
+
+        [Test]
         public void TwoWicketsEndInningsAndNextNominatedBatterFillsVacantSlot()
         {
             var game = Create();
