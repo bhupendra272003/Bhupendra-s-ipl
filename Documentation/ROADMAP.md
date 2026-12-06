@@ -40,3 +40,10 @@ Milestones are gated by tests and playable acceptance criteria. No complete-game
 - [x] EditMode speech-policy tests and Android manifest service query.
 - [ ] Unity compilation and EditMode execution.
 - [ ] Android APK build, airplane-mode Hindi/English voice checks and device profiling.
+
+
+## M17 — Commentary HUD Settings
+- [x] uGUI controller connects voice toggle, language dropdown, speech-rate slider, stop button and readiness label.
+- [x] Hindi + English / Hindi / English selection mapping and three EditMode tests authored.
+- [ ] Wire the component into an authored Unity match scene and verify references.
+- [ ] Unity compile/tests and Android airplane-mode voice/UI validation.
