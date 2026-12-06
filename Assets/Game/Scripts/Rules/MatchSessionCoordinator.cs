@@ -109,6 +109,9 @@ namespace IPLLegends.Rules
             outcome.Validate();
             if (string.IsNullOrWhiteSpace(outcome.strikerId) || string.IsNullOrWhiteSpace(outcome.bowlerId))
                 throw new ArgumentException("The delivery must identify its striker and bowler.", nameof(outcome));
+            if (outcome.isWicket && outcome.dismissedPlayerId != outcome.strikerId &&
+                outcome.dismissedPlayerId != nonStrikerId)
+                throw new InvalidOperationException("The dismissed player must be one of the active batters.");
             // Commit authoritative scoring first so a quota rejection cannot add a phantom batter innings.
             InningsSnapshot snapshot = scoring.RegisterDelivery(outcome);
             performanceLedger.RegisterBatterParticipation(nonStrikerId, BattingTeamId);
