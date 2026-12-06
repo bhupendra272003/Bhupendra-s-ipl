@@ -1,7 +1,10 @@
 {
   "name": "IPLLegends.EditModeTests",
   "rootNamespace": "",
-  "references": ["IPLLegends.Runtime"],
+  "references": [
+    "IPLLegends.Runtime",
+    "IPLLegends.Presentation"
+  ],
   "includePlatforms": ["Editor"],
   "excludePlatforms": [],
   "allowUnsafeCode": false,
