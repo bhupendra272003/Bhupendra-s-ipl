@@ -52,9 +52,10 @@ namespace IPLLegends.Tests
    l.RegisterDelivery(new DeliveryOutcome{strikerId="striker",bowlerId="bowler",isWicket=true,
     wicketKind=WicketKind.RunOut,dismissedPlayerId="runner",fielderId="fielder"},"home","away");
    l.EndInnings("striker","runner");
-   var row=l.GetLeaderboard(PerformanceCategory.BestBattingAverage,"home",1,1);
-   Assert.AreEqual(1,row.Count);Assert.AreEqual(1,row[0].performance.dismissals);
-   Assert.AreEqual(1,row[0].performance.notOuts == 1 ? 0 : 1);
+   PlayerPerformanceRecord runner=null;
+   foreach(var player in l.Players) if(player.playerId=="runner") runner=player;
+   Assert.IsNotNull(runner);Assert.AreEqual(1,runner.dismissals);Assert.AreEqual(0,runner.notOuts);
+   Assert.AreEqual(1,l.GetPlayerMatchHistory("runner").Count);
   }
   [Test] public void EconomyQualificationExcludesSmallSamples()
   {
