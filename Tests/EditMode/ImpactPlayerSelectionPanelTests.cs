@@ -50,7 +50,7 @@ namespace IPLLegends.Tests
                 };
 
                 Assert.IsTrue(applyButton.interactable);
-                panel.ApplySelection();
+                applyButton.onClick.Invoke();
 
                 Assert.IsTrue(eventRaised);
                 Assert.AreEqual(outgoing.playerId, eventReplacedId);
@@ -81,6 +81,58 @@ namespace IPLLegends.Tests
             {
                 Object.DestroyImmediate(root);
             }
+        }
+
+        [Test]
+        public void WicketSubstitutionIsRejectedBeforeAnOverHasStarted()
+        {
+            var rules = new ImpactPlayerRuleset();
+            var state = new ImpactPlayerTeamState { teamId = "CSK", isBattingTeam = false };
+            state.playingXIPlayerIds.Add("starter");
+            state.nominatedSubstituteIds.Add("impact");
+            var request = new ImpactPlayerRequest
+            {
+                incomingPlayer = new PlayerRecord { playerId = "impact", displayName = "Impact", countryCode = "IND" },
+                replacedPlayerId = "starter", window = ImpactSubstitutionWindow.FallOfWicket,
+                inningsNumber = 1, currentOverNumber = 0, oversPerSide = 20
+            };
+            var decision = ImpactPlayerSubstitutionService.Validate(rules, state, request);
+            Assert.IsFalse(decision.isAllowed);
+            StringAssert.Contains("over in progress", decision.reason);
+        }
+
+        [Test]
+        public void WicketSubstitutionIsAllowedWithinFourteenthOverButNotAfterDeadline()
+        {
+            var rules = new ImpactPlayerRuleset();
+            var state = new ImpactPlayerTeamState { teamId = "CSK", isBattingTeam = false };
+            state.playingXIPlayerIds.Add("starter");
+            state.nominatedSubstituteIds.Add("impact");
+            var request = new ImpactPlayerRequest
+            {
+                incomingPlayer = new PlayerRecord { playerId = "impact", displayName = "Impact", countryCode = "IND" },
+                replacedPlayerId = "starter", window = ImpactSubstitutionWindow.FallOfWicket,
+                inningsNumber = 1, currentOverNumber = 14, oversPerSide = 20
+            };
+            Assert.IsTrue(ImpactPlayerSubstitutionService.Validate(rules, state, request).isAllowed);
+            request.currentOverNumber = 15;
+            Assert.IsFalse(ImpactPlayerSubstitutionService.Validate(rules, state, request).isAllowed);
+        }
+
+        [Test]
+        public void EndOfOverSubstitutionClosesAtTheEntryDeadline()
+        {
+            var rules = new ImpactPlayerRuleset();
+            var state = new ImpactPlayerTeamState { teamId = "CSK", isBattingTeam = false };
+            state.playingXIPlayerIds.Add("starter");
+            state.nominatedSubstituteIds.Add("impact");
+            var request = new ImpactPlayerRequest
+            {
+                incomingPlayer = new PlayerRecord { playerId = "impact", displayName = "Impact", countryCode = "IND" },
+                replacedPlayerId = "starter", window = ImpactSubstitutionWindow.EndOfOver,
+                inningsNumber = 1, currentOverNumber = 14, oversPerSide = 20
+            };
+            Assert.IsFalse(ImpactPlayerSubstitutionService.Validate(rules, state, request).isAllowed);
         }
 
         private static void SetField(object target, string fieldName, object value)
