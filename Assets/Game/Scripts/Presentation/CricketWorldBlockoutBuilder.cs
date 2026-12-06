@@ -92,8 +92,8 @@ namespace IPLLegends.Presentation
                     Mathf.Sin(angle) * fieldRadiusZ);
                 int t = i * 3;
                 triangles[t] = 0;
-                triangles[t + 1] = i + 1;
-                triangles[t + 2] = (i + 1) % fieldSegments + 1;
+                triangles[t + 1] = (i + 1) % fieldSegments + 1;
+                triangles[t + 2] = i + 1;
             }
             CreateMeshObject("Oval Outfield", vertices, triangles, material, Vector3.zero);
         }
