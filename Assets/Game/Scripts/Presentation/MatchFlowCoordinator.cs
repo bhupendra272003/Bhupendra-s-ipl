@@ -28,6 +28,7 @@ namespace IPLLegends.Presentation
         [SerializeField] private BattingContactController battingContact;
         [SerializeField] private MatchInputRouter inputRouter;
         [SerializeField] private MatchHudPresenter hudPresenter;
+        [SerializeField] private MatchCommentaryPresenter commentaryPresenter;
         [SerializeField] private Transform ballTarget;
         [SerializeField] private FielderChaseController[] fielders;
 
@@ -119,6 +120,8 @@ namespace IPLLegends.Presentation
             if (evidence.isWicket && evidence.dismissedPlayerId != strikerId && evidence.dismissedPlayerId != nonStrikerId)
                 throw new InvalidOperationException("The dismissed player must be one of the two active batters.");
 
+            string commentaryStrikerName = strikerName;
+            string commentaryBowlerName = bowlerName;
             DeliveryOutcome outcome = DeliveryAdjudicator.Adjudicate(evidence);
             InningsSnapshot snapshot = scoring.RegisterDelivery(outcome);
             bool overComplete = !snapshot.isComplete && snapshot.legalBalls > 0 && snapshot.legalBalls % 6 == 0;
@@ -150,6 +153,20 @@ namespace IPLLegends.Presentation
                 batterChange && overComplete ? "Select batter, then change bowler" :
                 batterChange ? "Select replacement batter" :
                 overComplete ? "Over complete — change bowler" : "Ready";
+
+            if (commentaryPresenter != null)
+                commentaryPresenter.Present(outcome, new MatchCommentaryContext
+                {
+                    strikerName = commentaryStrikerName,
+                    bowlerName = commentaryBowlerName,
+                    runs = snapshot.runs,
+                    wickets = snapshot.wickets,
+                    legalBalls = snapshot.legalBalls,
+                    totalOvers = snapshot.totalOvers,
+                    target = snapshot.target,
+                    inningsComplete = snapshot.isComplete,
+                    completionReason = snapshot.completionReason
+                });
 
             if (battingContact != null) battingContact.ClearPendingShot();
             if (bowlingLauncher != null && !snapshot.isComplete) bowlingLauncher.ResetBall();
