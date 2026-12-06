@@ -41,6 +41,10 @@ namespace IPLLegends.Tournament
         public int ballsFaced;
         public int runsAgainst;
         public int ballsBowled;
+        public int wicketsTaken;
+        public int fairBallsBowled;
+
+        public float WicketsPerFairBall => fairBallsBowled <= 0 ? 0f : wicketsTaken / (float)fairBallsBowled;
 
         public float NetRunRate
         {
