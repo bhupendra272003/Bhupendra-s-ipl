@@ -19,6 +19,28 @@ public class FranchiseServiceTests
     }
 
     [Test]
+    public void MultipleHomeGroundsNormalizeLegacyPrimaryGround()
+    {
+        var branding = ValidBranding();
+        branding.homeGroundId = null;
+        branding.homeGroundIds.Add("jaipur");
+        branding.homeGroundIds.Add("guwahati");
+        var franchise = FranchiseService.CreateFranchise(branding, 1000, 500, 100);
+        Assert.AreEqual("jaipur", franchise.branding.homeGroundId);
+        Assert.AreEqual(2, franchise.branding.homeGroundIds.Count);
+        Assert.AreEqual("guwahati", franchise.branding.homeGroundIds[1]);
+    }
+
+    [Test]
+    public void LegacySingleHomeGroundIsCopiedIntoMultipleGroundList()
+    {
+        var branding = ValidBranding();
+        var franchise = FranchiseService.CreateFranchise(branding, 1000, 500, 100);
+        Assert.AreEqual(1, franchise.branding.homeGroundIds.Count);
+        Assert.AreEqual("udaipur-arena", franchise.branding.homeGroundIds[0]);
+    }
+
+    [Test]
     public void CreatesFranchiseWithNonOverlappingBudgetAllocations()
     {
         var franchise = FranchiseService.CreateFranchise(ValidBranding(), 100000000, 80000000, 10000000);
