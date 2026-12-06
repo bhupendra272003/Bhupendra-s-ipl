@@ -72,8 +72,8 @@ namespace IPLLegends.Rules
             outcome.Validate();
 
             BowlerFigures bowler = GetOrCreateBowler(outcome.bowlerId);
-            if (outcome.IsLegalBall && bowler.legalBalls >= maxBallsPerBowler)
-                throw new InvalidOperationException("Bowler has reached the maximum legal-ball quota.");
+            if (bowler.legalBalls >= maxBallsPerBowler)
+                throw new InvalidOperationException("Bowler has completed the maximum legal-ball quota and cannot bowl another delivery.");
 
             runs += outcome.TotalRuns;
             Add(batterRuns, outcome.strikerId, outcome.batterRuns);
