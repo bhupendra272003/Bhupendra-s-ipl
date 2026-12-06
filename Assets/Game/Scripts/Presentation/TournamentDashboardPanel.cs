@@ -153,6 +153,7 @@ namespace IPLLegends.Presentation
             fixtureDropdown.AddOptions(options);
             fixtureDropdown.value = 0;
             fixtureDropdown.interactable = visibleFixtureIds.Count > 0;
+            SetText(selectedFixtureText, visibleFixtureIds.Count > 0 ? "Select a fixture to view details." : "No fixtures available.");
             fixtureDropdown.RefreshShownValue();
             rebuildingFixtureDropdown = false;
         }
