@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using IPLLegends.Rules;
+using IPLLegends.Players;
 
 namespace IPLLegends.Presentation
 {
@@ -13,6 +14,7 @@ namespace IPLLegends.Presentation
     {
         [Header("Match setup")]
         [SerializeField] private int inningsOvers = 20;
+        [SerializeField] private string matchId = "match_01";
         [SerializeField, Min(0)] private int targetRuns;
         [SerializeField] private string battingTeam = "HOME";
         [SerializeField] private string bowlingTeam = "AWAY";
@@ -33,6 +35,7 @@ namespace IPLLegends.Presentation
         [SerializeField] private FielderChaseController[] fielders;
 
         private InningsScoringEngine scoring;
+        private readonly PlayerPerformanceLedger performanceLedger = new PlayerPerformanceLedger();
         private readonly MatchFlowStateMachine flow = new MatchFlowStateMachine();
         private bool runIntent;
         private bool pendingBatterChange;
@@ -47,6 +50,7 @@ namespace IPLLegends.Presentation
 
         public MatchFlowState State => flow.State;
         public InningsSnapshot Score => scoring != null ? scoring.Snapshot : default;
+        public PlayerPerformanceLedger Performance => performanceLedger;
         public bool RunIntent => runIntent;
         public event Action<MatchFlowState> StateChanged;
         public event Action<InningsSnapshot> ScoreUpdated;
@@ -56,6 +60,7 @@ namespace IPLLegends.Presentation
         {
             if (inningsOvers != 5 && inningsOvers != 10 && inningsOvers != 20) inningsOvers = 20;
             scoring = new InningsScoringEngine(inningsOvers, 10, targetRuns);
+            performanceLedger.BeginMatch(string.IsNullOrWhiteSpace(matchId) ? "match_01" : matchId);
             scoring.ScoreChanged += HandleScoreChanged;
             scoring.InningsCompleted += HandleInningsCompleted;
             RenderHud();
@@ -133,6 +138,7 @@ namespace IPLLegends.Presentation
             int previousBatterRuns = scoring.GetBatterRuns(commentaryStrikerId);
             DeliveryOutcome outcome = DeliveryAdjudicator.Adjudicate(evidence);
             InningsSnapshot snapshot = scoring.RegisterDelivery(outcome);
+            performanceLedger.RegisterDelivery(outcome, battingTeam, bowlingTeam);
             int previousPartnershipRuns = partnershipRuns;
             partnershipRuns += outcome.TotalRuns;
             currentOverRuns += outcome.TotalRuns;
@@ -167,6 +173,7 @@ namespace IPLLegends.Presentation
                 }
             }
 
+            if (snapshot.isComplete) performanceLedger.EndInnings(strikerId, nonStrikerId);
             flow.MarkDeliveryScored(snapshot.isComplete, overComplete, batterChange);
             lastStatus = snapshot.isComplete ? snapshot.completionReason :
                 batterChange && overComplete ? "Select batter, then change bowler" :
