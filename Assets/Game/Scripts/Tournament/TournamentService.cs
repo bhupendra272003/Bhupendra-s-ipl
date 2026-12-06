@@ -75,6 +75,9 @@ namespace IPLLegends.Tournament
 
         public TournamentSnapshot ExportSnapshot() => Clone(data);
 
+        /// <summary>Returns a defensive copy of a fixture by its stable ID.</summary>
+        public TournamentFixture GetFixture(string fixtureId) => Clone(FindFixture(fixtureId));
+
         public List<TournamentStanding> GetPointsTable()
         {
             var result = new List<TournamentStanding>();
