@@ -85,7 +85,7 @@ namespace IPLLegends.Presentation
             RenderPointsTable();
             RenderFixtures();
             RenderChampion();
-            bool leagueComplete = true;
+            bool leagueComplete = tournament.Fixtures.Count == 90 && tournament.GetPointsTable().Count == 10;
             foreach (TournamentFixture fixture in tournament.Fixtures)
             {
                 if (fixture.stage == TournamentFixtureStage.League &&
