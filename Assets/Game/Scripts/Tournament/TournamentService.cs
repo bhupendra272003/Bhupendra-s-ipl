@@ -1,0 +1,415 @@
+using System;
+using System.Collections.Generic;
+using IPLLegends.Rules;
+
+namespace IPLLegends.Tournament
+{
+    /// <summary>Offline double-round-robin league, points table, NRR and IPL-style top-four playoff progression.</summary>
+    public sealed class TournamentService
+    {
+        private const int RequiredTeamCount = 10;
+        private TournamentSnapshot data = new TournamentSnapshot();
+
+        public string TournamentId => data.tournamentId;
+        public int SeasonYear => data.seasonYear;
+        public int OversPerSide => data.oversPerSide;
+        public string ChampionTeamId => data.championTeamId;
+        public IReadOnlyList<TournamentFixture> Fixtures => data.fixtures;
+
+        private TournamentService() { }
+
+        public static TournamentService CreateDoubleRoundRobin(string tournamentId, int seasonYear,
+            int oversPerSide, IList<string> teamIds)
+        {
+            if (string.IsNullOrWhiteSpace(tournamentId)) throw new ArgumentException("Tournament ID is required.", nameof(tournamentId));
+            if (seasonYear < 2008) throw new ArgumentOutOfRangeException(nameof(seasonYear));
+            if (oversPerSide != 5 && oversPerSide != 10 && oversPerSide != 20)
+                throw new ArgumentOutOfRangeException(nameof(oversPerSide));
+            ValidateTeams(teamIds);
+
+            var service = new TournamentService();
+            service.data = new TournamentSnapshot
+            {
+                tournamentId = tournamentId.Trim(),
+                seasonYear = seasonYear,
+                oversPerSide = oversPerSide
+            };
+            for (int i = 0; i < teamIds.Count; i++)
+            {
+                service.data.teamIds.Add(teamIds[i].Trim());
+                service.data.standings.Add(new TournamentStanding { teamId = teamIds[i].Trim() });
+            }
+            service.GenerateFixtures();
+            return service;
+        }
+
+        public static TournamentService FromSnapshot(TournamentSnapshot snapshot)
+        {
+            if (snapshot == null) return new TournamentService();
+            if (snapshot.schemaVersion < 1) throw new ArgumentException("Tournament snapshot version is invalid.", nameof(snapshot));
+            if (snapshot.schemaVersion > 1) throw new InvalidOperationException("Tournament snapshot was created by a newer game version.");
+            if (string.IsNullOrWhiteSpace(snapshot.tournamentId) &&
+                (snapshot.teamIds == null || snapshot.teamIds.Count == 0) &&
+                (snapshot.fixtures == null || snapshot.fixtures.Count == 0))
+                return new TournamentService();
+
+            ValidateTeams(snapshot.teamIds);
+            if (snapshot.oversPerSide != 5 && snapshot.oversPerSide != 10 && snapshot.oversPerSide != 20)
+                throw new ArgumentException("Tournament snapshot has an unsupported match format.", nameof(snapshot));
+            if (snapshot.standings == null || snapshot.standings.Count != RequiredTeamCount)
+                throw new ArgumentException("Tournament snapshot must contain one standing per team.", nameof(snapshot));
+
+            var service = new TournamentService { data = Clone(snapshot) };
+            service.ValidateSnapshot();
+            return service;
+        }
+
+        public TournamentSnapshot ExportSnapshot() => Clone(data);
+
+        public List<TournamentStanding> GetPointsTable()
+        {
+            var result = new List<TournamentStanding>();
+            foreach (var row in data.standings) result.Add(Clone(row));
+            result.Sort(CompareStandings);
+            return result;
+        }
+
+        public void RecordLeagueResult(string fixtureId, MatchResult result)
+        {
+            TournamentFixture fixture = FindFixture(fixtureId);
+            if (fixture.stage != TournamentFixtureStage.League)
+                throw new InvalidOperationException("Use RecordPlayoffResult for playoff fixtures.");
+            EnsureScheduled(fixture);
+            if (result == null) throw new ArgumentNullException(nameof(result));
+            if (result.oversPerSide != data.oversPerSide)
+                throw new ArgumentException("Match format does not match the tournament rules.", nameof(result));
+            if (!TeamsMatchFixture(fixture, result.firstBattingTeamId, result.secondBattingTeamId))
+                throw new ArgumentException("Match teams do not match the scheduled fixture.", nameof(result));
+
+            int homeRuns, awayRuns, homeBalls, awayBalls;
+            bool homeAllOut, awayAllOut;
+            if (result.firstBattingTeamId == fixture.homeTeamId)
+            {
+                homeRuns = result.firstInningsRuns; awayRuns = result.secondInningsRuns;
+                homeBalls = result.firstInningsLegalBalls; awayBalls = result.secondInningsLegalBalls;
+                homeAllOut = result.firstInningsAllOut; awayAllOut = result.secondInningsAllOut;
+            }
+            else
+            {
+                homeRuns = result.secondInningsRuns; awayRuns = result.firstInningsRuns;
+                homeBalls = result.secondInningsLegalBalls; awayBalls = result.firstInningsLegalBalls;
+                homeAllOut = result.secondInningsAllOut; awayAllOut = result.firstInningsAllOut;
+            }
+
+            fixture.homeRuns = homeRuns; fixture.awayRuns = awayRuns;
+            fixture.homeLegalBalls = homeBalls; fixture.awayLegalBalls = awayBalls;
+            fixture.homeAllOut = homeAllOut; fixture.awayAllOut = awayAllOut;
+            fixture.isTied = result.resultType == MatchResultType.Tie;
+            fixture.winnerTeamId = result.winnerTeamId;
+            fixture.status = TournamentFixtureStatus.Completed;
+
+            ApplyPlayedPoints(fixture.homeTeamId, fixture.awayTeamId, fixture.isTied, result.winnerTeamId);
+            int fullQuotaBalls = data.oversPerSide * 6;
+            int homeBallsFaced = homeAllOut ? fullQuotaBalls : homeBalls;
+            int awayBallsFaced = awayAllOut ? fullQuotaBalls : awayBalls;
+            int homeBallsBowled = awayAllOut ? fullQuotaBalls : awayBalls;
+            int awayBallsBowled = homeAllOut ? fullQuotaBalls : homeBalls;
+            ApplyNetRunRate(fixture.homeTeamId, homeRuns, homeBallsFaced, awayRuns, homeBallsBowled);
+            ApplyNetRunRate(fixture.awayTeamId, awayRuns, awayBallsFaced, homeRuns, awayBallsBowled);
+        }
+
+        public void RecordNoResult(string fixtureId)
+        {
+            TournamentFixture fixture = FindFixture(fixtureId);
+            if (fixture.stage != TournamentFixtureStage.League)
+                throw new InvalidOperationException("No-result league points apply only to league fixtures.");
+            EnsureScheduled(fixture);
+            fixture.status = TournamentFixtureStatus.NoResult;
+            ApplyNoResultPoints(fixture.homeTeamId, fixture.awayTeamId);
+        }
+
+        public void GeneratePlayoffs()
+        {
+            if (data.playoffsGenerated) throw new InvalidOperationException("Playoffs have already been generated.");
+            foreach (var fixture in data.fixtures)
+                if (fixture.stage == TournamentFixtureStage.League && fixture.status == TournamentFixtureStatus.Scheduled)
+                    throw new InvalidOperationException("Every league fixture must be completed or marked no-result before playoffs.");
+
+            List<TournamentStanding> table = GetPointsTable();
+            data.fixtures.Add(new TournamentFixture
+            {
+                fixtureId = "Q1", roundNumber = 19, stage = TournamentFixtureStage.Qualifier1,
+                status = TournamentFixtureStatus.Scheduled, homeTeamId = table[0].teamId, awayTeamId = table[1].teamId
+            });
+            data.fixtures.Add(new TournamentFixture
+            {
+                fixtureId = "ELIM", roundNumber = 19, stage = TournamentFixtureStage.Eliminator,
+                status = TournamentFixtureStatus.Scheduled, homeTeamId = table[2].teamId, awayTeamId = table[3].teamId
+            });
+            data.fixtures.Add(new TournamentFixture
+            {
+                fixtureId = "Q2", roundNumber = 20, stage = TournamentFixtureStage.Qualifier2,
+                status = TournamentFixtureStatus.Scheduled
+            });
+            data.fixtures.Add(new TournamentFixture
+            {
+                fixtureId = "FINAL", roundNumber = 21, stage = TournamentFixtureStage.Final,
+                status = TournamentFixtureStatus.Scheduled
+            });
+            data.playoffsGenerated = true;
+        }
+
+        public void RecordPlayoffResult(string fixtureId, MatchResult result)
+        {
+            if (!data.playoffsGenerated) throw new InvalidOperationException("Generate the playoff bracket first.");
+            TournamentFixture fixture = FindFixture(fixtureId);
+            if (fixture.stage == TournamentFixtureStage.League) throw new InvalidOperationException("This is not a playoff fixture.");
+            EnsureScheduled(fixture);
+            if (result == null) throw new ArgumentNullException(nameof(result));
+            if (result.resultType == MatchResultType.Tie || string.IsNullOrWhiteSpace(result.winnerTeamId))
+                throw new InvalidOperationException("A playoff tie must be resolved before the next playoff stage can advance.");
+            if (!TeamsMatchFixture(fixture, result.firstBattingTeamId, result.secondBattingTeamId))
+                throw new ArgumentException("Match teams do not match the playoff fixture.", nameof(result));
+
+            fixture.winnerTeamId = result.winnerTeamId;
+            fixture.isTied = false;
+            fixture.status = TournamentFixtureStatus.Completed;
+            string loser = result.winnerTeamId == fixture.homeTeamId ? fixture.awayTeamId : fixture.homeTeamId;
+
+            switch (fixture.stage)
+            {
+                case TournamentFixtureStage.Qualifier1:
+                    data.qualifierOneWinner = result.winnerTeamId;
+                    data.qualifierOneLoser = loser;
+                    UpdatePlayoffSlot("Q2", true, data.qualifierOneLoser);
+                    UpdatePlayoffSlot("FINAL", true, data.qualifierOneWinner);
+                    break;
+                case TournamentFixtureStage.Eliminator:
+                    data.eliminatorWinner = result.winnerTeamId;
+                    UpdatePlayoffSlot("Q2", false, data.eliminatorWinner);
+                    break;
+                case TournamentFixtureStage.Qualifier2:
+                    data.qualifierTwoWinner = result.winnerTeamId;
+                    UpdatePlayoffSlot("FINAL", false, data.qualifierTwoWinner);
+                    break;
+                case TournamentFixtureStage.Final:
+                    data.championTeamId = result.winnerTeamId;
+                    break;
+            }
+        }
+
+        private void GenerateFixtures()
+        {
+            var rotation = new List<string>(data.teamIds);
+            int matchNumber = 1;
+            for (int round = 0; round < RequiredTeamCount - 1; round++)
+            {
+                for (int pair = 0; pair < RequiredTeamCount / 2; pair++)
+                {
+                    string first = rotation[pair];
+                    string second = rotation[RequiredTeamCount - 1 - pair];
+                    bool swap = (round + pair) % 2 != 0;
+                    data.fixtures.Add(new TournamentFixture
+                    {
+                        fixtureId = "L1-R" + (round + 1) + "-M" + matchNumber++,
+                        roundNumber = round + 1,
+                        stage = TournamentFixtureStage.League,
+                        status = TournamentFixtureStatus.Scheduled,
+                        homeTeamId = swap ? second : first,
+                        awayTeamId = swap ? first : second
+                    });
+                }
+                string last = rotation[RequiredTeamCount - 1];
+                for (int i = RequiredTeamCount - 1; i > 1; i--) rotation[i] = rotation[i - 1];
+                rotation[1] = last;
+            }
+
+            var firstLeg = new List<TournamentFixture>(data.fixtures);
+            matchNumber = 1;
+            foreach (var fixture in firstLeg)
+                data.fixtures.Add(new TournamentFixture
+                {
+                    fixtureId = "L2-R" + (fixture.roundNumber + 9) + "-M" + matchNumber++,
+                    roundNumber = fixture.roundNumber + 9,
+                    stage = TournamentFixtureStage.League,
+                    status = TournamentFixtureStatus.Scheduled,
+                    homeTeamId = fixture.awayTeamId,
+                    awayTeamId = fixture.homeTeamId
+                });
+        }
+
+        private void ApplyPlayedPoints(string homeId, string awayId, bool tied, string winnerId)
+        {
+            TournamentStanding home = FindStanding(homeId);
+            TournamentStanding away = FindStanding(awayId);
+            home.played++; away.played++;
+            if (tied)
+            {
+                home.tied++; away.tied++;
+                home.points++; away.points++;
+            }
+            else if (winnerId == homeId)
+            {
+                home.won++; away.lost++;
+                home.points += 2;
+            }
+            else if (winnerId == awayId)
+            {
+                away.won++; home.lost++;
+                away.points += 2;
+            }
+            else throw new ArgumentException("Winner must be one of the scheduled teams.", nameof(winnerId));
+        }
+
+        private void ApplyNoResultPoints(string homeId, string awayId)
+        {
+            TournamentStanding home = FindStanding(homeId);
+            TournamentStanding away = FindStanding(awayId);
+            home.played++; away.played++;
+            home.noResults++; away.noResults++;
+            home.points++; away.points++;
+        }
+
+        private void ApplyNetRunRate(string teamId, int runsFor, int ballsFaced, int runsAgainst, int ballsBowled)
+        {
+            TournamentStanding row = FindStanding(teamId);
+            row.runsFor += runsFor;
+            row.ballsFaced += ballsFaced;
+            row.runsAgainst += runsAgainst;
+            row.ballsBowled += ballsBowled;
+        }
+
+        private void UpdatePlayoffSlot(string fixtureId, bool home, string teamId)
+        {
+            TournamentFixture fixture = FindFixture(fixtureId);
+            if (home) fixture.homeTeamId = teamId;
+            else fixture.awayTeamId = teamId;
+        }
+
+        private TournamentFixture FindFixture(string fixtureId)
+        {
+            if (string.IsNullOrWhiteSpace(fixtureId)) throw new ArgumentException("Fixture ID is required.", nameof(fixtureId));
+            foreach (var fixture in data.fixtures)
+                if (fixture.fixtureId == fixtureId) return fixture;
+            throw new KeyNotFoundException("Fixture was not found: " + fixtureId);
+        }
+
+        private TournamentStanding FindStanding(string teamId)
+        {
+            foreach (var row in data.standings) if (row.teamId == teamId) return row;
+            throw new KeyNotFoundException("Team was not found in tournament standings: " + teamId);
+        }
+
+        private void EnsureScheduled(TournamentFixture fixture)
+        {
+            if (fixture.status != TournamentFixtureStatus.Scheduled)
+                throw new InvalidOperationException("This fixture has already been recorded.");
+            if (string.IsNullOrWhiteSpace(fixture.homeTeamId) || string.IsNullOrWhiteSpace(fixture.awayTeamId))
+                throw new InvalidOperationException("The playoff fixture is waiting for its qualifying teams.");
+        }
+
+        private static bool TeamsMatchFixture(TournamentFixture fixture, string first, string second)
+        {
+            return (first == fixture.homeTeamId && second == fixture.awayTeamId) ||
+                   (first == fixture.awayTeamId && second == fixture.homeTeamId);
+        }
+
+        private void ValidateSnapshot()
+        {
+            var teamSet = new HashSet<string>(data.teamIds, StringComparer.Ordinal);
+            if (teamSet.Count != RequiredTeamCount) throw new ArgumentException("Tournament team IDs must be unique.");
+            var standingsSet = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var row in data.standings)
+            {
+                if (row == null || !teamSet.Contains(row.teamId) || !standingsSet.Add(row.teamId))
+                    throw new ArgumentException("Tournament standings contain an invalid or duplicate team.");
+                if (row.played < 0 || row.won < 0 || row.lost < 0 || row.tied < 0 || row.noResults < 0 ||
+                    row.points < 0 || row.runsFor < 0 || row.ballsFaced < 0 || row.runsAgainst < 0 || row.ballsBowled < 0)
+                    throw new ArgumentException("Tournament standings contain negative statistics.");
+            }
+            var fixtureSet = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var fixture in data.fixtures)
+            {
+                if (fixture == null || string.IsNullOrWhiteSpace(fixture.fixtureId) || !fixtureSet.Add(fixture.fixtureId))
+                    throw new ArgumentException("Tournament fixtures contain an invalid or duplicate ID.");
+                if (!Enum.IsDefined(typeof(TournamentFixtureStage), fixture.stage) ||
+                    !Enum.IsDefined(typeof(TournamentFixtureStatus), fixture.status))
+                    throw new ArgumentException("Tournament fixture contains an unknown stage or status.");
+                if (fixture.stage == TournamentFixtureStage.League ||
+                    (!string.IsNullOrWhiteSpace(fixture.homeTeamId) && !string.IsNullOrWhiteSpace(fixture.awayTeamId)))
+                {
+                    if (!teamSet.Contains(fixture.homeTeamId) || !teamSet.Contains(fixture.awayTeamId) ||
+                        fixture.homeTeamId == fixture.awayTeamId)
+                        throw new ArgumentException("Tournament fixture contains invalid teams.");
+                }
+            }
+            if (!string.IsNullOrWhiteSpace(data.championTeamId) && !teamSet.Contains(data.championTeamId))
+                throw new ArgumentException("Tournament champion is not registered.");
+        }
+
+        private static void ValidateTeams(IList<string> teams)
+        {
+            if (teams == null || teams.Count != RequiredTeamCount)
+                throw new ArgumentException("IPL LEGENDS requires exactly ten franchise teams.", nameof(teams));
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string team in teams)
+                if (string.IsNullOrWhiteSpace(team) || !seen.Add(team.Trim()))
+                    throw new ArgumentException("Tournament team IDs must be non-empty and unique.", nameof(teams));
+        }
+
+        private static int CompareStandings(TournamentStanding a, TournamentStanding b)
+        {
+            int order = b.points.CompareTo(a.points);
+            if (order != 0) return order;
+            order = b.NetRunRate.CompareTo(a.NetRunRate);
+            if (order != 0) return order;
+            order = b.won.CompareTo(a.won);
+            return order != 0 ? order : string.Compare(a.teamId, b.teamId, StringComparison.Ordinal);
+        }
+
+        private static TournamentSnapshot Clone(TournamentSnapshot source)
+        {
+            var copy = new TournamentSnapshot
+            {
+                schemaVersion = source.schemaVersion,
+                tournamentId = source.tournamentId,
+                seasonYear = source.seasonYear,
+                oversPerSide = source.oversPerSide,
+                playoffsGenerated = source.playoffsGenerated,
+                championTeamId = source.championTeamId,
+                qualifierOneWinner = source.qualifierOneWinner,
+                qualifierOneLoser = source.qualifierOneLoser,
+                eliminatorWinner = source.eliminatorWinner,
+                qualifierTwoWinner = source.qualifierTwoWinner
+            };
+            if (source.teamIds != null) copy.teamIds.AddRange(source.teamIds);
+            if (source.standings != null) foreach (var row in source.standings) copy.standings.Add(Clone(row));
+            if (source.fixtures != null) foreach (var fixture in source.fixtures) copy.fixtures.Add(Clone(fixture));
+            return copy;
+        }
+
+        private static TournamentStanding Clone(TournamentStanding row)
+        {
+            return new TournamentStanding
+            {
+                teamId = row.teamId, played = row.played, won = row.won, lost = row.lost,
+                tied = row.tied, noResults = row.noResults, points = row.points,
+                runsFor = row.runsFor, ballsFaced = row.ballsFaced,
+                runsAgainst = row.runsAgainst, ballsBowled = row.ballsBowled
+            };
+        }
+
+        private static TournamentFixture Clone(TournamentFixture fixture)
+        {
+            return new TournamentFixture
+            {
+                fixtureId = fixture.fixtureId, roundNumber = fixture.roundNumber, stage = fixture.stage,
+                status = fixture.status, homeTeamId = fixture.homeTeamId, awayTeamId = fixture.awayTeamId,
+                winnerTeamId = fixture.winnerTeamId, isTied = fixture.isTied,
+                homeRuns = fixture.homeRuns, awayRuns = fixture.awayRuns,
+                homeLegalBalls = fixture.homeLegalBalls, awayLegalBalls = fixture.awayLegalBalls,
+                homeAllOut = fixture.homeAllOut, awayAllOut = fixture.awayAllOut
+            };
+        }
+    }
+}
