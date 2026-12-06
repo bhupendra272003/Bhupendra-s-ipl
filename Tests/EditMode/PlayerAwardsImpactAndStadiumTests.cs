@@ -55,6 +55,36 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void PlayerOfTournamentAggregatesPlayerAcrossFranchiseTransfer()
+        {
+            var ledger = new PlayerPerformanceLedger();
+            ledger.BeginMatch("m1");
+            ledger.RegisterDelivery(Ball("traveller", "bowler-a", 6), "team-a", "team-x");
+            ledger.BeginMatch("m2");
+            ledger.RegisterDelivery(Ball("traveller", "bowler-b", 4), "team-b", "team-y");
+            var award = PlayerAwardEngine.GetPlayerOfTheTournament(ledger);
+            Assert.AreEqual("traveller", award.playerId);
+            Assert.AreEqual(10f, award.performanceScore, 0.01f);
+        }
+
+        [Test]
+        public void OverseasImpactPlayerCanFillFourthSlotWhenStartingXiHasOnlyThree()
+        {
+            var state = new ImpactPlayerTeamState { overseasPlayersInStartingXI = 3,
+                overseasPlayersCurrentlyOnField = 3, isBattingTeam = false };
+            state.playingXIPlayerIds.Add("outgoing");
+            state.nominatedSubstituteIds.Add("overseas-impact");
+            var request = new ImpactPlayerRequest { incomingPlayer = Player("overseas-impact", "AUS"),
+                replacedPlayerId = "outgoing", window = ImpactSubstitutionWindow.StartOfInnings,
+                currentOverNumber = 0, oversPerSide = 20 };
+            ImpactPlayerDecision decision;
+            Assert.IsTrue(ImpactPlayerSubstitutionService.Apply(new ImpactPlayerRuleset(), state, request, out decision));
+            Assert.AreEqual(4, state.overseasPlayersCurrentlyOnField);
+            Assert.IsTrue(decision.canBowlInCurrentInnings);
+            Assert.IsTrue(decision.canBatWhenTeamBats);
+        }
+
+        [Test]
         public void ImpactPlayerCanEnterFromNominatedListAndCannotBeReused()
         {
             var rules = new ImpactPlayerRuleset();
