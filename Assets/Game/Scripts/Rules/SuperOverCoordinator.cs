@@ -5,13 +5,8 @@ namespace IPLLegends.Rules
 {
     public enum SuperOverPhase
     {
-        AwaitingNominations,
-        FirstInnings,
-        InningsBreak,
-        SecondInnings,
-        RoundTied,
-        MatchDecided,
-        AbandonedAsTie
+        AwaitingNominations, FirstInnings, InningsBreak, SecondInnings,
+        RoundTied, MatchDecided, AbandonedAsTie
     }
 
     [Serializable]
@@ -48,6 +43,8 @@ namespace IPLLegends.Rules
     {
         public string battingTeamId;
         public string bowlingTeamId;
+        public string strikerId;
+        public string nonStrikerId;
         public int runs;
         public int wickets;
         public int legalBalls;
@@ -94,18 +91,17 @@ namespace IPLLegends.Rules
             public int target;
             public bool complete;
             public string completionReason = string.Empty;
+            public int vacantBatterSlot = -1;
+            public readonly List<string> activeBatters = new List<string>();
             public readonly List<string> dismissed = new List<string>();
         }
 
         private readonly string teamOneId;
         private readonly string teamTwoId;
-        private readonly string regulationSecondBattingTeamId;
         private readonly Dictionary<string, HashSet<string>> nominatedPlayers =
             new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         private readonly Dictionary<string, HashSet<string>> dismissedInSuperOvers =
             new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
-        private readonly Dictionary<string, string> previousSuperOverBowler =
-            new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly Dictionary<string, SuperOverTeamNomination> previousNominations =
             new Dictionary<string, SuperOverTeamNomination>(StringComparer.Ordinal);
         private readonly Dictionary<string, SuperOverTeamNomination> currentNominations =
@@ -123,6 +119,8 @@ namespace IPLLegends.Rules
         public SuperOverInningsSnapshot CurrentInnings => innings == null ? null : Snapshot(innings);
         public string FirstBattingTeamId { get; private set; }
         public string SecondBattingTeamId { get; private set; }
+        public string CurrentStrikerId => innings != null && innings.activeBatters.Count > 0 ? innings.activeBatters[0] : null;
+        public string CurrentNonStrikerId => innings != null && innings.activeBatters.Count > 1 ? innings.activeBatters[1] : null;
 
         public SuperOverCoordinator(string teamOneId, string teamTwoId, string regulationFirstBattingTeamId,
             IList<string> teamOneNominatedPlayers, IList<string> teamTwoNominatedPlayers,
@@ -133,17 +131,17 @@ namespace IPLLegends.Rules
                 throw new ArgumentException("Two different team IDs are required.");
             this.teamOneId = teamOneId.Trim();
             this.teamTwoId = teamTwoId.Trim();
-            regulationSecondBattingTeamId = Other(regulationFirstBattingTeamId == null
-                ? string.Empty : regulationFirstBattingTeamId.Trim());
-            if (regulationFirstBattingTeamId != this.teamOneId && regulationFirstBattingTeamId != this.teamTwoId)
+            string first = regulationFirstBattingTeamId == null ? string.Empty : regulationFirstBattingTeamId.Trim();
+            if (first != this.teamOneId && first != this.teamTwoId)
                 throw new ArgumentException("The regulation first-batting team must be one of the match teams.", nameof(regulationFirstBattingTeamId));
 
             rules = ruleset ?? new SuperOverRuleset();
             rules.Validate();
             AddRoster(this.teamOneId, teamOneNominatedPlayers);
             AddRoster(this.teamTwoId, teamTwoNominatedPlayers);
-            FirstBattingTeamId = regulationSecondBattingTeamId;
-            SecondBattingTeamId = regulationFirstBattingTeamId.Trim();
+            // IPL Appendix F: the team batting second in the regulation match bats first in Super Over 1.
+            FirstBattingTeamId = Other(first);
+            SecondBattingTeamId = first;
         }
 
         public void SetNomination(SuperOverTeamNomination nomination)
@@ -178,35 +176,40 @@ namespace IPLLegends.Rules
             Phase = SuperOverPhase.FirstInnings;
         }
 
-        public SuperOverInningsSnapshot RecordDelivery(DeliveryOutcome outcome)
+        public SuperOverInningsSnapshot RecordDelivery(DeliveryOutcome outcome, int strikeChangingRuns = -1)
         {
             if (Phase != SuperOverPhase.FirstInnings && Phase != SuperOverPhase.SecondInnings)
                 throw new InvalidOperationException("The Super Over is not accepting deliveries.");
             if (outcome == null) throw new ArgumentNullException(nameof(outcome));
             if (innings.complete) throw new InvalidOperationException("This Super Over innings is already complete.");
+            if (innings.activeBatters.Count != 2)
+                throw new InvalidOperationException("Select the next nominated batter before the next delivery.");
             outcome.Validate();
 
             SuperOverTeamNomination batting = currentNominations[innings.battingTeamId];
             SuperOverTeamNomination fielding = currentNominations[innings.bowlingTeamId];
-            if (!batting.batterIds.Contains(outcome.strikerId))
-                throw new InvalidOperationException("The striker must be one of the team's nominated Super Over batters.");
-            if (dismissedInSuperOvers[innings.battingTeamId].Contains(outcome.strikerId))
-                throw new InvalidOperationException("A batter dismissed in an earlier Super Over cannot bat again.");
+            if (outcome.strikerId != innings.activeBatters[0])
+                throw new InvalidOperationException("The striker must match the active Super Over striker.");
             if (outcome.bowlerId != fielding.bowlerId)
                 throw new InvalidOperationException("The delivery bowler does not match the nominated Super Over bowler.");
-            if (outcome.isWicket)
-            {
-                if (!batting.batterIds.Contains(outcome.dismissedPlayerId))
-                    throw new InvalidOperationException("The dismissed player must be one of the nominated Super Over batters.");
-                if (innings.dismissed.Contains(outcome.dismissedPlayerId) ||
-                    dismissedInSuperOvers[innings.battingTeamId].Contains(outcome.dismissedPlayerId))
-                    throw new InvalidOperationException("A dismissed Super Over batter cannot be dismissed again.");
-            }
+            if (outcome.isWicket && !innings.activeBatters.Contains(outcome.dismissedPlayerId))
+                throw new InvalidOperationException("The dismissed player must be one of the two active batters.");
+            if (outcome.isWicket && dismissedInSuperOvers[innings.battingTeamId].Contains(outcome.dismissedPlayerId))
+                throw new InvalidOperationException("A batter dismissed in an earlier Super Over cannot bat again.");
 
             innings.runs += outcome.TotalRuns;
             if (outcome.IsLegalBall) innings.legalBalls++;
+
+            int runsForStrike = strikeChangingRuns >= 0 ? strikeChangingRuns :
+                outcome.batterRuns + ((outcome.extraType == ExtraType.Bye || outcome.extraType == ExtraType.LegBye)
+                    ? outcome.extraRuns : 0);
+            if ((runsForStrike & 1) == 1) SwapActiveBatters();
+
             if (outcome.isWicket)
             {
+                int dismissedSlot = innings.activeBatters.IndexOf(outcome.dismissedPlayerId);
+                innings.activeBatters.RemoveAt(dismissedSlot);
+                innings.vacantBatterSlot = dismissedSlot;
                 innings.wickets++;
                 innings.dismissed.Add(outcome.dismissedPlayerId);
                 dismissedInSuperOvers[innings.battingTeamId].Add(outcome.dismissedPlayerId);
@@ -221,6 +224,29 @@ namespace IPLLegends.Rules
 
             if (innings.complete) CompletePhaseAfterInnings();
             return Snapshot(innings);
+        }
+
+        public void SetNextBatter(string playerId)
+        {
+            if ((Phase != SuperOverPhase.FirstInnings && Phase != SuperOverPhase.SecondInnings) ||
+                innings == null || innings.complete || innings.vacantBatterSlot < 0 ||
+                innings.activeBatters.Count != 1)
+                throw new InvalidOperationException("A replacement batter is not currently required.");
+            SuperOverTeamNomination batting = currentNominations[innings.battingTeamId];
+            if (string.IsNullOrWhiteSpace(playerId) || !batting.batterIds.Contains(playerId) ||
+                innings.activeBatters.Contains(playerId) || innings.dismissed.Contains(playerId) ||
+                dismissedInSuperOvers[innings.battingTeamId].Contains(playerId))
+                throw new ArgumentException("Choose an unused nominated batter who is eligible to bat.", nameof(playerId));
+            innings.activeBatters.Insert(innings.vacantBatterSlot, playerId);
+            innings.vacantBatterSlot = -1;
+        }
+
+        public void StartSecondInnings()
+        {
+            if (Phase != SuperOverPhase.InningsBreak)
+                throw new InvalidOperationException("The first Super Over innings must finish before the chase begins.");
+            innings = NewInnings(SecondBattingTeamId, FirstBattingTeamId, checked(currentRound.firstInningsRuns + 1));
+            Phase = SuperOverPhase.SecondInnings;
         }
 
         public void BeginNextRound()
@@ -248,7 +274,8 @@ namespace IPLLegends.Rules
         {
             if (Phase == SuperOverPhase.MatchDecided || Phase == SuperOverPhase.AbandonedAsTie)
                 throw new InvalidOperationException("The Super Over sequence has already ended.");
-            if (currentRound != null)
+            if (currentRound != null &&
+                (rounds.Count == 0 || rounds[rounds.Count - 1].roundNumber != currentRound.roundNumber))
             {
                 currentRound.isAbandoned = true;
                 rounds.Add(Clone(currentRound));
@@ -260,7 +287,8 @@ namespace IPLLegends.Rules
         public MatchResult ApplyToMatchResult(MatchResult tiedMatchResult)
         {
             if (tiedMatchResult == null) throw new ArgumentNullException(nameof(tiedMatchResult));
-            if (tiedMatchResult.firstInningsRuns != tiedMatchResult.secondInningsRuns)
+            if (tiedMatchResult.firstInningsRuns != tiedMatchResult.secondInningsRuns ||
+                tiedMatchResult.resultType != MatchResultType.Tie)
                 throw new ArgumentException("A Super Over can only resolve a tied regulation match.", nameof(tiedMatchResult));
             if (Phase != SuperOverPhase.MatchDecided && Phase != SuperOverPhase.AbandonedAsTie)
                 throw new InvalidOperationException("The Super Over sequence has not finished.");
@@ -293,21 +321,21 @@ namespace IPLLegends.Rules
             }
             if (!nominatedPlayers[nomination.teamId].Contains(nomination.bowlerId))
                 throw new ArgumentException("Only players nominated for the match may bowl the Super Over.");
-            string previousBowler;
-            if (previousNominations.TryGetValue(nomination.teamId, out var previous) &&
-                nomination.bowlerId == previous.bowlerId)
-                throw new ArgumentException("A bowler who bowled the previous Super Over cannot bowl the next one.");
-            if (previousNominations.TryGetValue(nomination.teamId, out previous) &&
-                nomination.selectedBallId != previous.selectedBallId)
-                throw new ArgumentException("Each team must reuse the ball it selected in the previous Super Over.");
-            if (previousNominations.TryGetValue(nomination.teamId, out previous) &&
-                nomination.bowlingEndId == previous.bowlingEndId)
-                throw new ArgumentException("The fielding team must bowl the next Super Over from the opposite end.");
+            SuperOverTeamNomination previous;
+            if (previousNominations.TryGetValue(nomination.teamId, out previous))
+            {
+                if (nomination.bowlerId == previous.bowlerId)
+                    throw new ArgumentException("A bowler who bowled the previous Super Over cannot bowl the next one.");
+                if (nomination.selectedBallId != previous.selectedBallId)
+                    throw new ArgumentException("Each team must reuse the ball it selected in the previous Super Over.");
+                if (nomination.bowlingEndId == previous.bowlingEndId)
+                    throw new ArgumentException("The fielding team must bowl the next Super Over from the opposite end.");
+            }
         }
 
         private void AddRoster(string teamId, IList<string> players)
         {
-            if (players == null || players.Count < 3)
+            if (players == null || players.Count < rules.battersToNominate)
                 throw new ArgumentException("Each team needs at least three nominated match players.");
             var set = new HashSet<string>(StringComparer.Ordinal);
             foreach (string player in players)
@@ -319,7 +347,11 @@ namespace IPLLegends.Rules
 
         private InningsState NewInnings(string battingTeam, string bowlingTeam, int target)
         {
-            return new InningsState { battingTeamId = battingTeam, bowlingTeamId = bowlingTeam, target = target };
+            var nomination = currentNominations[battingTeam];
+            var state = new InningsState { battingTeamId = battingTeam, bowlingTeamId = bowlingTeam, target = target };
+            state.activeBatters.Add(nomination.batterIds[0]);
+            state.activeBatters.Add(nomination.batterIds[1]);
+            return state;
         }
 
         private void CompleteInnings(string reason)
@@ -361,10 +393,15 @@ namespace IPLLegends.Rules
                 currentRound.isTied = true;
                 Phase = SuperOverPhase.RoundTied;
             }
-
-            foreach (var pair in currentNominations)
-                previousSuperOverBowler[pair.Key] = pair.Value.bowlerId;
             rounds.Add(Clone(currentRound));
+        }
+
+        private void SwapActiveBatters()
+        {
+            if (innings.activeBatters.Count != 2) return;
+            string first = innings.activeBatters[0];
+            innings.activeBatters[0] = innings.activeBatters[1];
+            innings.activeBatters[1] = first;
         }
 
         private string Other(string teamId) => teamId == teamOneId ? teamTwoId : teamOneId;
@@ -375,6 +412,8 @@ namespace IPLLegends.Rules
             {
                 battingTeamId = state.battingTeamId,
                 bowlingTeamId = state.bowlingTeamId,
+                strikerId = state.activeBatters.Count > 0 ? state.activeBatters[0] : string.Empty,
+                nonStrikerId = state.activeBatters.Count > 1 ? state.activeBatters[1] : string.Empty,
                 runs = state.runs,
                 wickets = state.wickets,
                 legalBalls = state.legalBalls,
