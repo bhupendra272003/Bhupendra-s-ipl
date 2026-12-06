@@ -67,7 +67,7 @@ namespace IPLLegends.Franchise
             return new FranchiseFinance
             {
                 startingBudget = startingBudget,
-                remainingBudget = startingBudget,
+                remainingBudget = startingBudget - playerPurse - operationsReserve,
                 playerPurse = playerPurse,
                 operationsReserve = operationsReserve,
                 staffSalaryCommitment = 0
