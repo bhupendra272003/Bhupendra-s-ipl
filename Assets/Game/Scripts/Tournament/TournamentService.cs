@@ -543,9 +543,11 @@ namespace IPLLegends.Tournament
         {
             int order = b.points.CompareTo(a.points);
             if (order != 0) return order;
+            order = b.won.CompareTo(a.won);
+            if (order != 0) return order;
             order = b.NetRunRate.CompareTo(a.NetRunRate);
             if (order != 0) return order;
-            order = b.won.CompareTo(a.won);
+            order = b.WicketsPerFairBall.CompareTo(a.WicketsPerFairBall);
             return order != 0 ? order : string.Compare(a.teamId, b.teamId, StringComparison.Ordinal);
         }
 
