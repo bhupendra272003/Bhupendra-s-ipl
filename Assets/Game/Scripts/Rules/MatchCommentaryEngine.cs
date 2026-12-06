@@ -16,7 +16,7 @@ namespace IPLLegends.Rules
         // Before/after figures used for real milestone detection.
         public int previousTeamRuns, previousBatterRuns;
         public int batterRuns, batterBalls;
-        public int partnershipRuns, partnershipBalls;
+        public int previousPartnershipRuns, partnershipRuns, partnershipBalls;
         public bool partnershipEnded;
         public int endedPartnershipRuns, endedPartnershipBalls;
 
@@ -140,7 +140,7 @@ namespace IPLLegends.Rules
                 lines.Add(Line("यह साझेदारी टूटी। दोनों बल्लेबाज़ों ने " + context.endedPartnershipRuns + " रन जोड़े।",
                     "The partnership is broken after " + context.endedPartnershipRuns + " valuable runs.",
                     "Partnership खत्म! दोनों ने मिलकर " + context.endedPartnershipRuns + " runs जोड़े।"));
-            else if (Crossed(0, context.partnershipRuns, 50))
+            else if (Crossed(context.previousPartnershipRuns, context.partnershipRuns, 50))
                 lines.Add(Line("पचास रन की साझेदारी! दोनों बल्लेबाज़ों के बीच शानदार तालमेल।",
                     "A fifty-run partnership! Excellent understanding between the two batters.",
                     "50-run partnership! दोनों के बीच शानदार understanding!"));
@@ -164,12 +164,13 @@ namespace IPLLegends.Rules
         private static MatchCommentaryLine OverSummary(MatchCommentaryContext context)
         {
             int completedOver = context.legalBalls / 6;
+            string wicketWord = context.overWickets == 1 ? "wicket" : "wickets";
             return Line("ओवर समाप्त—" + context.overRuns + " रन, " + context.overWickets +
                 " विकेट। अब तक का स्कोर " + context.runs + "/" + context.wickets + "।",
                 "End of over " + completedOver + ": " + context.overRuns + " runs and " +
-                context.overWickets + " wickets. The score moves to " + context.runs + "/" + context.wickets + ".",
+                context.overWickets + " " + wicketWord + ". The score moves to " + context.runs + "/" + context.wickets + ".",
                 "Over " + completedOver + " खत्म—" + context.overRuns + " runs, " + context.overWickets +
-                " wicket. Score: " + context.runs + "/" + context.wickets + ".");
+                " " + wicketWord + ". Score: " + context.runs + "/" + context.wickets + ".");
         }
 
         private static bool Crossed(int before, int after, int milestone) => before < milestone && after >= milestone;
