@@ -130,6 +130,14 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void MatchRostersCannotShareAPlayerId()
+        {
+            Assert.Throws<System.ArgumentException>(() =>
+                new SuperOverSeriesService("duplicate", "A", "B", "B",
+                    new[] { "shared", "a2", "a3" }, new[] { "shared", "b2", "b3" }));
+        }
+
+        [Test]
         public void CannotUseMoreThanThreeBattersOrPlayersOutsideMatchRoster()
         {
             var series = Create();
