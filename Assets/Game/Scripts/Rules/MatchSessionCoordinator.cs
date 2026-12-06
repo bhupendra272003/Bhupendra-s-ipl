@@ -27,6 +27,11 @@ namespace IPLLegends.Rules
         public int firstInningsWickets;
         public int secondInningsRuns;
         public int secondInningsWickets;
+        public int oversPerSide;
+        public int firstInningsLegalBalls;
+        public int secondInningsLegalBalls;
+        public bool firstInningsAllOut;
+        public bool secondInningsAllOut;
         public MatchResultType resultType;
         public int winningMargin;
         public string summary;
@@ -51,6 +56,10 @@ namespace IPLLegends.Rules
         private int firstInningsWickets;
         private int secondInningsRuns;
         private int secondInningsWickets;
+        private int firstInningsLegalBalls;
+        private int secondInningsLegalBalls;
+        private bool firstInningsAllOut;
+        private bool secondInningsAllOut;
 
         public MatchSessionPhase Phase { get; private set; } = MatchSessionPhase.NotStarted;
         public string BattingTeamId { get; private set; }
@@ -135,12 +144,16 @@ namespace IPLLegends.Rules
             {
                 firstInningsRuns = finished.runs;
                 firstInningsWickets = finished.wickets;
+                firstInningsLegalBalls = finished.legalBalls;
+                firstInningsAllOut = finished.completionReason == "All out";
                 Phase = MatchSessionPhase.InningsBreak;
             }
             else
             {
                 secondInningsRuns = finished.runs;
                 secondInningsWickets = finished.wickets;
+                secondInningsLegalBalls = finished.legalBalls;
+                secondInningsAllOut = finished.completionReason == "All out";
                 Result = BuildResult();
                 Phase = MatchSessionPhase.Completed;
             }
@@ -166,7 +179,12 @@ namespace IPLLegends.Rules
                 firstInningsRuns = firstInningsRuns,
                 firstInningsWickets = firstInningsWickets,
                 secondInningsRuns = secondInningsRuns,
-                secondInningsWickets = secondInningsWickets
+                secondInningsWickets = secondInningsWickets,
+                oversPerSide = oversPerSide,
+                firstInningsLegalBalls = firstInningsLegalBalls,
+                secondInningsLegalBalls = secondInningsLegalBalls,
+                firstInningsAllOut = firstInningsAllOut,
+                secondInningsAllOut = secondInningsAllOut
             };
 
             if (secondInningsRuns >= firstInningsRuns + 1)
