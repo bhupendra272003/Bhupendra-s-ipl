@@ -122,13 +122,23 @@ namespace IPLLegends.Tournament
             fixture.status = TournamentFixtureStatus.Completed;
 
             ApplyPlayedPoints(fixture.homeTeamId, fixture.awayTeamId, fixture.isTied, result.winnerTeamId);
-            int fullQuotaBalls = data.oversPerSide * 6;
-            int homeBallsFaced = homeAllOut ? fullQuotaBalls : homeBalls;
-            int awayBallsFaced = awayAllOut ? fullQuotaBalls : awayBalls;
-            int homeBallsBowled = awayAllOut ? fullQuotaBalls : awayBalls;
-            int awayBallsBowled = homeAllOut ? fullQuotaBalls : homeBalls;
-            ApplyNetRunRate(fixture.homeTeamId, homeRuns, homeBallsFaced, awayRuns, homeBallsBowled);
-            ApplyNetRunRate(fixture.awayTeamId, awayRuns, awayBallsFaced, homeRuns, awayBallsBowled);
+            // IPL NRR excludes matches that remain tied after the Super Over process is abandoned.
+            if (result.resultType != MatchResultType.Tie)
+            {
+                int fullQuotaBalls = data.oversPerSide * 6;
+                int homeBallsFaced = homeAllOut ? fullQuotaBalls : homeBalls;
+                int awayBallsFaced = awayAllOut ? fullQuotaBalls : awayBalls;
+                int homeBallsBowled = awayAllOut ? fullQuotaBalls : awayBalls;
+                int awayBallsBowled = homeAllOut ? fullQuotaBalls : homeBalls;
+                int homeWicketsTaken = result.firstBattingTeamId == fixture.homeTeamId
+                    ? result.secondInningsWickets : result.firstInningsWickets;
+                int awayWicketsTaken = result.firstBattingTeamId == fixture.homeTeamId
+                    ? result.firstInningsWickets : result.secondInningsWickets;
+                ApplyNetRunRate(fixture.homeTeamId, homeRuns, homeBallsFaced, awayRuns, homeBallsBowled,
+                    homeWicketsTaken, awayBalls);
+                ApplyNetRunRate(fixture.awayTeamId, awayRuns, awayBallsFaced, homeRuns, awayBallsBowled,
+                    awayWicketsTaken, homeBalls);
+            }
         }
 
         public void RecordNoResult(string fixtureId)
@@ -362,13 +372,16 @@ namespace IPLLegends.Tournament
             home.points++; away.points++;
         }
 
-        private void ApplyNetRunRate(string teamId, int runsFor, int ballsFaced, int runsAgainst, int ballsBowled)
+        private void ApplyNetRunRate(string teamId, int runsFor, int ballsFaced, int runsAgainst,
+            int ballsBowled, int wicketsTaken, int fairBallsBowled)
         {
             TournamentStanding row = FindStanding(teamId);
             row.runsFor += runsFor;
             row.ballsFaced += ballsFaced;
             row.runsAgainst += runsAgainst;
             row.ballsBowled += ballsBowled;
+            row.wicketsTaken += wicketsTaken;
+            row.fairBallsBowled += fairBallsBowled;
         }
 
         private void UpdatePlayoffSlot(string fixtureId, bool home, string teamId)
@@ -416,7 +429,7 @@ namespace IPLLegends.Tournament
                 if (row == null || !teamSet.Contains(row.teamId) || !standingsSet.Add(row.teamId))
                     throw new ArgumentException("Tournament standings contain an invalid or duplicate team.");
                 if (row.played < 0 || row.won < 0 || row.lost < 0 || row.tied < 0 || row.noResults < 0 ||
-                    row.points < 0 || row.runsFor < 0 || row.ballsFaced < 0 || row.runsAgainst < 0 || row.ballsBowled < 0)
+                    row.points < 0 || row.runsFor < 0 || row.ballsFaced < 0 || row.runsAgainst < 0 || row.ballsBowled < 0 || row.wicketsTaken < 0 || row.fairBallsBowled < 0)
                     throw new ArgumentException("Tournament standings contain negative statistics.");
             }
             var fixtureSet = new HashSet<string>(StringComparer.Ordinal);
@@ -469,9 +482,12 @@ namespace IPLLegends.Tournament
         {
             int order = b.points.CompareTo(a.points);
             if (order != 0) return order;
+            // IPL table tie-break sequence: wins, then NRR, then wickets per fair balls bowled.
+            order = b.won.CompareTo(a.won);
+            if (order != 0) return order;
             order = b.NetRunRate.CompareTo(a.NetRunRate);
             if (order != 0) return order;
-            order = b.won.CompareTo(a.won);
+            order = b.WicketsPerFairBall.CompareTo(a.WicketsPerFairBall);
             return order != 0 ? order : string.Compare(a.teamId, b.teamId, StringComparison.Ordinal);
         }
 
@@ -504,7 +520,8 @@ namespace IPLLegends.Tournament
                 teamId = row.teamId, played = row.played, won = row.won, lost = row.lost,
                 tied = row.tied, noResults = row.noResults, points = row.points,
                 runsFor = row.runsFor, ballsFaced = row.ballsFaced,
-                runsAgainst = row.runsAgainst, ballsBowled = row.ballsBowled
+                runsAgainst = row.runsAgainst, ballsBowled = row.ballsBowled,
+                wicketsTaken = row.wicketsTaken, fairBallsBowled = row.fairBallsBowled
             };
         }
 
