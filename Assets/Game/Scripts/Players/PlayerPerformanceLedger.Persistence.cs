@@ -1,0 +1,111 @@
+using System;
+using System.Collections.Generic;
+
+namespace IPLLegends.Players
+{
+    /// <summary>Unity-serializable, version-tolerant snapshot of a complete season performance ledger.</summary>
+    [Serializable]
+    public sealed class PlayerPerformanceLedgerSnapshot
+    {
+        public int snapshotVersion = 1;
+        public string currentMatchId = string.Empty;
+        public bool inningsOpen;
+        public List<PlayerPerformanceRecord> players = new List<PlayerPerformanceRecord>();
+        public List<MatchPlayerPerformance> matchHistory = new List<MatchPlayerPerformance>();
+        public List<string> inningsParticipants = new List<string>();
+        public List<string> inningsBowlers = new List<string>();
+    }
+
+    public sealed partial class PlayerPerformanceLedger
+    {
+        public PlayerPerformanceLedgerSnapshot ExportSnapshot()
+        {
+            var snapshot = new PlayerPerformanceLedgerSnapshot
+            {
+                currentMatchId = currentMatchId ?? string.Empty,
+                inningsOpen = inningsOpen
+            };
+            foreach (var item in players) snapshot.players.Add(Clone(item));
+            foreach (var item in matchHistory) snapshot.matchHistory.Add(Clone(item));
+            snapshot.inningsParticipants.AddRange(inningsParticipants);
+            snapshot.inningsBowlers.AddRange(inningsBowlers);
+            return snapshot;
+        }
+
+        public static PlayerPerformanceLedger FromSnapshot(PlayerPerformanceLedgerSnapshot snapshot)
+        {
+            if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
+            if (snapshot.snapshotVersion < 1) throw new ArgumentException("Performance snapshot version is invalid.", nameof(snapshot));
+            var ledger = new PlayerPerformanceLedger();
+            var playerKeys = new HashSet<string>(StringComparer.Ordinal);
+            if (snapshot.players != null)
+            {
+                foreach (var item in snapshot.players)
+                {
+                    if (item == null || string.IsNullOrWhiteSpace(item.playerId) || string.IsNullOrWhiteSpace(item.teamId))
+                        throw new ArgumentException("Performance snapshot contains an invalid player row.", nameof(snapshot));
+                    string key = item.playerId + "|" + item.teamId;
+                    if (!playerKeys.Add(key)) throw new ArgumentException("Performance snapshot contains duplicate player/team rows.", nameof(snapshot));
+                    ledger.players.Add(Clone(item));
+                }
+            }
+            var matchKeys = new HashSet<string>(StringComparer.Ordinal);
+            if (snapshot.matchHistory != null)
+            {
+                foreach (var item in snapshot.matchHistory)
+                {
+                    if (item == null || string.IsNullOrWhiteSpace(item.matchId) ||
+                        string.IsNullOrWhiteSpace(item.playerId) || string.IsNullOrWhiteSpace(item.teamId))
+                        throw new ArgumentException("Performance snapshot contains an invalid match row.", nameof(snapshot));
+                    string key = item.matchId + "|" + item.playerId + "|" + item.teamId;
+                    if (!matchKeys.Add(key)) throw new ArgumentException("Performance snapshot contains duplicate match rows.", nameof(snapshot));
+                    ledger.matchHistory.Add(Clone(item));
+                }
+            }
+            if (snapshot.inningsParticipants != null)
+                foreach (var id in snapshot.inningsParticipants)
+                    if (!string.IsNullOrWhiteSpace(id) && !ledger.inningsParticipants.Contains(id)) ledger.inningsParticipants.Add(id);
+            if (snapshot.inningsBowlers != null)
+                foreach (var id in snapshot.inningsBowlers)
+                    if (!string.IsNullOrWhiteSpace(id) && !ledger.inningsBowlers.Contains(id)) ledger.inningsBowlers.Add(id);
+            ledger.currentMatchId = snapshot.currentMatchId ?? string.Empty;
+            ledger.inningsOpen = snapshot.inningsOpen && !string.IsNullOrWhiteSpace(ledger.currentMatchId);
+            if (!ledger.inningsOpen)
+            {
+                ledger.inningsParticipants.Clear();
+                ledger.inningsBowlers.Clear();
+            }
+            return ledger;
+        }
+
+        private static PlayerPerformanceRecord Clone(PlayerPerformanceRecord source)
+        {
+            return new PlayerPerformanceRecord
+            {
+                playerId = source.playerId, teamId = source.teamId, displayName = source.displayName,
+                matches = source.matches, battingInnings = source.battingInnings, runs = source.runs,
+                ballsFaced = source.ballsFaced, fours = source.fours, sixes = source.sixes,
+                dismissals = source.dismissals, notOuts = source.notOuts, bowlingInnings = source.bowlingInnings,
+                legalBallsBowled = source.legalBallsBowled, runsConceded = source.runsConceded,
+                wickets = source.wickets, wides = source.wides, noBalls = source.noBalls,
+                dotBalls = source.dotBalls, maidens = source.maidens, catches = source.catches,
+                runOuts = source.runOuts, stumpings = source.stumpings, fieldingAssists = source.fieldingAssists
+            };
+        }
+
+        private static MatchPlayerPerformance Clone(MatchPlayerPerformance source)
+        {
+            return new MatchPlayerPerformance
+            {
+                matchId = source.matchId, playerId = source.playerId, teamId = source.teamId,
+                runs = source.runs, ballsFaced = source.ballsFaced, fours = source.fours, sixes = source.sixes,
+                wickets = source.wickets, legalBallsBowled = source.legalBallsBowled, runsConceded = source.runsConceded,
+                catches = source.catches, runOuts = source.runOuts, stumpings = source.stumpings,
+                fieldingAssists = source.fieldingAssists, dismissals = source.dismissals, notOuts = source.notOuts,
+                dotBalls = source.dotBalls, wides = source.wides, noBalls = source.noBalls,
+                battingInnings = source.battingInnings, bowlingInnings = source.bowlingInnings,
+                displayName = source.displayName
+            };
+        }
+    }
+}
