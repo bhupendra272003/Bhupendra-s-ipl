@@ -78,7 +78,7 @@ namespace IPLLegends.Players
                 if (best == null || score > bestScore) { best = player; bestScore = score; }
             }
             if (!string.IsNullOrWhiteSpace(manualOverridePlayerId))
-                foreach (var player in ledger.Players)
+                foreach (var player in ledger.GetTournamentPlayerTotals())
                     if (player.playerId == manualOverridePlayerId && isEligible(player.playerId))
                         return Build(PlayerAwardType.EmergingPlayer, player, ScoreSeason(player), true);
             return best == null || bestScore <= 0f ? null : Build(PlayerAwardType.EmergingPlayer, best, bestScore, false);
@@ -118,13 +118,14 @@ namespace IPLLegends.Players
             if (ledger == null) throw new ArgumentNullException(nameof(ledger));
             PlayerPerformanceRecord best = null;
             float bestScore = 0f;
-            foreach (var player in ledger.Players)
+            var seasonPlayers = ledger.GetTournamentPlayerTotals();
+            foreach (var player in seasonPlayers)
             {
                 float score = ScoreSeason(player);
                 if (best == null || score > bestScore) { best = player; bestScore = score; }
             }
             if (!string.IsNullOrWhiteSpace(manualId))
-                foreach (var player in ledger.Players)
+                foreach (var player in seasonPlayers)
                     if (player.playerId == manualId) return Build(type, player, ScoreSeason(player), true);
             return best == null || bestScore <= 0f ? null : Build(type, best, bestScore, false);
         }
