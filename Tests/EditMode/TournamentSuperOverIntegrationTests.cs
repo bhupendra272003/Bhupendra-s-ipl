@@ -180,6 +180,23 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void TournamentSnapshotRejectsSuperOverReviewCountAboveSeasonLimit()
+        {
+            var tournament = TournamentService.CreateDoubleRoundRobin("IPL-2026", 2026, 20, Teams());
+            var fixture = tournament.Fixtures[0];
+            var series = CompletedSeries("review-limit", fixture.homeTeamId, fixture.awayTeamId,
+                fixture.awayTeamId, fixture.homeTeamId);
+            var result = RegulationTie(fixture.homeTeamId, fixture.awayTeamId, series);
+            result.resultType = MatchResultType.SuperOverWinner;
+            result.winnerTeamId = fixture.homeTeamId;
+            tournament.RecordLeagueResult(fixture.fixtureId, result);
+
+            var snapshot = tournament.ExportSnapshot();
+            snapshot.fixtures[0].superOverSeries.rounds[0].firstInnings.unsuccessfulReviewsUsed = 2;
+            Assert.Throws<System.ArgumentException>(() => TournamentService.FromSnapshot(snapshot));
+        }
+
+        [Test]
         public void LeaguePositionFallbackRejectsAnActiveOrCompletedSuperOverSeries()
         {
             var tournament = TournamentService.CreateDoubleRoundRobin("IPL-2026", 2026, 20, Teams());
