@@ -26,7 +26,7 @@ namespace IPLLegends.Players
     public sealed class MatchPlayerPerformance
     {
         public string matchId, playerId, teamId;
-        public int runs, ballsFaced, fours, sixes, wickets, legalBallsBowled, runsConceded, catches, runOuts, stumpings;
+        public int runs, ballsFaced, fours, sixes, wickets, legalBallsBowled, runsConceded, catches, runOuts, stumpings, fieldingAssists;
     }
 
     public sealed class LeaderboardEntry
@@ -132,10 +132,13 @@ namespace IPLLegends.Players
                 if (outcome.isWicket && outcome.wicketKind == WicketKind.Caught) { fielder.catches++; fielderMatch.catches++; }
                 else if (outcome.isWicket && outcome.wicketKind == WicketKind.RunOut) { fielder.runOuts++; fielderMatch.runOuts++; }
                 else if (outcome.isWicket && outcome.wicketKind == WicketKind.Stumped) { fielder.stumpings++; fielderMatch.stumpings++; }
-                else if (outcome.isWicket) fielder.fieldingAssists++;
+                else if (outcome.isWicket) { fielder.fieldingAssists++; fielderMatch.fieldingAssists++; }
             }
             if (!string.IsNullOrWhiteSpace(outcome.assistFielderId) && outcome.isWicket && outcome.assistFielderId != outcome.fielderId)
+            {
                 GetOrCreate(outcome.assistFielderId, bowlingTeamId).fieldingAssists++;
+                GetOrCreateMatch(outcome.assistFielderId, bowlingTeamId).fieldingAssists++;
+            }
         }
 
         public void EndInnings(string strikerId, string nonStrikerId)
