@@ -63,8 +63,8 @@ namespace IPLLegends.Tests
             var snapshot = TournamentService.CreateDoubleRoundRobin("IPL-2026", 2026, 20, Teams()).ExportSnapshot();
             var csk = snapshot.standings.Find(x => x.teamId == "CSK");
             var dc = snapshot.standings.Find(x => x.teamId == "DC");
-            csk.points = 2; csk.won = 1; csk.runsFor = 0; csk.ballsFaced = 1; csk.runsAgainst = 100; csk.ballsBowled = 1;
-            dc.points = 2; dc.won = 0; dc.runsFor = 100; dc.ballsFaced = 1; dc.runsAgainst = 0; dc.ballsBowled = 1;
+            csk.played = 1; csk.points = 2; csk.won = 1; csk.runsFor = 0; csk.ballsFaced = 1; csk.runsAgainst = 100; csk.ballsBowled = 1;
+            dc.played = 2; dc.noResults = 2; dc.points = 2; dc.won = 0; dc.runsFor = 100; dc.ballsFaced = 1; dc.runsAgainst = 0; dc.ballsBowled = 1;
             var restored = TournamentService.FromSnapshot(snapshot);
             Assert.AreEqual("CSK", restored.GetPointsTable()[0].teamId);
         }
@@ -75,8 +75,8 @@ namespace IPLLegends.Tests
             var snapshot = TournamentService.CreateDoubleRoundRobin("IPL-2026", 2026, 20, Teams()).ExportSnapshot();
             var csk = snapshot.standings.Find(x => x.teamId == "CSK");
             var dc = snapshot.standings.Find(x => x.teamId == "DC");
-            csk.points = 2; csk.won = 1; csk.runsFor = 100; csk.ballsFaced = 60; csk.runsAgainst = 100; csk.ballsBowled = 60;
-            dc.points = 2; dc.won = 1; dc.runsFor = 100; dc.ballsFaced = 60; dc.runsAgainst = 100; dc.ballsBowled = 60;
+            csk.played = 1; csk.points = 2; csk.won = 1; csk.runsFor = 100; csk.ballsFaced = 60; csk.runsAgainst = 100; csk.ballsBowled = 60;
+            dc.played = 1; dc.points = 2; dc.won = 1; dc.runsFor = 100; dc.ballsFaced = 60; dc.runsAgainst = 100; dc.ballsBowled = 60;
             csk.wicketsTaken = 1; csk.fairBallsBowled = 10;
             dc.wicketsTaken = 2; dc.fairBallsBowled = 10;
             var restored = TournamentService.FromSnapshot(snapshot);
