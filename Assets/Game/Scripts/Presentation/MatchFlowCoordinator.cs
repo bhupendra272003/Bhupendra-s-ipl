@@ -38,6 +38,11 @@ namespace IPLLegends.Presentation
         private bool pendingBatterChange;
         private bool pendingBowlerChange;
         private bool strikerSlotEmpty;
+        private int partnershipRuns;
+        private int partnershipLegalBalls;
+        private int currentOverRuns;
+        private int currentOverWickets;
+        private int currentOverLegalBalls;
         private string lastStatus = "Ready";
 
         public MatchFlowState State => flow.State;
@@ -120,11 +125,25 @@ namespace IPLLegends.Presentation
             if (evidence.isWicket && evidence.dismissedPlayerId != strikerId && evidence.dismissedPlayerId != nonStrikerId)
                 throw new InvalidOperationException("The dismissed player must be one of the two active batters.");
 
-            string commentaryStrikerName = strikerName;
+            InningsSnapshot before = scoring.Snapshot;
+            string commentaryStrikerId = strikerId;
+            string commentaryStrikerName = evidence.isWicket && evidence.dismissedPlayerId == nonStrikerId
+                ? nonStrikerName : strikerName;
             string commentaryBowlerName = bowlerName;
+            int previousBatterRuns = scoring.GetBatterRuns(commentaryStrikerId);
             DeliveryOutcome outcome = DeliveryAdjudicator.Adjudicate(evidence);
             InningsSnapshot snapshot = scoring.RegisterDelivery(outcome);
-            bool overComplete = !snapshot.isComplete && snapshot.legalBalls > 0 && snapshot.legalBalls % 6 == 0;
+            int previousPartnershipRuns = partnershipRuns;
+            partnershipRuns += outcome.TotalRuns;
+            currentOverRuns += outcome.TotalRuns;
+            if (outcome.IsLegalBall)
+            {
+                partnershipLegalBalls++;
+                currentOverLegalBalls++;
+            }
+            if (outcome.isWicket) currentOverWickets++;
+            bool overEnded = OverProgress.HasOverCompleted(before.legalBalls, snapshot.legalBalls);
+            bool overComplete = !snapshot.isComplete && overEnded;
             bool batterChange = outcome.isWicket && !snapshot.isComplete;
 
             if ((GetStrikeChangingRuns(evidence, outcome) & 1) == 1) SwapStrike();
@@ -155,7 +174,8 @@ namespace IPLLegends.Presentation
                 overComplete ? "Over complete — change bowler" : "Ready";
 
             if (commentaryPresenter != null)
-                commentaryPresenter.Present(outcome, new MatchCommentaryContext
+            {
+                var commentaryContext = new MatchCommentaryContext
                 {
                     strikerName = commentaryStrikerName,
                     bowlerName = commentaryBowlerName,
@@ -165,8 +185,37 @@ namespace IPLLegends.Presentation
                     totalOvers = snapshot.totalOvers,
                     target = snapshot.target,
                     inningsComplete = snapshot.isComplete,
-                    completionReason = snapshot.completionReason
-                });
+                    completionReason = snapshot.completionReason,
+                    previousTeamRuns = before.runs,
+                    previousBatterRuns = previousBatterRuns,
+                    batterRuns = scoring.GetBatterRuns(commentaryStrikerId),
+                    batterBalls = scoring.GetBatterBalls(commentaryStrikerId),
+                    previousPartnershipRuns = previousPartnershipRuns,
+                    partnershipRuns = partnershipRuns,
+                    partnershipBalls = partnershipLegalBalls,
+                    partnershipEnded = outcome.isWicket,
+                    endedPartnershipRuns = outcome.isWicket ? partnershipRuns : 0,
+                    endedPartnershipBalls = outcome.isWicket ? partnershipLegalBalls : 0,
+                    overCompleted = overEnded,
+                    overRuns = currentOverRuns,
+                    overWickets = currentOverWickets,
+                    overLegalBalls = currentOverLegalBalls
+                };
+                commentaryPresenter.Present(outcome, commentaryContext,
+                    MatchCommentaryEngine.BuildMatchEvents(commentaryContext));
+            }
+
+            if (outcome.isWicket)
+            {
+                partnershipRuns = 0;
+                partnershipLegalBalls = 0;
+            }
+            if (overEnded)
+            {
+                currentOverRuns = 0;
+                currentOverWickets = 0;
+                currentOverLegalBalls = 0;
+            }
 
             if (battingContact != null) battingContact.ClearPendingShot();
             if (bowlingLauncher != null && !snapshot.isComplete) bowlingLauncher.ResetBall();
