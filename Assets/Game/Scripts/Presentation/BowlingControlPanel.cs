@@ -33,7 +33,11 @@ namespace IPLLegends.Presentation
             if (offSpinButton != null) offSpinButton.onClick.AddListener(SelectOffSpin);
             if (legSpinButton != null) legSpinButton.onClick.AddListener(SelectLegSpin);
             if (releaseButton != null) releaseButton.onClick.AddListener(ReleaseDelivery);
-            if (powerSlider != null) powerSlider.onValueChanged.AddListener(SetPower);
+            if (powerSlider != null)
+            {
+                SelectedPower01 = Mathf.Clamp01(powerSlider.value);
+                powerSlider.onValueChanged.AddListener(SetPower);
+            }
             if (pitchTargetPad != null) pitchTargetPad.TargetChanged += SetTarget;
         }
 
