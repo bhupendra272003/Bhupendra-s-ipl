@@ -194,6 +194,10 @@ namespace IPLLegends.Rules
             MatchCommentaryContext context)
         {
             string hi = DismissalHindi(outcome.wicketKind), en = DismissalEnglish(outcome.wicketKind);
+            if (outcome.IsNoBall)
+                return Line("नो-बॉल पर विकेट! " + hi + " नियमों के अनुसार बल्लेबाज़ आउट है।",
+                    "No-ball, but the dismissal stands: " + en,
+                    "No-ball पर भी wicket! " + en + " बल्लेबाज़ आउट है।");
             if (context.inningsComplete)
                 return Line("विकेट के साथ पारी समाप्त! " + hi + " " + bowler + " की टीम के लिए बड़ा पल।",
                     "The innings ends with a wicket! " + en + " A huge moment for " + bowler + "'s side.",
