@@ -139,7 +139,8 @@ namespace IPLLegends.Presentation
                 case ShotDirection.ThirdMan: yaw = 110f; break;
                 default: yaw = 0f; break;
             }
-            return (Quaternion.AngleAxis(yaw, Vector3.up) * forward).normalized;
+            float radians = yaw * Mathf.Deg2Rad;
+            return (forward * Mathf.Cos(radians) + right * Mathf.Sin(radians)).normalized;
         }
     }
 
