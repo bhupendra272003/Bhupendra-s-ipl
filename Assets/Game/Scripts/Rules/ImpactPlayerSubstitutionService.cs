@@ -44,6 +44,7 @@ namespace IPLLegends.Rules
         public int inningsNumber = 1;
         public int currentOverNumber;
         public int oversPerSide;
+        public bool replacedPlayerIsOverseas;
     }
 
     public sealed class ImpactPlayerDecision
@@ -90,7 +91,9 @@ namespace IPLLegends.Rules
             bool incomingOverseas = PlayerEligibilityPolicy.CountsAsOverseas(request.incomingPlayer.countryCode);
             if (incomingOverseas && state.overseasPlayersInStartingXI >= rules.overseasOnFieldLimit)
                 return Reject("An overseas Impact Player cannot be used when the starting XI already has the maximum overseas players.");
-            if (incomingOverseas && state.overseasPlayersCurrentlyOnField >= rules.overseasOnFieldLimit)
+            int projectedOverseasOnField = state.overseasPlayersCurrentlyOnField -
+                (request.replacedPlayerIsOverseas ? 1 : 0) + (incomingOverseas ? 1 : 0);
+            if (projectedOverseasOnField > rules.overseasOnFieldLimit)
                 return Reject("This substitution would exceed the overseas players on-field limit.");
 
             bool replacedHasBatted = state.battersWhoHaveBatted.Contains(request.replacedPlayerId);
@@ -117,8 +120,8 @@ namespace IPLLegends.Rules
             state.replacedPlayerIds.Add(request.replacedPlayerId);
             state.usedSubstituteIds.Add(request.incomingPlayer.playerId);
             state.impactPlayersUsed++;
-            if (PlayerEligibilityPolicy.CountsAsOverseas(request.incomingPlayer.countryCode))
-                state.overseasPlayersCurrentlyOnField++;
+            state.overseasPlayersCurrentlyOnField -= request.replacedPlayerIsOverseas ? 1 : 0;
+            state.overseasPlayersCurrentlyOnField += PlayerEligibilityPolicy.CountsAsOverseas(request.incomingPlayer.countryCode) ? 1 : 0;
             return true;
         }
 
