@@ -475,6 +475,55 @@ namespace IPLLegends.Tournament
                 throw new InvalidOperationException("The playoff fixture is waiting for its qualifying teams.");
         }
 
+        private static void ValidateSuperOverSnapshot(SuperOverSeriesSnapshot series, TournamentFixture fixture)
+        {
+            if (series == null || string.IsNullOrWhiteSpace(series.matchId) ||
+                series.currentRoundNumber < 1 || series.rounds == null)
+                throw new ArgumentException("Super Over snapshot metadata is incomplete.");
+            if (series.status == SuperOverSeriesStatus.Completed &&
+                (string.IsNullOrWhiteSpace(series.winnerTeamId) ||
+                 (series.winnerTeamId != fixture.homeTeamId && series.winnerTeamId != fixture.awayTeamId)))
+                throw new ArgumentException("Completed Super Over snapshot has an invalid winner.");
+            if (series.status == SuperOverSeriesStatus.Abandoned && !string.IsNullOrWhiteSpace(series.winnerTeamId))
+                throw new ArgumentException("An abandoned Super Over cannot have a winner.");
+
+            int expectedRound = 1;
+            foreach (SuperOverRoundSnapshot round in series.rounds)
+            {
+                if (round == null || round.roundNumber != expectedRound++ ||
+                    (round.firstBattingTeamId != fixture.homeTeamId && round.firstBattingTeamId != fixture.awayTeamId) ||
+                    (round.secondBattingTeamId != fixture.homeTeamId && round.secondBattingTeamId != fixture.awayTeamId) ||
+                    round.firstBattingTeamId == round.secondBattingTeamId)
+                    throw new ArgumentException("Super Over round history contains invalid teams or ordering.");
+                if (round.firstTeamNomination == null || round.secondTeamNomination == null ||
+                    round.firstTeamNomination.teamId != round.firstBattingTeamId ||
+                    round.secondTeamNomination.teamId != round.secondBattingTeamId)
+                    throw new ArgumentException("Super Over round history is missing team nominations.");
+                ValidateSuperOverInnings(round.firstInnings, round.firstBattingTeamId, round.secondBattingTeamId);
+                if (round.secondInnings != null)
+                    ValidateSuperOverInnings(round.secondInnings, round.secondBattingTeamId, round.firstBattingTeamId);
+                if (round.isTied && (round.firstInnings == null || round.secondInnings == null ||
+                    round.firstInnings.runs != round.secondInnings.runs || !round.firstInnings.isComplete ||
+                    !round.secondInnings.isComplete || !string.IsNullOrWhiteSpace(round.winnerTeamId)))
+                    throw new ArgumentException("A tied Super Over round must contain two completed equal-score innings.");
+                if (!string.IsNullOrWhiteSpace(round.winnerTeamId) &&
+                    round.winnerTeamId != round.firstBattingTeamId && round.winnerTeamId != round.secondBattingTeamId)
+                    throw new ArgumentException("Super Over round winner is not one of its teams.");
+            }
+            if (series.currentRoundNumber < series.rounds.Count)
+                throw new ArgumentException("Super Over current round number precedes its stored history.");
+        }
+
+        private static void ValidateSuperOverInnings(SuperOverInningsResult innings, string battingTeamId, string bowlingTeamId)
+        {
+            if (innings == null || innings.battingTeamId != battingTeamId || innings.bowlingTeamId != bowlingTeamId ||
+                string.IsNullOrWhiteSpace(innings.bowlerId) || innings.runs < 0 || innings.wickets < 0 ||
+                innings.wickets > 2 || innings.legalBalls < 0 || innings.legalBalls > 6 ||
+                innings.unsuccessfulReviewsUsed < 0 || innings.unsuccessfulReviewsUsed > 1 ||
+                innings.dismissedBatterIds == null || innings.dismissedBatterIds.Count != innings.wickets)
+                throw new ArgumentException("Super Over innings snapshot contains invalid figures.");
+        }
+
         private static bool HasCompletedSuperOverWinner(SuperOverSeriesSnapshot series, string winnerTeamId)
         {
             if (series == null || series.status != SuperOverSeriesStatus.Completed ||
@@ -555,8 +604,13 @@ namespace IPLLegends.Tournament
                     if (fixture.superOverSeries.status != SuperOverSeriesStatus.Completed &&
                         fixture.superOverSeries.status != SuperOverSeriesStatus.Abandoned)
                         throw new ArgumentException("A completed fixture cannot persist an in-progress Super Over series.");
-                    if (fixture.isTied && fixture.superOverSeries.status != SuperOverSeriesStatus.Abandoned)
-                        throw new ArgumentException("A completed tied fixture must have an abandoned Super Over series.");
+                    ValidateSuperOverSnapshot(fixture.superOverSeries, fixture);
+                    if (fixture.isTied && (fixture.decidedByLeaguePosition ||
+                        fixture.superOverSeries.status != SuperOverSeriesStatus.Abandoned))
+                        throw new ArgumentException("A completed tied fixture must have an abandoned Super Over series and no fallback winner.");
+                    if (fixture.decidedByLeaguePosition &&
+                        fixture.superOverSeries.status != SuperOverSeriesStatus.Abandoned)
+                        throw new ArgumentException("League-position fallback requires an abandoned Super Over series.");
                     if (!fixture.isTied && fixture.superOverSeries.status == SuperOverSeriesStatus.Abandoned &&
                         !fixture.decidedByLeaguePosition)
                         throw new ArgumentException("An abandoned Super Over playoff fixture must use the league-position fallback.");
