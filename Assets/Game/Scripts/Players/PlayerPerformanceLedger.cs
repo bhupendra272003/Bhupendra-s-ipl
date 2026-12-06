@@ -40,7 +40,7 @@ namespace IPLLegends.Players
     }
 
     /// <summary>Records only validated outcomes after umpire adjudication.</summary>
-    public sealed class PlayerPerformanceLedger
+    public sealed partial class PlayerPerformanceLedger
     {
         private readonly List<PlayerPerformanceRecord> players = new List<PlayerPerformanceRecord>();
         private readonly List<MatchPlayerPerformance> matchHistory = new List<MatchPlayerPerformance>();
