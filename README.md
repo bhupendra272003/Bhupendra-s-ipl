@@ -40,7 +40,8 @@ The repository already includes URP, Input System, uGUI, Cinemachine and Unity T
 - **M1:** offline core, shared rules, eligibility and local profile foundation committed to `main`.
 - **M2:** franchise identity, budget/staff contracts and local career slots on `feature/m2-franchise-career`.
 - **Touch-control prototype:** batting/bowling command models and uGUI controls on `feature/match-ui-touch-controls`.
-- **Not implemented yet:** complete player database, auction, tournament simulation, actual Unity HUD scene, 3D cricket assets, ball physics, animations, full match engine or installable APK.
+- **M10:** deterministic innings scoring foundation for batter runs, extras, legal balls, bowler quotas, wickets and innings completion on `feature/m10-innings-scoring-engine`.
+- **Still not implemented:** physics-to-umpire adjudication (boundaries, catches, run-outs, wides/no-balls), strike rotation, complete scorecard, auction, tournament simulation, wired Unity match scenes, production 3D assets/animations or installable APK.
 
 See [development roadmap](Documentation/ROADMAP.md).
 
