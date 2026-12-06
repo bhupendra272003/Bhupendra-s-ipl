@@ -105,14 +105,17 @@ namespace IPLLegends.Tests
         }
 
         [Test]
-        public void WideDoesNotUseBowlerLegalBallQuota()
+        public void WideBeforeSixthLegalBallDoesNotUseBowlerQuota()
         {
             var engine = new InningsScoringEngine(5);
-            for (int i = 0; i < 6; i++) engine.RegisterDelivery(Ball("bat" + i));
-            DeliveryOutcome wide = Ball("bat7");
+            for (int i = 0; i < 5; i++) engine.RegisterDelivery(Ball("bat" + i));
+            DeliveryOutcome wide = Ball("bat5");
             wide.extraType = ExtraType.Wide;
             engine.RegisterDelivery(wide);
+            Assert.AreEqual(5, engine.GetBowlerLegalBalls("bowl1"));
+            engine.RegisterDelivery(Ball("bat6"));
             Assert.AreEqual(6, engine.GetBowlerLegalBalls("bowl1"));
+            Assert.Throws<InvalidOperationException>(() => engine.RegisterDelivery(wide));
         }
 
         [Test]
