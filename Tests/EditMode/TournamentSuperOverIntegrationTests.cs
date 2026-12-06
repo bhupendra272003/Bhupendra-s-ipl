@@ -63,6 +63,9 @@ namespace IPLLegends.Tests
             Assert.AreEqual(1, away.points);
             Assert.AreEqual(1, home.tied);
             Assert.AreEqual(1, away.tied);
+            var restored = TournamentService.FromSnapshot(tournament.ExportSnapshot());
+            Assert.AreEqual(SuperOverSeriesStatus.Abandoned,
+                restored.GetFixture(fixture.fixtureId).superOverSeries.status);
         }
 
         [Test]
@@ -82,6 +85,28 @@ namespace IPLLegends.Tests
             var home = tournament.GetPointsTable().Find(x => x.teamId == fixture.homeTeamId);
             Assert.AreEqual(2, home.points);
             Assert.AreEqual(1, home.won);
+        }
+
+        [Test]
+        public void CompletedPlayoffSuperOverWinnerAdvancesToFinal()
+        {
+            var tournament = TournamentService.CreateDoubleRoundRobin("IPL-2026", 2026, 20, Teams());
+            foreach (var fixture in tournament.Fixtures)
+                tournament.RecordLeagueResult(fixture.fixtureId,
+                    RegulationWin(fixture.homeTeamId, fixture.awayTeamId, fixture.homeTeamId));
+            tournament.GeneratePlayoffs();
+            var q1 = tournament.GetFixture("Q1");
+            var series = new SuperOverSeriesSnapshot
+            {
+                matchId = "playoff-tie", teamOneId = q1.homeTeamId, teamTwoId = q1.awayTeamId,
+                status = SuperOverSeriesStatus.Completed, winnerTeamId = q1.awayTeamId
+            };
+            var result = RegulationTie(q1.homeTeamId, q1.awayTeamId, series);
+            result.resultType = MatchResultType.SuperOverWinner;
+            result.winnerTeamId = q1.awayTeamId;
+            tournament.RecordPlayoffResult("Q1", result);
+            Assert.AreEqual(q1.awayTeamId, tournament.GetFixture("FINAL").homeTeamId);
+            Assert.AreEqual(q1.homeTeamId, tournament.GetFixture("Q2").homeTeamId);
         }
 
         [Test]
