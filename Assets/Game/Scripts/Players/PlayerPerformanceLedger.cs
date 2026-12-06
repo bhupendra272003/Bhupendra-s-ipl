@@ -9,7 +9,7 @@ namespace IPLLegends.Players
     [Serializable]
     public sealed class PlayerPerformanceRecord
     {
-        public string playerId, teamId;
+        public string playerId, teamId, displayName;
         public int matches, battingInnings, runs, ballsFaced, fours, sixes, dismissals, notOuts;
         public int bowlingInnings, legalBallsBowled, runsConceded, wickets, wides, noBalls, dotBalls, maidens;
         public int catches, runOuts, stumpings, fieldingAssists;
@@ -65,6 +65,12 @@ namespace IPLLegends.Players
             inningsParticipants.Add(playerId);
             GetOrCreate(playerId, teamId).battingInnings++;
             GetOrCreateMatch(playerId, teamId);
+        }
+
+        public void RegisterPlayerDisplayName(string playerId, string teamId, string displayName)
+        {
+            if (string.IsNullOrWhiteSpace(playerId) || string.IsNullOrWhiteSpace(teamId) || string.IsNullOrWhiteSpace(displayName)) return;
+            GetOrCreate(playerId, teamId).displayName = displayName.Trim();
         }
 
         public void RegisterDelivery(DeliveryOutcome outcome, string battingTeamId, string bowlingTeamId)
@@ -165,9 +171,10 @@ namespace IPLLegends.Players
                     if (item.playerId == source.playerId) { target = item; break; }
                 if (target == null)
                 {
-                    target = new PlayerPerformanceRecord { playerId = source.playerId, teamId = string.Empty };
+                    target = new PlayerPerformanceRecord { playerId = source.playerId, teamId = string.Empty, displayName = source.displayName };
                     aggregate.Add(target);
                 }
+                if (string.IsNullOrWhiteSpace(target.displayName)) target.displayName = source.displayName;
                 target.matches += source.matches; target.battingInnings += source.battingInnings;
                 target.runs += source.runs; target.ballsFaced += source.ballsFaced;
                 target.fours += source.fours; target.sixes += source.sixes;
