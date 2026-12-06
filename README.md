@@ -88,3 +88,11 @@ Adjudicated match outcomes now feed player batting, bowling and fielding records
 - **M26:** tournament dashboard controller for standings, fixtures, playoffs, champion and result/persistence callbacks.
 
 These are feature-branch code foundations, not yet a complete playable loop. Unity compilation, EditMode/PlayMode test execution, scene/prefab wiring, Android builds and device profiling remain pending. See [M26 tournament dashboard notes](Documentation/M26_TOURNAMENT_DASHBOARD_UI.md) and [updated roadmap](Documentation/ROADMAP.md).
+
+
+## M27 — Super Over and tie resolution
+- Added an IPL 2026-style Super Over domain engine with six legal balls, two-wicket innings, nominated batter/bowler selection, repeated tied rounds and the repeated-round restrictions.
+- Connected Super Over result resolution to the two-innings MatchSessionCoordinator and tournament points/playoff handling.
+- Corrected equal-points table ordering to wins, NRR, then wickets per fair balls bowled; unresolved tied matches are excluded from NRR.
+- See Documentation/M27_SUPER_OVER_ENGINE.md and Documentation/IPL_RULES_AND_STADIUM_RESEARCH.md.
+- Unity compilation, tests, scene wiring and Android validation remain pending.
