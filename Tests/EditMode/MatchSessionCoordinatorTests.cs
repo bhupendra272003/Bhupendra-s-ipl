@@ -2,6 +2,7 @@ using System;
 using NUnit.Framework;
 using IPLLegends.Players;
 using IPLLegends.Rules;
+using IPLLegends.Tournament;
 
 namespace IPLLegends.Tests
 {
