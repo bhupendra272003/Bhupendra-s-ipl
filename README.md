@@ -78,3 +78,12 @@ Adjudicated match outcomes now feed player batting, bowling and fielding records
 - Research and image reference notes: [IPL Rules and Stadium Research](Documentation/IPL_RULES_AND_STADIUM_RESEARCH.md).
 - Implementation notes: [M19 Awards, Impact Player and Stadiums](Documentation/M19_AWARDS_IMPACT_AND_STADIUMS.md).
 - Unity compilation, tests, actual scene wiring and Android validation remain pending.
+
+
+## M32 — Super Over and career result integration
+- [x] MatchSessionCoordinator attaches a completed/abandoned Super Over snapshot to the regulation match result.
+- [x] League Super Over winner/tie scoring is validated by TournamentService.
+- [x] Abandoned playoff Super Over uses the higher league-table position through the active match-bound coordinator.
+- [x] Fixture result event continues through the offline tournament + season-ledger autosave chain.
+- [x] One unsuccessful review per Super Over innings; review counts persist in round snapshots.
+- [ ] Per-delivery Super Over checkpoint/resume, nomination/review UI, scene wiring and Android validation.
