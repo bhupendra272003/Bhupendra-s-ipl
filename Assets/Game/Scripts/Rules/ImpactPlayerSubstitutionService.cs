@@ -39,6 +39,7 @@ namespace IPLLegends.Rules
     public sealed class ImpactPlayerRequest
     {
         public PlayerRecord incomingPlayer;
+        public PlayerRecord replacedPlayer;
         public string replacedPlayerId;
         public ImpactSubstitutionWindow window;
         public int inningsNumber = 1;
@@ -68,18 +69,23 @@ namespace IPLLegends.Rules
         {
             if (rules == null || state == null || request == null) return Reject("Rules, team state and request are required.");
             if (!rules.enabled) return Reject("Impact Player is disabled in this season ruleset.");
-            if (request.oversPerSide < rules.minimumOversPerSide) return Reject("Impact Player is unavailable in this reduced-overs match.");
-            if (request.inningsNumber < 1 || request.inningsNumber > 2 || request.currentOverNumber < 0 || request.oversPerSide < 1)
-                return Reject("The innings or over state is invalid.");
-            if (rules.nominatedSubstituteLimit < 1 || rules.impactPlayersPerTeamPerMatch < 1 ||
+            if (rules.minimumOversPerSide < 1 || rules.latestEntryOver < 1 ||
+                rules.nominatedSubstituteLimit < 1 || rules.impactPlayersPerTeamPerMatch < 1 ||
                 rules.overseasOnFieldLimit < 0 || rules.maximumBattersPerInnings < 1)
                 return Reject("The Impact Player ruleset contains invalid limits.");
-            if (state.impactPlayersUsed >= rules.impactPlayersPerTeamPerMatch) return Reject("This team has already used its Impact Player.");
+            if (request.oversPerSide < rules.minimumOversPerSide) return Reject("Impact Player is unavailable in this reduced-overs match.");
+            if (request.inningsNumber < 1 || request.inningsNumber > 2 || request.currentOverNumber < 0 ||
+                request.oversPerSide < 1 || request.currentOverNumber > request.oversPerSide)
+                return Reject("The innings or over state is invalid.");
+            if (state.impactPlayersUsed < 0 || state.impactPlayersUsed >= rules.impactPlayersPerTeamPerMatch)
+                return Reject("This team has already used its Impact Player or the match state is invalid.");
             if (state.playingXIPlayerIds == null || state.nominatedSubstituteIds == null ||
                 state.usedSubstituteIds == null || state.replacedPlayerIds == null || state.battersWhoHaveBatted == null)
                 return Reject("The team match state is incomplete.");
             if (state.nominatedSubstituteIds.Count > rules.nominatedSubstituteLimit)
                 return Reject("The nominated substitute list exceeds the season limit.");
+            if (state.overseasPlayersCurrentlyOnField < 0 || state.overseasPlayersInStartingXI < 0)
+                return Reject("The overseas player counts are invalid.");
             if (request.incomingPlayer == null || string.IsNullOrWhiteSpace(request.incomingPlayer.playerId))
                 return Reject("Select a valid nominated substitute.");
             if (!PlayerEligibilityPolicy.IsEligible(request.incomingPlayer.countryCode))
@@ -89,8 +95,16 @@ namespace IPLLegends.Rules
             if (state.usedSubstituteIds.Contains(incomingId) || state.playingXIPlayerIds.Contains(incomingId))
                 return Reject("This player has already participated in the match.");
             if (string.IsNullOrWhiteSpace(request.replacedPlayerId) ||
-                !state.playingXIPlayerIds.Contains(request.replacedPlayerId))
-                return Reject("Choose a current playing-XI member to replace.");
+                !state.playingXIPlayerIds.Contains(request.replacedPlayerId) || request.replacedPlayerId == incomingId)
+                return Reject("Choose a different current playing-XI member to replace.");
+            if (request.replacedPlayer != null)
+            {
+                if (request.replacedPlayer.playerId != request.replacedPlayerId)
+                    return Reject("The selected outgoing player record does not match the XI player ID.");
+                bool actualOutgoingOverseas = PlayerEligibilityPolicy.CountsAsOverseas(request.replacedPlayer.countryCode);
+                if (actualOutgoingOverseas != request.replacedPlayerIsOverseas)
+                    return Reject("The outgoing player's overseas status does not match the roster record.");
+            }
             if (rules.replacedPlayerCannotReturn && state.replacedPlayerIds.Contains(request.replacedPlayerId))
                 return Reject("The selected player has already been replaced.");
             if (!IsAllowedWindow(request.window, request.currentOverNumber, rules.latestEntryOver))
@@ -102,8 +116,6 @@ namespace IPLLegends.Rules
             if (incomingOverseas && rules.requiresFewerThanFourOverseasInStartingXIForOverseasImpact &&
                 state.overseasPlayersInStartingXI >= rules.overseasOnFieldLimit)
                 return Reject("An overseas Impact Player cannot be used when the starting XI already has the maximum overseas players.");
-            if (state.overseasPlayersCurrentlyOnField < 0 || state.overseasPlayersInStartingXI < 0)
-                return Reject("The overseas player counts are invalid.");
             int projectedOverseasOnField = state.overseasPlayersCurrentlyOnField -
                 (request.replacedPlayerIsOverseas ? 1 : 0) + (incomingOverseas ? 1 : 0);
             if (projectedOverseasOnField > rules.overseasOnFieldLimit)
