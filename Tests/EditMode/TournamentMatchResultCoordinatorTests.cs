@@ -1,0 +1,131 @@
+using System;
+using System.Collections.Generic;
+using NUnit.Framework;
+using IPLLegends.Rules;
+using IPLLegends.Tournament;
+
+namespace IPLLegends.Tests
+{
+    public sealed class TournamentMatchResultCoordinatorTests
+    {
+        private static TournamentService NewTournament()
+        {
+            return TournamentService.CreateDoubleRoundRobin("IPL-2026", 2026, 20,
+                new List<string> { "CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RR", "RCB", "SRH" });
+        }
+
+        private static MatchResult Result(string matchId, string first, string second, string winner,
+            int firstRuns, int secondRuns)
+        {
+            return new MatchResult
+            {
+                matchId = matchId,
+                firstBattingTeamId = first,
+                secondBattingTeamId = second,
+                winnerTeamId = winner,
+                oversPerSide = 20,
+                firstInningsRuns = firstRuns,
+                secondInningsRuns = secondRuns,
+                firstInningsLegalBalls = 120,
+                secondInningsLegalBalls = 110,
+                resultType = winner == second ? MatchResultType.SecondBattingTeamWonByWickets : MatchResultType.FirstBattingTeamWonByRuns
+            };
+        }
+
+        [Test]
+        public void CompletedMatchResultUpdatesSelectedLeagueFixtureAndClearsSession()
+        {
+            var tournament = NewTournament();
+            var coordinator = new TournamentMatchResultCoordinator(tournament);
+            var fixture = tournament.Fixtures[0];
+            var selected = coordinator.BeginMatch(fixture.fixtureId, "match-001");
+            Assert.AreEqual(fixture.fixtureId, selected.fixtureId);
+            Assert.AreEqual("match-001", coordinator.ActiveMatchId);
+
+            TournamentFixture recorded = null;
+            coordinator.FixtureResultRecorded += value => recorded = value;
+            var result = Result("match-001", fixture.homeTeamId, fixture.awayTeamId,
+                fixture.homeTeamId, 180, 160);
+            coordinator.RecordResult(result);
+
+            Assert.IsNotNull(recorded);
+            Assert.AreEqual(TournamentFixtureStatus.Completed, recorded.status);
+            Assert.AreEqual(fixture.homeTeamId, recorded.winnerTeamId);
+            Assert.IsFalse(coordinator.HasActiveFixture);
+            Assert.AreEqual(2, tournament.GetPointsTable().Find(x => x.teamId == fixture.homeTeamId).points);
+        }
+
+        [Test]
+        public void StaleOrMismatchedMatchResultCannotBeAppliedToSelectedFixture()
+        {
+            var tournament = NewTournament();
+            var coordinator = new TournamentMatchResultCoordinator(tournament);
+            var fixture = tournament.Fixtures[0];
+            coordinator.BeginMatch(fixture.fixtureId, "match-current");
+            var wrong = Result("match-stale", fixture.homeTeamId, fixture.awayTeamId,
+                fixture.homeTeamId, 180, 160);
+            Assert.Throws<ArgumentException>(() => coordinator.RecordResult(wrong));
+            Assert.AreEqual(TournamentFixtureStatus.Scheduled, tournament.GetFixture(fixture.fixtureId).status);
+            Assert.IsTrue(coordinator.HasActiveFixture);
+        }
+
+        [Test]
+        public void LeagueNoResultAwardsOnePointToEachTeam()
+        {
+            var tournament = NewTournament();
+            var coordinator = new TournamentMatchResultCoordinator(tournament);
+            var fixture = tournament.Fixtures[0];
+            coordinator.SelectFixture(fixture.fixtureId);
+            coordinator.RecordNoResult();
+            Assert.AreEqual(TournamentFixtureStatus.NoResult, tournament.GetFixture(fixture.fixtureId).status);
+            Assert.AreEqual(1, tournament.GetPointsTable().Find(x => x.teamId == fixture.homeTeamId).points);
+            Assert.AreEqual(1, tournament.GetPointsTable().Find(x => x.teamId == fixture.awayTeamId).points);
+        }
+
+        [Test]
+        public void ResultCannotBeRecordedWithoutSelectingAndBindingMatch()
+        {
+            var tournament = NewTournament();
+            var coordinator = new TournamentMatchResultCoordinator(tournament);
+            var fixture = tournament.Fixtures[0];
+            var result = Result("match-001", fixture.homeTeamId, fixture.awayTeamId,
+                fixture.homeTeamId, 180, 160);
+            Assert.Throws<InvalidOperationException>(() => coordinator.RecordResult(result));
+            coordinator.SelectFixture(fixture.fixtureId);
+            Assert.Throws<InvalidOperationException>(() => coordinator.RecordResult(result));
+        }
+
+        [Test]
+        public void CompletedFixtureCannotBeSelectedAgain()
+        {
+            var tournament = NewTournament();
+            var coordinator = new TournamentMatchResultCoordinator(tournament);
+            var fixture = tournament.Fixtures[0];
+            coordinator.BeginMatch(fixture.fixtureId, "match-001");
+            coordinator.RecordResult(Result("match-001", fixture.homeTeamId, fixture.awayTeamId,
+                fixture.homeTeamId, 180, 160));
+            Assert.Throws<InvalidOperationException>(() => coordinator.SelectFixture(fixture.fixtureId));
+        }
+
+        [Test]
+        public void PlayoffTieIsNotRecordedUntilMatchLayerResolvesIt()
+        {
+            var tournament = NewTournament();
+            foreach (var fixture in tournament.Fixtures)
+            {
+                tournament.RecordLeagueResult(fixture.fixtureId,
+                    Result("league-" + fixture.fixtureId, fixture.homeTeamId, fixture.awayTeamId,
+                        fixture.homeTeamId, 170, 150));
+            }
+            tournament.GeneratePlayoffs();
+            var q1 = tournament.GetFixture("Q1");
+            var coordinator = new TournamentMatchResultCoordinator(tournament);
+            coordinator.BeginMatch("Q1", "q1-match");
+            var tied = Result("q1-match", q1.homeTeamId, q1.awayTeamId, null, 170, 170);
+            tied.resultType = MatchResultType.Tie;
+            Assert.Throws<InvalidOperationException>(() => coordinator.RecordResult(tied));
+            Assert.AreEqual(TournamentFixtureStatus.Scheduled, tournament.GetFixture("Q1").status);
+            Assert.IsTrue(coordinator.HasActiveFixture);
+        }
+    }
+}
