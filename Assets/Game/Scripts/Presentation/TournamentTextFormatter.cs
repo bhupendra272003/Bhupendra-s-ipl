@@ -11,7 +11,7 @@ namespace IPLLegends.Presentation
         {
             if (tournament == null) return "No tournament loaded.";
             var builder = new StringBuilder();
-            builder.AppendLine("POS  TEAM  P  W  L  T  NR  PTS  NRR");
+            builder.AppendLine("POS  TEAM  P  W  L  T  NR  PTS  NRR    W/F");
             var rows = tournament.GetPointsTable();
             for (int i = 0; i < rows.Count; i++)
             {
@@ -24,7 +24,8 @@ namespace IPLLegends.Presentation
                     .Append(row.tied).Append("  ")
                     .Append(row.noResults).Append("   ")
                     .Append(row.points).Append("   ")
-                    .Append(row.NetRunRate.ToString("+0.000;-0.000;0.000", CultureInfo.InvariantCulture))
+                    .Append(row.NetRunRate.ToString("+0.000;-0.000;0.000", CultureInfo.InvariantCulture)).Append("  ")
+                    .Append(row.WicketsPerFairBall.ToString("0.000", CultureInfo.InvariantCulture))
                     .AppendLine();
             }
             return builder.ToString().TrimEnd();
