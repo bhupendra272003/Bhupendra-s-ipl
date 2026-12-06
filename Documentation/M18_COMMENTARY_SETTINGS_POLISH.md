@@ -11,3 +11,11 @@
 - Ensure an EventSystem and Canvas GraphicRaycaster exist.
 - Offline Hindi/English voices depend on the Android device's installed voice data. Text commentary remains the fallback.
 - Unity compilation, scene wiring, Android APK and airplane-mode checks are still pending.
+
+
+## Scoring/commentary compatibility repair
+- Commentary now recognizes the separate no-ball penalty flag when a no-ball also carries byes or leg-byes.
+- Hindi, English and mixed-language lines distinguish no-ball byes/leg-byes from ordinary byes.
+- No-ball dismissals that are permitted by the rules model are described as dismissals that stand despite the no-ball.
+- Backported the combined no-ball/bye outcome representation and completed-run fallback for fair byes/leg-byes so this independent commentary branch stays compatible with the gameplay rules work.
+- Added adjudication and commentary regression tests for fair byes, no-ball byes and no-ball run-outs.
