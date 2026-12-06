@@ -95,8 +95,17 @@ namespace IPLLegends.Rules
                 throw new InvalidOperationException("Squad or overseas limits are invalid.");
             if (matchRules == null) throw new InvalidOperationException("Match rules are required.");
             matchRules.Validate();
+            if (matchRules.squadLimit != squadLimit || matchRules.overseasSquadLimit != overseasSquadLimit ||
+                matchRules.overseasPlayingXILimit != overseasPlayingXILimit)
+                throw new InvalidOperationException("Season and match squad policies must agree.");
+            if (matchRules.usesImpactPlayer != usesImpactPlayer)
+                throw new InvalidOperationException("Season and match Impact Player flags must agree.");
             if (usesImpactPlayer && (impactPlayerRules == null || !impactPlayerRules.enabled))
                 throw new InvalidOperationException("Impact Player policy must be enabled for this season.");
+            if (usesImpactPlayer && (matchRules.impactPlayerRules == null ||
+                matchRules.impactPlayerRules.latestEntryOver != impactPlayerRules.latestEntryOver ||
+                matchRules.impactPlayerRules.nominatedSubstituteLimit != impactPlayerRules.nominatedSubstituteLimit))
+                throw new InvalidOperationException("Season and match Impact Player policies must agree.");
         }
     }
 }
