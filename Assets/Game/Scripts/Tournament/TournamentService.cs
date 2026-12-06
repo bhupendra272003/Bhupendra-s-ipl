@@ -491,6 +491,23 @@ namespace IPLLegends.Tournament
                 if (fixture.status == TournamentFixtureStatus.NoResult &&
                     (!string.IsNullOrWhiteSpace(fixture.winnerTeamId) || fixture.isTied))
                     throw new ArgumentException("A no-result fixture cannot have a winner or be tied.");
+                if (fixture.decidedByLeaguePosition &&
+                    (fixture.stage == TournamentFixtureStage.League ||
+                     fixture.status != TournamentFixtureStatus.Completed ||
+                     string.IsNullOrWhiteSpace(fixture.winnerTeamId)))
+                    throw new ArgumentException("League-position fallback must resolve a completed playoff fixture.");
+                if (fixture.superOverSeries != null)
+                {
+                    if (!Enum.IsDefined(typeof(SuperOverSeriesStatus), fixture.superOverSeries.status) ||
+                        !SuperOverTeamsMatchFixture(fixture.superOverSeries, fixture))
+                        throw new ArgumentException("Fixture contains an invalid or mismatched Super Over series.");
+                    if (fixture.isTied && fixture.superOverSeries.status != SuperOverSeriesStatus.Abandoned)
+                        throw new ArgumentException("A completed tied fixture must have an abandoned Super Over series.");
+                    if (!fixture.isTied && fixture.superOverSeries.status == SuperOverSeriesStatus.Completed &&
+                        !fixture.decidedByLeaguePosition &&
+                        fixture.winnerTeamId != fixture.superOverSeries.winnerTeamId)
+                        throw new ArgumentException("Fixture winner does not match the completed Super Over series.");
+                }
             }
             if (!string.IsNullOrWhiteSpace(data.championTeamId) && !teamSet.Contains(data.championTeamId))
                 throw new ArgumentException("Tournament champion is not registered.");
