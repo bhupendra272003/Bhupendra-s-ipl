@@ -35,6 +35,11 @@ namespace IPLLegends.Presentation
         private Transform generatedRoot;
         private readonly List<Material> generatedMaterials = new List<Material>();
 
+        private void OnDestroy()
+        {
+            ClearGenerated();
+        }
+
         private void Start()
         {
             if (Application.isPlaying && buildOnPlay && transform.Find(GeneratedRootName) == null)
