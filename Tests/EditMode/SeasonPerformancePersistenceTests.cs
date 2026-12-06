@@ -76,7 +76,7 @@ namespace IPLLegends.Tests
         public void SnapshotRejectsFutureVersionAndNegativeCounters()
         {
             var future = new PlayerPerformanceLedgerSnapshot { snapshotVersion = 2 };
-            Assert.Throws<ArgumentException>(() => PlayerPerformanceLedger.FromSnapshot(future));
+            Assert.Throws<InvalidOperationException>(() => PlayerPerformanceLedger.FromSnapshot(future));
             var negative = new PlayerPerformanceLedgerSnapshot();
             negative.players.Add(new PlayerPerformanceRecord { playerId = "p1", teamId = "team-a", runs = -1 });
             Assert.Throws<ArgumentException>(() => PlayerPerformanceLedger.FromSnapshot(negative));
