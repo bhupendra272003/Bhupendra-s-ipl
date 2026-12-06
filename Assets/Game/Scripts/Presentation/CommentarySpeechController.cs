@@ -24,6 +24,7 @@ namespace IPLLegends.Presentation
 
         public bool VoiceEnabled => voiceEnabled;
         public bool VoiceReady => voiceReady;
+        public string CurrentStatus { get; private set; }
         public event Action<string> VoiceStatusChanged;
 
         private void Awake()
@@ -221,7 +222,7 @@ namespace IPLLegends.Presentation
         }
 #endif
 
-        private void SetStatus(string message) => VoiceStatusChanged?.Invoke(message);
+        private void SetStatus(string message)\n        {\n            CurrentStatus = message;\n            VoiceStatusChanged?.Invoke(message);\n        }
 
         private void OnDestroy()
         {
