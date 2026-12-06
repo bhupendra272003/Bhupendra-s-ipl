@@ -37,23 +37,30 @@ namespace IPLLegends.Tournament
         public bool TrySaveNow()
         {
             ThrowIfDisposed();
+            Exception failure = null;
             try
             {
                 career.tournament = tournament.ExportSnapshot();
                 saveService.SaveCareer(career);
-                LastSaveSucceeded = true;
-                LastSaveError = null;
-                LastSavedUtcTicks = DateTime.UtcNow.Ticks;
-                SaveSucceeded?.Invoke();
-                return true;
             }
             catch (Exception exception)
             {
+                failure = exception;
+            }
+
+            if (failure != null)
+            {
                 LastSaveSucceeded = false;
-                LastSaveError = exception.Message;
-                SaveFailed?.Invoke(exception);
+                LastSaveError = failure.Message;
+                SaveFailed?.Invoke(failure);
                 return false;
             }
+
+            LastSaveSucceeded = true;
+            LastSaveError = null;
+            LastSavedUtcTicks = DateTime.UtcNow.Ticks;
+            SaveSucceeded?.Invoke();
+            return true;
         }
 
         public void Dispose()
