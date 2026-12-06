@@ -56,6 +56,16 @@ namespace IPLLegends.Players
             inningsOpen = true;
         }
 
+        public void RegisterBatterParticipation(string playerId, string teamId)
+        {
+            if (!inningsOpen) throw new InvalidOperationException("BeginMatch must be called before registering batters.");
+            if (string.IsNullOrWhiteSpace(playerId) || string.IsNullOrWhiteSpace(teamId))
+                throw new ArgumentException("Player and team IDs are required.");
+            if (inningsParticipants.Contains(playerId)) return;
+            inningsParticipants.Add(playerId);
+            GetOrCreate(playerId, teamId).battingInnings++;
+        }
+
         public void RegisterDelivery(DeliveryOutcome outcome, string battingTeamId, string bowlingTeamId)
         {
             if (!inningsOpen) throw new InvalidOperationException("BeginMatch must be called before recording deliveries.");
@@ -68,11 +78,7 @@ namespace IPLLegends.Players
             var bowler = GetOrCreate(outcome.bowlerId, bowlingTeamId);
             var batterMatch = GetOrCreateMatch(outcome.strikerId, battingTeamId);
             var bowlerMatch = GetOrCreateMatch(outcome.bowlerId, bowlingTeamId);
-            if (!inningsParticipants.Contains(outcome.strikerId))
-            {
-                inningsParticipants.Add(outcome.strikerId);
-                batter.battingInnings++;
-            }
+            RegisterBatterParticipation(outcome.strikerId, battingTeamId);
             batter.runs += outcome.batterRuns;
             batterMatch.runs += outcome.batterRuns;
             if (outcome.CountsAsBallFaced) { batter.ballsFaced++; batterMatch.ballsFaced++; }
@@ -122,8 +128,9 @@ namespace IPLLegends.Players
         public List<LeaderboardEntry> GetLeaderboard(PerformanceCategory category, string teamId = null,
             int minimumBattingBalls = 10, int minimumBowlingBalls = 12)
         {
+            var source = string.IsNullOrWhiteSpace(teamId) ? AggregateTournamentPlayers() : players;
             var eligible = new List<PlayerPerformanceRecord>();
-            foreach (var p in players)
+            foreach (var p in source)
             {
                 if (!string.IsNullOrWhiteSpace(teamId) && p.teamId != teamId) continue;
                 if (category == PerformanceCategory.BestStrikeRate && p.ballsFaced < Math.Max(1, minimumBattingBalls)) continue;
@@ -143,6 +150,33 @@ namespace IPLLegends.Players
             var result = new List<MatchPlayerPerformance>();
             foreach (var item in matchHistory) if (item.playerId == playerId) result.Add(item);
             return result;
+        }
+
+        private List<PlayerPerformanceRecord> AggregateTournamentPlayers()
+        {
+            var aggregate = new List<PlayerPerformanceRecord>();
+            foreach (var source in players)
+            {
+                PlayerPerformanceRecord target = null;
+                foreach (var item in aggregate)
+                    if (item.playerId == source.playerId) { target = item; break; }
+                if (target == null)
+                {
+                    target = new PlayerPerformanceRecord { playerId = source.playerId, teamId = string.Empty };
+                    aggregate.Add(target);
+                }
+                target.matches += source.matches; target.battingInnings += source.battingInnings;
+                target.runs += source.runs; target.ballsFaced += source.ballsFaced;
+                target.fours += source.fours; target.sixes += source.sixes;
+                target.dismissals += source.dismissals; target.notOuts += source.notOuts;
+                target.bowlingInnings += source.bowlingInnings; target.legalBallsBowled += source.legalBallsBowled;
+                target.runsConceded += source.runsConceded; target.wickets += source.wickets;
+                target.wides += source.wides; target.noBalls += source.noBalls; target.dotBalls += source.dotBalls;
+                target.catches += source.catches; target.runOuts += source.runOuts;
+                target.stumpings += source.stumpings; target.fieldingAssists += source.fieldingAssists;
+                target.maidens += source.maidens;
+            }
+            return aggregate;
         }
 
         private void MarkNotOut(string playerId)
