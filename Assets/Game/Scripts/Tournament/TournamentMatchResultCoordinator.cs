@@ -60,6 +60,15 @@ namespace IPLLegends.Tournament
             if (!string.Equals(result.matchId, activeMatchId, StringComparison.Ordinal))
                 throw new ArgumentException("The match result ID does not match the active tournament fixture session.", nameof(result));
 
+            if (result.resultType == MatchResultType.Tie || result.resultType == MatchResultType.SuperOverWinner)
+            {
+                if (result.superOverSeries == null || result.superOverSeries.matchId != activeMatchId ||
+                    result.superOverSeries.regulationSecondBattingTeamId != result.secondBattingTeamId)
+                    throw new InvalidOperationException("A Super Over result must carry the matching series snapshot for this match and batting order.");
+            }
+            else if (result.superOverSeries != null)
+                throw new InvalidOperationException("A regulation result cannot carry an unrelated Super Over series snapshot.");
+
             TournamentFixture selected = tournament.GetFixture(activeFixtureId);
             if (selected.stage == TournamentFixtureStage.League)
                 tournament.RecordLeagueResult(activeFixtureId, result);
