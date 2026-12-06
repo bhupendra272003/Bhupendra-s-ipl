@@ -101,17 +101,20 @@ namespace IPLLegends.Tournament
 
             int homeRuns, awayRuns, homeBalls, awayBalls;
             bool homeAllOut, awayAllOut;
+            int homeWickets, awayWickets;
             if (result.firstBattingTeamId == fixture.homeTeamId)
             {
                 homeRuns = result.firstInningsRuns; awayRuns = result.secondInningsRuns;
                 homeBalls = result.firstInningsLegalBalls; awayBalls = result.secondInningsLegalBalls;
                 homeAllOut = result.firstInningsAllOut; awayAllOut = result.secondInningsAllOut;
+                homeWickets = result.firstInningsWickets; awayWickets = result.secondInningsWickets;
             }
             else
             {
                 homeRuns = result.secondInningsRuns; awayRuns = result.firstInningsRuns;
                 homeBalls = result.secondInningsLegalBalls; awayBalls = result.firstInningsLegalBalls;
                 homeAllOut = result.secondInningsAllOut; awayAllOut = result.firstInningsAllOut;
+                homeWickets = result.secondInningsWickets; awayWickets = result.firstInningsWickets;
             }
 
             fixture.homeRuns = homeRuns; fixture.awayRuns = awayRuns;
@@ -130,6 +133,11 @@ namespace IPLLegends.Tournament
             int awayBallsBowled = homeAllOut ? fullQuotaBalls : homeBalls;
             ApplyNetRunRate(fixture.homeTeamId, homeRuns, homeBallsFaced, awayRuns, homeBallsBowled);
             ApplyNetRunRate(fixture.awayTeamId, awayRuns, awayBallsFaced, homeRuns, awayBallsBowled);
+            if (result.resultType != MatchResultType.Tie)
+            {
+                ApplyWicketRate(fixture.homeTeamId, awayWickets, awayBalls);
+                ApplyWicketRate(fixture.awayTeamId, homeWickets, homeBalls);
+            }
         }
 
         public void RecordNoResult(string fixtureId)
@@ -396,6 +404,13 @@ namespace IPLLegends.Tournament
             home.points++; away.points++;
         }
 
+        private void ApplyWicketRate(string teamId, int wicketsTaken, int fairBallsBowled)
+        {
+            TournamentStanding row = FindStanding(teamId);
+            row.wicketsTaken += wicketsTaken;
+            row.fairBallsBowled += fairBallsBowled;
+        }
+
         private void ApplyNetRunRate(string teamId, int runsFor, int ballsFaced, int runsAgainst, int ballsBowled)
         {
             TournamentStanding row = FindStanding(teamId);
@@ -457,7 +472,8 @@ namespace IPLLegends.Tournament
                 if (row == null || !teamSet.Contains(row.teamId) || !standingsSet.Add(row.teamId))
                     throw new ArgumentException("Tournament standings contain an invalid or duplicate team.");
                 if (row.played < 0 || row.won < 0 || row.lost < 0 || row.tied < 0 || row.noResults < 0 ||
-                    row.points < 0 || row.runsFor < 0 || row.ballsFaced < 0 || row.runsAgainst < 0 || row.ballsBowled < 0)
+                    row.points < 0 || row.runsFor < 0 || row.ballsFaced < 0 || row.runsAgainst < 0 || row.ballsBowled < 0 ||
+                    row.wicketsTaken < 0 || row.fairBallsBowled < 0)
                     throw new ArgumentException("Tournament standings contain negative statistics.");
             }
             var fixtureSet = new HashSet<string>(StringComparer.Ordinal);
@@ -562,7 +578,8 @@ namespace IPLLegends.Tournament
                 teamId = row.teamId, played = row.played, won = row.won, lost = row.lost,
                 tied = row.tied, noResults = row.noResults, points = row.points,
                 runsFor = row.runsFor, ballsFaced = row.ballsFaced,
-                runsAgainst = row.runsAgainst, ballsBowled = row.ballsBowled
+                runsAgainst = row.runsAgainst, ballsBowled = row.ballsBowled,
+                wicketsTaken = row.wicketsTaken, fairBallsBowled = row.fairBallsBowled
             };
         }
 
