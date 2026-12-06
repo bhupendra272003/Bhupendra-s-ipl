@@ -257,6 +257,8 @@ namespace IPLLegends.Tournament
         {
             if (result.oversPerSide != data.oversPerSide)
                 throw new ArgumentException("Match format does not match the tournament rules.", nameof(result));
+            if (!Enum.IsDefined(typeof(MatchResultType), result.resultType))
+                throw new ArgumentException("Match result type is invalid.", nameof(result));
             int maxBalls = data.oversPerSide * 6;
             if (result.firstInningsRuns < 0 || result.secondInningsRuns < 0 ||
                 result.firstInningsLegalBalls < 0 || result.secondInningsLegalBalls < 0 ||
@@ -269,8 +271,21 @@ namespace IPLLegends.Tournament
                 if (result.winnerTeamId != null || result.firstInningsRuns != result.secondInningsRuns)
                     throw new ArgumentException("A tied result must have equal scores and no winner.", nameof(result));
             }
-            else if (result.winnerTeamId != fixture.homeTeamId && result.winnerTeamId != fixture.awayTeamId)
-                throw new ArgumentException("Winner must be one of the scheduled teams.", nameof(result));
+            else
+            {
+                if (result.winnerTeamId != fixture.homeTeamId && result.winnerTeamId != fixture.awayTeamId)
+                    throw new ArgumentException("Winner must be one of the scheduled teams.", nameof(result));
+                bool secondBattingWon = result.resultType == MatchResultType.SecondBattingTeamWonByWickets;
+                bool firstBattingWon = result.resultType == MatchResultType.FirstBattingTeamWonByRuns;
+                if (!secondBattingWon && !firstBattingWon)
+                    throw new ArgumentException("Match result type is not supported.", nameof(result));
+                string expectedWinner = secondBattingWon ? result.secondBattingTeamId : result.firstBattingTeamId;
+                bool scoreSupportsResult = secondBattingWon
+                    ? result.secondInningsRuns > result.firstInningsRuns
+                    : result.firstInningsRuns > result.secondInningsRuns;
+                if (result.winnerTeamId != expectedWinner || !scoreSupportsResult)
+                    throw new ArgumentException("Winner and innings scores contradict the match result.", nameof(result));
+            }
         }
 
         private void StorePlayoffScore(TournamentFixture fixture, MatchResult result)
@@ -399,10 +414,16 @@ namespace IPLLegends.Tournament
                 }
                 if (fixture.homeRuns < 0 || fixture.awayRuns < 0 || fixture.homeLegalBalls < 0 || fixture.awayLegalBalls < 0)
                     throw new ArgumentException("Tournament fixture contains negative match figures.");
-                if (fixture.status == TournamentFixtureStatus.Completed &&
-                    !fixture.isTied && !string.IsNullOrWhiteSpace(fixture.winnerTeamId) &&
-                    fixture.winnerTeamId != fixture.homeTeamId && fixture.winnerTeamId != fixture.awayTeamId)
-                    throw new ArgumentException("Tournament fixture winner is not one of its teams.");
+                if (fixture.status == TournamentFixtureStatus.Completed)
+                {
+                    if (fixture.isTied && !string.IsNullOrWhiteSpace(fixture.winnerTeamId))
+                        throw new ArgumentException("A tied fixture cannot have a winner.");
+                    if (!fixture.isTied && (fixture.winnerTeamId != fixture.homeTeamId && fixture.winnerTeamId != fixture.awayTeamId))
+                        throw new ArgumentException("Completed fixture must have a valid winner or be tied.");
+                }
+                if (fixture.status == TournamentFixtureStatus.NoResult &&
+                    (!string.IsNullOrWhiteSpace(fixture.winnerTeamId) || fixture.isTied))
+                    throw new ArgumentException("A no-result fixture cannot have a winner or be tied.");
             }
             if (!string.IsNullOrWhiteSpace(data.championTeamId) && !teamSet.Contains(data.championTeamId))
                 throw new ArgumentException("Tournament champion is not registered.");
