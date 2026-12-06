@@ -157,14 +157,17 @@ namespace IPLLegends.Presentation
             bool overComplete = !snapshot.isComplete && overEnded;
             bool batterChange = outcome.isWicket && !snapshot.isComplete;
 
-            if ((GetStrikeChangingRuns(evidence, outcome) & 1) == 1) SwapStrike();
+            bool dismissedWasStriker = outcome.isWicket && outcome.dismissedPlayerId == strikerId;
+            bool oddRunRotation = (GetStrikeChangingRuns(evidence, outcome) & 1) == 1;
+            if (oddRunRotation) SwapStrike();
             if (overComplete) SwapStrike();
 
             pendingBatterChange = batterChange;
             pendingBowlerChange = overComplete;
             if (batterChange)
             {
-                if (outcome.dismissedPlayerId == strikerId)
+                bool dismissedNowInStrikerSlot = dismissedWasStriker ^ oddRunRotation ^ overComplete;
+                if (dismissedNowInStrikerSlot)
                 {
                     strikerId = string.Empty;
                     strikerName = "Select batter";
