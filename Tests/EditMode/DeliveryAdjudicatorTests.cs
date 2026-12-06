@@ -45,6 +45,18 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void WideBoundaryAddsFourWideRunsPlusPenalty()
+        {
+            var input = Input();
+            input.call = DeliveryCall.Wide;
+            input.boundary = BoundaryResult.Four;
+            DeliveryOutcome outcome = DeliveryAdjudicator.Adjudicate(input);
+            Assert.AreEqual(5, outcome.TotalRuns);
+            Assert.AreEqual(0, outcome.batterRuns);
+            Assert.AreEqual(4, outcome.extraRuns);
+        }
+
+        [Test]
         public void NoBallIncludesPenaltyAndCanAlsoCreditBatterRuns()
         {
             var input = Input();
@@ -103,6 +115,16 @@ namespace IPLLegends.Tests
             input.wicketKind = WicketKind.RunOut;
             input.dismissedPlayerId = "bat1";
             Assert.IsTrue(DeliveryAdjudicator.Adjudicate(input).isWicket);
+        }
+
+        [Test]
+        public void ObstructingFieldDoesNotCreditBowlerWithWicket()
+        {
+            var input = Input();
+            input.isWicket = true;
+            input.wicketKind = WicketKind.ObstructingField;
+            input.dismissedPlayerId = "bat1";
+            Assert.IsFalse(DeliveryAdjudicator.Adjudicate(input).CreditsBowlerWithWicket);
         }
 
         [Test]
