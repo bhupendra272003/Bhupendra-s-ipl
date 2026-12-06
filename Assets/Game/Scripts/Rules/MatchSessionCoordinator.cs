@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using IPLLegends.Players;
 
 namespace IPLLegends.Rules
@@ -71,6 +72,7 @@ namespace IPLLegends.Rules
         public InningsSnapshot CurrentScore => scoring == null ? default : scoring.Snapshot;
         public PlayerPerformanceLedger Performance => performanceLedger;
         public MatchResult Result { get; private set; }
+        public SuperOverCoordinator SuperOver { get; private set; }
 
         public MatchSessionCoordinator(string matchId, string teamOneId, string teamTwoId,
             string firstBattingTeamId, int oversPerSide, int maxWickets = 10,
@@ -169,6 +171,28 @@ namespace IPLLegends.Rules
             performanceLedger.BeginInnings();
             scoring = new InningsScoringEngine(oversPerSide, maxWickets, checked(firstInningsRuns + 1));
             Phase = MatchSessionPhase.SecondInnings;
+        }
+
+        public SuperOverCoordinator StartSuperOver(IList<string> teamOneNominatedPlayers,
+            IList<string> teamTwoNominatedPlayers, SuperOverRuleset ruleset = null)
+        {
+            if (Phase != MatchSessionPhase.Completed || Result == null || Result.resultType != MatchResultType.Tie ||
+                Result.superOverAbandoned || Result.superOversPlayed > 0)
+                throw new InvalidOperationException("A Super Over can only start after an unresolved tied regulation match.");
+            if (SuperOver != null) throw new InvalidOperationException("A Super Over sequence has already been created.");
+            SuperOver = new SuperOverCoordinator(teamOneId, teamTwoId, firstBattingTeamId,
+                teamOneNominatedPlayers, teamTwoNominatedPlayers, ruleset);
+            return SuperOver;
+        }
+
+        public MatchResult FinalizeSuperOver()
+        {
+            if (Phase != MatchSessionPhase.Completed || Result == null || SuperOver == null)
+                throw new InvalidOperationException("A completed tied match and Super Over sequence are required.");
+            if (Result.resultType != MatchResultType.Tie || Result.superOverAbandoned || Result.superOversPlayed > 0)
+                throw new InvalidOperationException("The match Super Over result has already been finalized.");
+            Result = SuperOver.ApplyToMatchResult(Result);
+            return Result;
         }
 
         private MatchResult BuildResult()
