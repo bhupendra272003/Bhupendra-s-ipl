@@ -65,6 +65,13 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void EmptyTournamentSnapshotCannotGeneratePlayoffs()
+        {
+            var empty = TournamentService.FromSnapshot(null);
+            Assert.Throws<InvalidOperationException>(() => empty.GeneratePlayoffs());
+        }
+
+        [Test]
         public void PlayoffsCannotStartUntilEveryLeagueFixtureIsRecorded()
         {
             var t = TournamentService.CreateDoubleRoundRobin("IPL-2026", 2026, 20, Teams());
