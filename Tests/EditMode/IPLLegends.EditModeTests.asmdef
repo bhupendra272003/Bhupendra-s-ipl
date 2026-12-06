@@ -3,15 +3,20 @@
   "rootNamespace": "",
   "references": [
     "IPLLegends.Runtime",
-    "IPLLegends.Presentation"
+    "IPLLegends.Presentation",
+    "UnityEngine.UI"
   ],
-  "includePlatforms": ["Editor"],
+  "includePlatforms": [
+    "Editor"
+  ],
   "excludePlatforms": [],
   "allowUnsafeCode": false,
   "overrideReferences": false,
   "precompiledReferences": [],
   "autoReferenced": false,
-  "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
   "versionDefines": [],
   "noEngineReferences": false
 }
