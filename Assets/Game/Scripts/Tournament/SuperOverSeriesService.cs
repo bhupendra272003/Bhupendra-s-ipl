@@ -124,6 +124,9 @@ namespace IPLLegends.Tournament
             teamTwoRoster = ValidateRoster(teamTwoMatchRoster, nameof(teamTwoMatchRoster));
             this.teamOneRoster = new HashSet<string>(teamOneRoster, StringComparer.Ordinal);
             this.teamTwoRoster = new HashSet<string>(teamTwoRoster, StringComparer.Ordinal);
+            foreach (string playerId in this.teamOneRoster)
+                if (this.teamTwoRoster.Contains(playerId))
+                    throw new ArgumentException("A player cannot belong to both Super Over match squads.");
             data = new SuperOverSeriesSnapshot
             {
                 matchId = matchId.Trim(),
@@ -341,7 +344,10 @@ namespace IPLLegends.Tournament
             var result = new List<string>();
             var unique = new HashSet<string>(StringComparer.Ordinal);
             foreach (string id in roster)
-                if (!string.IsNullOrWhiteSpace(id) && unique.Add(id)) result.Add(id);
+            {
+                string normalized = id == null ? string.Empty : id.Trim();
+                if (!string.IsNullOrWhiteSpace(normalized) && unique.Add(normalized)) result.Add(normalized);
+            }
             if (result.Count < 3) throw new ArgumentException("Each match roster must contain at least three unique player IDs.", parameter);
             return result;
         }
