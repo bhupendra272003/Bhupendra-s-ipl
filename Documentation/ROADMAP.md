@@ -77,7 +77,7 @@ Milestones are gated by tests and playable acceptance criteria. No complete-game
 - [x] **M24 — Impact Player selection UI:** nominated substitute/current XI picker, eligibility preview, apply action and event contract. UI scene wiring pending.
 - [x] **M25 — Impact Player match bridge:** preflight gate, active batter/bowler identity updates, bowler over-boundary guard, fielding identity event and replaced-batter statistics correction. Fielding rig subscribers still pending.
 - [x] **M26 — Tournament dashboard:** points table, fixture list, playoff bracket, champion display, result callbacks and snapshot-change event for career persistence. Scene/prefab wiring pending.
-- [ ] **M27 — Super Over and tie resolution:** add official-style Super Over innings, team/batter/bowler eligibility, repeated Super Overs until a winner, and connect resolved results to league/playoff points.
+- [x] **M27 — Super Over and tie resolution:** one-over/two-wicket innings, legal-ball accounting, repeat rounds, batting-order reversal, dismissed-batter/previous-bowler restrictions, ball reuse, opposite-end bowling, league points and playoff league-position fallback. Tests authored; Unity validation pending.
 - [ ] **M28 — Tournament calendar and venue allocation:** season fixture dates, venue splits, home/away schedule, rest/travel constraints and calendar UI.
 - [ ] **M29 — Awards season-end integration:** combine both innings and career season ledger, award nomination/override screens, Orange/Purple Cap and emerging-player rules.
 - [ ] **M30 — Match scene integration and acceptance:** connect two-innings MatchSessionCoordinator to the 3D match scene, scorecard, Impact Player, commentary, lineup and persistence; create actual prefabs/scenes and validate on Android.
