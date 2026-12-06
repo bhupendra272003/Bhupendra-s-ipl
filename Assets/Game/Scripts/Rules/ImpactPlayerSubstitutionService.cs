@@ -51,6 +51,7 @@ namespace IPLLegends.Rules
     {
         public bool isAllowed;
         public bool canBatInCurrentInnings;
+        public bool canBatWhenTeamBats;
         public bool canBowlInCurrentInnings;
         public string reason;
     }
@@ -103,6 +104,7 @@ namespace IPLLegends.Rules
             {
                 isAllowed = true,
                 canBatInCurrentInnings = canBat,
+                canBatWhenTeamBats = canBat,
                 canBowlInCurrentInnings = !state.isBattingTeam,
                 reason = canBat ? "Valid Impact Player substitution. Incoming player may bat." :
                     state.isBattingTeam ? "Valid substitution. The incoming player cannot bat because the replaced player has already batted or the innings batting limit is reached." :
