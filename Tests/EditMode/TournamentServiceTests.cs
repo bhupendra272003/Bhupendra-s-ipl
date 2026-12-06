@@ -77,14 +77,14 @@ namespace IPLLegends.Tests
             var t = TournamentService.CreateDoubleRoundRobin("IPL-2026", 2026, 20, Teams());
             foreach (var f in t.Fixtures) t.RecordLeagueResult(f.fixtureId, Result(f.homeTeamId, f.awayTeamId, f.homeTeamId, 170, 150));
             t.GeneratePlayoffs();
-            var q1 = t.Fixtures.Find(x => x.fixtureId == "Q1");
-            var elim = t.Fixtures.Find(x => x.fixtureId == "ELIM");
+            var q1 = t.GetFixture("Q1");
+            var elim = t.GetFixture("ELIM");
             t.RecordPlayoffResult("Q1", Result(q1.homeTeamId, q1.awayTeamId, q1.homeTeamId, 180, 170));
             t.RecordPlayoffResult("ELIM", Result(elim.homeTeamId, elim.awayTeamId, elim.awayTeamId, 160, 161));
-            var q2 = t.Fixtures.Find(x => x.fixtureId == "Q2");
+            var q2 = t.GetFixture("Q2");
             Assert.IsNotEmpty(q2.homeTeamId); Assert.IsNotEmpty(q2.awayTeamId);
             t.RecordPlayoffResult("Q2", Result(q2.homeTeamId, q2.awayTeamId, q2.homeTeamId, 170, 160));
-            var final = t.Fixtures.Find(x => x.fixtureId == "FINAL");
+            var final = t.GetFixture("FINAL");
             Assert.AreEqual(q1.homeTeamId, final.homeTeamId); Assert.AreEqual(q2.homeTeamId, final.awayTeamId);
             t.RecordPlayoffResult("FINAL", Result(final.homeTeamId, final.awayTeamId, final.awayTeamId, 150, 151));
             Assert.AreEqual(final.awayTeamId, t.ChampionTeamId);
