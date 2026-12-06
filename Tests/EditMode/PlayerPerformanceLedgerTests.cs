@@ -36,6 +36,26 @@ namespace IPLLegends.Tests
    l.RegisterDelivery(Ball("a","x",6),"home","away");l.RegisterDelivery(Ball("b","y",4),"other","opponent");
    Assert.AreEqual("a",l.GetLeaderboard(PerformanceCategory.OrangeCap,"home")[0].performance.playerId);
   }
+  [Test] public void TournamentRankingCombinesPlayerAcrossTeamRecords()
+  {
+   var l=new PlayerPerformanceLedger();
+   l.BeginMatch("m1");l.RegisterDelivery(Ball("traveller","x",20),"team-a","team-b");
+   l.BeginMatch("m2");l.RegisterDelivery(Ball("traveller","y",30),"team-c","team-d");
+   var all=l.GetLeaderboard(PerformanceCategory.OrangeCap);
+   Assert.AreEqual(1,all.Count);Assert.AreEqual(50,all[0].performance.runs);
+   Assert.AreEqual(1,l.GetLeaderboard(PerformanceCategory.OrangeCap,"team-a").Count);
+  }
+  [Test] public void NonStrikerRunOutCountsAsDismissal()
+  {
+   var l=new PlayerPerformanceLedger();l.BeginMatch("m1");
+   l.RegisterBatterParticipation("striker","home");l.RegisterBatterParticipation("runner","home");
+   l.RegisterDelivery(new DeliveryOutcome{strikerId="striker",bowlerId="bowler",isWicket=true,
+    wicketKind=WicketKind.RunOut,dismissedPlayerId="runner",fielderId="fielder"},"home","away");
+   l.EndInnings("striker","runner");
+   var row=l.GetLeaderboard(PerformanceCategory.BestBattingAverage,"home",1,1);
+   Assert.AreEqual(1,row.Count);Assert.AreEqual(1,row[0].performance.dismissals);
+   Assert.AreEqual(1,row[0].performance.notOuts == 1 ? 0 : 1);
+  }
   [Test] public void EconomyQualificationExcludesSmallSamples()
   {
    var l=new PlayerPerformanceLedger();l.BeginMatch("m1");l.RegisterDelivery(Ball("a","x",1),"home","away");
