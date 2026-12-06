@@ -35,7 +35,7 @@ namespace IPLLegends.Players
         public static PlayerPerformanceLedger FromSnapshot(PlayerPerformanceLedgerSnapshot snapshot)
         {
             if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
-            if (snapshot.snapshotVersion < 1) throw new ArgumentException("Performance snapshot version is invalid.", nameof(snapshot));
+            if (snapshot.snapshotVersion != 1) throw new ArgumentException("Performance snapshot version is unsupported.", nameof(snapshot));
             var ledger = new PlayerPerformanceLedger();
             var playerKeys = new HashSet<string>(StringComparer.Ordinal);
             if (snapshot.players != null)
@@ -44,6 +44,10 @@ namespace IPLLegends.Players
                 {
                     if (item == null || string.IsNullOrWhiteSpace(item.playerId) || string.IsNullOrWhiteSpace(item.teamId))
                         throw new ArgumentException("Performance snapshot contains an invalid player row.", nameof(snapshot));
+                    ValidateCounts(item.runs, item.ballsFaced, item.fours, item.sixes, item.dismissals, item.notOuts,
+                        item.matches, item.battingInnings, item.bowlingInnings, item.legalBallsBowled, item.runsConceded,
+                        item.wickets, item.wides, item.noBalls, item.dotBalls, item.maidens, item.catches,
+                        item.runOuts, item.stumpings, item.fieldingAssists);
                     string key = item.playerId + "|" + item.teamId;
                     if (!playerKeys.Add(key)) throw new ArgumentException("Performance snapshot contains duplicate player/team rows.", nameof(snapshot));
                     ledger.players.Add(Clone(item));
@@ -57,6 +61,10 @@ namespace IPLLegends.Players
                     if (item == null || string.IsNullOrWhiteSpace(item.matchId) ||
                         string.IsNullOrWhiteSpace(item.playerId) || string.IsNullOrWhiteSpace(item.teamId))
                         throw new ArgumentException("Performance snapshot contains an invalid match row.", nameof(snapshot));
+                    ValidateCounts(item.runs, item.ballsFaced, item.fours, item.sixes, item.dismissals, item.notOuts,
+                        item.battingInnings, item.bowlingInnings, item.legalBallsBowled, item.runsConceded,
+                        item.wickets, item.wides, item.noBalls, item.dotBalls, item.catches,
+                        item.runOuts, item.stumpings, item.fieldingAssists);
                     string key = item.matchId + "|" + item.playerId + "|" + item.teamId;
                     if (!matchKeys.Add(key)) throw new ArgumentException("Performance snapshot contains duplicate match rows.", nameof(snapshot));
                     ledger.matchHistory.Add(Clone(item));
@@ -76,6 +84,12 @@ namespace IPLLegends.Players
                 ledger.inningsBowlers.Clear();
             }
             return ledger;
+        }
+
+        private static void ValidateCounts(params int[] values)
+        {
+            foreach (int value in values)
+                if (value < 0) throw new ArgumentException("Performance snapshot contains a negative statistic.");
         }
 
         private static PlayerPerformanceRecord Clone(PlayerPerformanceRecord source)
