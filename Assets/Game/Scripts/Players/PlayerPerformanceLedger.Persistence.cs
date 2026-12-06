@@ -14,6 +14,7 @@ namespace IPLLegends.Players
         public List<MatchPlayerPerformance> matchHistory = new List<MatchPlayerPerformance>();
         public List<string> inningsParticipants = new List<string>();
         public List<string> inningsBowlers = new List<string>();
+        public List<string> inningsDismissed = new List<string>();
         public List<string> matchIds = new List<string>();
     }
 
@@ -30,6 +31,7 @@ namespace IPLLegends.Players
             foreach (var item in matchHistory) snapshot.matchHistory.Add(Clone(item));
             snapshot.inningsParticipants.AddRange(inningsParticipants);
             snapshot.inningsBowlers.AddRange(inningsBowlers);
+            snapshot.inningsDismissed.AddRange(inningsDismissed);
             snapshot.matchIds.AddRange(matchIds);
             return snapshot;
         }
@@ -79,6 +81,9 @@ namespace IPLLegends.Players
             if (snapshot.inningsBowlers != null)
                 foreach (var id in snapshot.inningsBowlers)
                     if (!string.IsNullOrWhiteSpace(id) && !ledger.inningsBowlers.Contains(id)) ledger.inningsBowlers.Add(id);
+            if (snapshot.inningsDismissed != null)
+                foreach (var id in snapshot.inningsDismissed)
+                    if (!string.IsNullOrWhiteSpace(id) && !ledger.inningsDismissed.Contains(id)) ledger.inningsDismissed.Add(id);
 
             if (snapshot.matchIds != null && snapshot.matchIds.Count > 0)
             {
@@ -107,6 +112,7 @@ namespace IPLLegends.Players
             {
                 ledger.inningsParticipants.Clear();
                 ledger.inningsBowlers.Clear();
+                ledger.inningsDismissed.Clear();
             }
             return ledger;
         }
