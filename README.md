@@ -74,7 +74,7 @@ Adjudicated match outcomes now feed player batting, bowling and fielding records
 - Added a season-configurable Impact Player validation service, including nominated substitutes, one-use lockout, entry windows, overseas rules and the 11-batter limit.
 - Added an IPL 2026 season profile using published 2026 playing conditions and 2025–27 player regulations.
 - Added ten primary home stadiums and three additional 2026 home venues, with split home-match assignments and original visual design notes.
-- Added venue-specific seating palettes and an HPCA mountain backdrop to the procedural blockout.
+- Added venue-specific seating palettes, roof-canopy profiles, pavilion blocks, floodlight towers and an HPCA mountain backdrop to the procedural blockout.
 - Research and image reference notes: [IPL Rules and Stadium Research](Documentation/IPL_RULES_AND_STADIUM_RESEARCH.md).
 - Implementation notes: [M19 Awards, Impact Player and Stadiums](Documentation/M19_AWARDS_IMPACT_AND_STADIUMS.md).
 - Unity compilation, tests, actual scene wiring and Android validation remain pending.
