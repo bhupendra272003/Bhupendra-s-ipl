@@ -18,11 +18,14 @@ namespace IPLLegends.Presentation
         private readonly Queue<MatchCommentaryLine> feed = new Queue<MatchCommentaryLine>();
         private MatchCommentaryLine latest;
         public MatchCommentaryLanguage Language => language;
-        public event Action<string> CommentaryChanged;\n        public event Action<string, CommentarySpeechPriority> SpeechRequested;
+        public event Action<string> CommentaryChanged;
+        public event Action<string, CommentarySpeechPriority> SpeechRequested;
 
         public void Present(DeliveryOutcome outcome, MatchCommentaryContext context)
         {
-            CommentarySpeechPriority priority = outcome.isWicket || outcome.batterRuns >= 4\n                ? CommentarySpeechPriority.Important : CommentarySpeechPriority.Normal;\n            PresentLine(MatchCommentaryEngine.Build(outcome, context), priority);
+            CommentarySpeechPriority priority = outcome.isWicket || outcome.batterRuns >= 4
+                ? CommentarySpeechPriority.Important : CommentarySpeechPriority.Normal;
+            PresentLine(MatchCommentaryEngine.Build(outcome, context), priority);
         }
 
         public void Present(DeliveryOutcome outcome, MatchCommentaryContext context,
@@ -41,7 +44,9 @@ namespace IPLLegends.Presentation
             feed.Enqueue(line);
             while (feed.Count > Mathf.Max(1, maximumFeedLines)) feed.Dequeue();
             Render();
-            string renderedLine = line.For(language);\n            CommentaryChanged?.Invoke(renderedLine);\n            SpeechRequested?.Invoke(renderedLine, speechPriority);
+            string renderedLine = line.For(language);
+            CommentaryChanged?.Invoke(renderedLine);
+            SpeechRequested?.Invoke(renderedLine, speechPriority);
         }
         public void SetLanguage(MatchCommentaryLanguage nextLanguage) { language = nextLanguage; Render(); }
         public void CycleLanguage()
