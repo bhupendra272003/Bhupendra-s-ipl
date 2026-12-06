@@ -61,6 +61,8 @@ namespace IPLLegends.Presentation
             if (inningsOvers != 5 && inningsOvers != 10 && inningsOvers != 20) inningsOvers = 20;
             scoring = new InningsScoringEngine(inningsOvers, 10, targetRuns);
             performanceLedger.BeginMatch(string.IsNullOrWhiteSpace(matchId) ? "match_01" : matchId);
+            performanceLedger.RegisterBatterParticipation(strikerId, battingTeam);
+            performanceLedger.RegisterBatterParticipation(nonStrikerId, battingTeam);
             scoring.ScoreChanged += HandleScoreChanged;
             scoring.InningsCompleted += HandleInningsCompleted;
             RenderHud();
@@ -239,6 +241,7 @@ namespace IPLLegends.Presentation
                 playerId == strikerId || playerId == nonStrikerId) return false;
             if (strikerSlotEmpty) { strikerId = playerId; strikerName = displayName; }
             else { nonStrikerId = playerId; nonStrikerName = displayName; }
+            performanceLedger.RegisterBatterParticipation(playerId, battingTeam);
             strikerSlotEmpty = false;
             pendingBatterChange = false;
             if (!flow.CompleteBatterChange()) return false;
