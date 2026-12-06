@@ -525,8 +525,14 @@ namespace IPLLegends.Tournament
                     if (!Enum.IsDefined(typeof(SuperOverSeriesStatus), fixture.superOverSeries.status) ||
                         !SuperOverTeamsMatchFixture(fixture.superOverSeries, fixture))
                         throw new ArgumentException("Fixture contains an invalid or mismatched Super Over series.");
+                    if (fixture.superOverSeries.status != SuperOverSeriesStatus.Completed &&
+                        fixture.superOverSeries.status != SuperOverSeriesStatus.Abandoned)
+                        throw new ArgumentException("A completed fixture cannot persist an in-progress Super Over series.");
                     if (fixture.isTied && fixture.superOverSeries.status != SuperOverSeriesStatus.Abandoned)
                         throw new ArgumentException("A completed tied fixture must have an abandoned Super Over series.");
+                    if (!fixture.isTied && fixture.superOverSeries.status == SuperOverSeriesStatus.Abandoned &&
+                        !fixture.decidedByLeaguePosition)
+                        throw new ArgumentException("An abandoned Super Over playoff fixture must use the league-position fallback.");
                     if (!fixture.isTied && fixture.superOverSeries.status == SuperOverSeriesStatus.Completed &&
                         !fixture.decidedByLeaguePosition &&
                         fixture.winnerTeamId != fixture.superOverSeries.winnerTeamId)
