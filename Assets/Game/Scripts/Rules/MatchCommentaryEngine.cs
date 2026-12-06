@@ -62,10 +62,19 @@ namespace IPLLegends.Rules
                 return Line("वाइड! एक अतिरिक्त रन मिलेगा और गेंद दोबारा डाली जाएगी।",
                     "Wide called! An extra run, and the delivery will be bowled again.",
                     "Wide! एक extra run और गेंद फिर से डाली जाएगी।");
-            if (outcome.extraType == ExtraType.NoBall)
+            if (outcome.IsNoBall)
+            {
+                if (outcome.extraType == ExtraType.Bye || outcome.extraType == ExtraType.LegBye)
+                {
+                    bool bye = outcome.extraType == ExtraType.Bye;
+                    return Line(bye ? "नो-बॉल और बाई के रन! अतिरिक्त रन टीम के खाते में जुड़ेंगे।" : "नो-बॉल और लेग-बाई! अतिरिक्त रन टीम के खाते में जुड़ेंगे।",
+                        bye ? "No-ball plus byes. The penalty and bye runs go to the team total." : "No-ball plus leg-byes. The penalty and leg-bye runs go to the team total.",
+                        bye ? "No-ball और byes—penalty सहित team total में runs जुड़ेंगे।" : "No-ball और leg-byes—penalty सहित team total में runs जुड़ेंगे।");
+                }
                 return Line("नो-बॉल! गेंदबाज़ की गलती, बल्लेबाज़ी टीम को अतिरिक्त रन।",
                     "No-ball! A costly error from the bowler and an extra run for the batting side.",
                     "No-ball! " + bowler + " से गलती—batting side को extra run मिलेगा।");
+            }
             if (outcome.extraType == ExtraType.Bye || outcome.extraType == ExtraType.LegBye)
             {
                 bool bye = outcome.extraType == ExtraType.Bye;
