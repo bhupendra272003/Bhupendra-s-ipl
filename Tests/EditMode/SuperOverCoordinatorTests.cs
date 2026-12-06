@@ -143,6 +143,33 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void OneUnsuccessfulReviewIsAllowedPerSuperOverInnings()
+        {
+            var game = Create();
+            NominateRoundOne(game);
+            Assert.IsTrue(game.RegisterUnsuccessfulReview());
+            Assert.IsFalse(game.RegisterUnsuccessfulReview());
+            BowlDots(game, 6);
+            game.StartSecondInnings();
+            Assert.AreEqual(0, game.UnsuccessfulReviewsUsed);
+            Assert.IsTrue(game.RegisterUnsuccessfulReview());
+        }
+
+        [Test]
+        public void AbandoningMidInningsPreservesPartialScoreAndLegalBalls()
+        {
+            var game = Create();
+            NominateRoundOne(game);
+            game.RecordDelivery(new DeliveryOutcome { strikerId = "m1", bowlerId = "c4", batterRuns = 2 });
+            game.AbandonAsTie();
+            Assert.AreEqual(SuperOverPhase.AbandonedAsTie, game.Phase);
+            Assert.AreEqual(1, game.RoundsPlayed);
+            Assert.IsTrue(game.Rounds[0].isAbandoned);
+            Assert.AreEqual(2, game.Rounds[0].firstInningsRuns);
+            Assert.AreEqual(1, game.Rounds[0].firstInningsLegalBalls);
+        }
+
+        [Test]
         public void AbandoningAfterATiedRoundDoesNotDuplicateRoundHistory()
         {
             var game = Create();
