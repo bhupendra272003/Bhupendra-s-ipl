@@ -110,10 +110,16 @@ namespace IPLLegends.Tournament
                 throw new InvalidOperationException("League matches use league points for an abandoned Super Over.");
             bool teamsMatch = (result.firstBattingTeamId == selected.homeTeamId && result.secondBattingTeamId == selected.awayTeamId) ||
                               (result.firstBattingTeamId == selected.awayTeamId && result.secondBattingTeamId == selected.homeTeamId);
+            int maxBalls = tournament.ExportSnapshot().oversPerSide * 6;
             if (!teamsMatch || result.firstInningsRuns != result.secondInningsRuns ||
                 !string.IsNullOrWhiteSpace(result.winnerTeamId) ||
-                result.oversPerSide != tournament.ExportSnapshot().oversPerSide)
-                throw new InvalidOperationException("The supplied match result does not represent a tied regulation result for the selected playoff fixture.");
+                result.oversPerSide != tournament.ExportSnapshot().oversPerSide ||
+                result.firstInningsLegalBalls < 0 || result.secondInningsLegalBalls < 0 ||
+                result.firstInningsLegalBalls > maxBalls || result.secondInningsLegalBalls > maxBalls ||
+                result.firstInningsWickets < 0 || result.firstInningsWickets > 10 ||
+                result.secondInningsWickets < 0 || result.secondInningsWickets > 10 ||
+                result.superOverSeries.regulationSecondBattingTeamId != result.secondBattingTeamId)
+                throw new InvalidOperationException("The supplied match result does not represent a valid tied regulation result for the selected playoff fixture.");
             tournament.ResolvePlayoffByLeaguePosition(activeFixtureId, series);
             TournamentFixture recorded = tournament.GetFixture(activeFixtureId);
             ClearActiveFixture();
