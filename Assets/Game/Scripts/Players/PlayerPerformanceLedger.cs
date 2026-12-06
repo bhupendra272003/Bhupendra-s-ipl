@@ -91,6 +91,31 @@ namespace IPLLegends.Players
             GetOrCreateMatch(playerId, teamId).battingInnings++;
         }
 
+        /// <summary>
+        /// Removes a not-yet-dismissed batter from the active innings when an eligible Impact Player
+        /// replaces them before they have batted. Historical match rows are retained for auditability.
+        /// </summary>
+        public bool RemoveBatterParticipation(string playerId, string teamId)
+        {
+            if (!inningsOpen) throw new InvalidOperationException("An open innings is required to replace a batter.");
+            if (string.IsNullOrWhiteSpace(playerId) || string.IsNullOrWhiteSpace(teamId))
+                throw new ArgumentException("Player and team IDs are required.");
+            if (inningsDismissed.Contains(playerId)) return false;
+            if (!inningsParticipants.Remove(playerId)) return false;
+
+            PlayerPerformanceRecord season = Find(playerId, teamId);
+            if (season != null && season.battingInnings > 0) season.battingInnings--;
+            foreach (MatchPlayerPerformance row in matchHistory)
+            {
+                if (row.matchId == currentMatchId && row.playerId == playerId && row.teamId == teamId)
+                {
+                    if (row.battingInnings > 0) row.battingInnings--;
+                    break;
+                }
+            }
+            return true;
+        }
+
         public void RegisterPlayerDisplayName(string playerId, string teamId, string displayName)
         {
             if (string.IsNullOrWhiteSpace(playerId) || string.IsNullOrWhiteSpace(teamId) || string.IsNullOrWhiteSpace(displayName)) return;
