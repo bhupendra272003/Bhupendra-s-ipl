@@ -1,4 +1,4 @@
-# M4 — Procedural Cricket World Blockout
+# 3D Cricket World Blockout
 
 ## Purpose
 This milestone creates a free, original scene blockout so the project can move into 3D iteration without importing paid or unlicensed stadium assets. It is deliberately a geometric foundation, not a finished photorealistic stadium.
