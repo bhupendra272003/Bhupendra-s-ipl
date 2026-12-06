@@ -179,8 +179,7 @@ namespace IPLLegends.Tournament
             if (fixture.stage == TournamentFixtureStage.League) throw new InvalidOperationException("This is not a playoff fixture.");
             EnsureScheduled(fixture);
             if (result == null) throw new ArgumentNullException(nameof(result));
-            bool superOverAbandoned = result != null && result.resultType == MatchResultType.Tie && result.superOverAbandoned;
-            if (result == null) throw new ArgumentNullException(nameof(result));
+            bool superOverAbandoned = result.resultType == MatchResultType.Tie && result.superOverAbandoned;
             if (result.resultType == MatchResultType.Tie && !superOverAbandoned)
                 throw new InvalidOperationException("A playoff tie must be resolved by a Super Over or marked abandoned.");
             ValidateMatchResult(fixture, result);
