@@ -76,7 +76,11 @@ namespace IPLLegends.Tests
             var series = new SuperOverSeriesSnapshot
             {
                 matchId = "tie-match", teamOneId = fixture.homeTeamId, teamTwoId = fixture.awayTeamId,
-                status = SuperOverSeriesStatus.Completed, winnerTeamId = fixture.homeTeamId
+                status = SuperOverSeriesStatus.Completed, winnerTeamId = fixture.homeTeamId,
+                rounds = new List<SuperOverRoundSnapshot>
+                {
+                    new SuperOverRoundSnapshot { roundNumber = 1, winnerTeamId = fixture.homeTeamId, isTied = false }
+                }
             };
             var result = RegulationTie(fixture.homeTeamId, fixture.awayTeamId, series);
             result.resultType = MatchResultType.SuperOverWinner;
@@ -99,7 +103,11 @@ namespace IPLLegends.Tests
             var series = new SuperOverSeriesSnapshot
             {
                 matchId = "playoff-tie", teamOneId = q1.homeTeamId, teamTwoId = q1.awayTeamId,
-                status = SuperOverSeriesStatus.Completed, winnerTeamId = q1.awayTeamId
+                status = SuperOverSeriesStatus.Completed, winnerTeamId = q1.awayTeamId,
+                rounds = new List<SuperOverRoundSnapshot>
+                {
+                    new SuperOverRoundSnapshot { roundNumber = 1, winnerTeamId = q1.awayTeamId, isTied = false }
+                }
             };
             var result = RegulationTie(q1.homeTeamId, q1.awayTeamId, series);
             result.resultType = MatchResultType.SuperOverWinner;
