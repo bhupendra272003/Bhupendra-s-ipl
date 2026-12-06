@@ -179,39 +179,45 @@ namespace IPLLegends.Tournament
             if (fixture.stage == TournamentFixtureStage.League) throw new InvalidOperationException("This is not a playoff fixture.");
             EnsureScheduled(fixture);
             if (result == null) throw new ArgumentNullException(nameof(result));
-            if (result.resultType == MatchResultType.Tie || string.IsNullOrWhiteSpace(result.winnerTeamId))
-                throw new InvalidOperationException("A playoff tie must be resolved before the next playoff stage can advance.");
+            bool superOverAbandoned = result != null && result.resultType == MatchResultType.Tie && result.superOverAbandoned;
+            if (result == null) throw new ArgumentNullException(nameof(result));
+            if (result.resultType == MatchResultType.Tie && !superOverAbandoned)
+                throw new InvalidOperationException("A playoff tie must be resolved by a Super Over or marked abandoned.");
             ValidateMatchResult(fixture, result);
             if (!TeamsMatchFixture(fixture, result.firstBattingTeamId, result.secondBattingTeamId))
                 throw new ArgumentException("Match teams do not match the playoff fixture.", nameof(result));
-            if (result.resultType == MatchResultType.Tie ||
-                (result.winnerTeamId != fixture.homeTeamId && result.winnerTeamId != fixture.awayTeamId))
-                throw new InvalidOperationException("A playoff tie must be resolved and the winner must be one of the two teams.");
 
-            fixture.winnerTeamId = result.winnerTeamId;
+            string resolvedWinner = superOverAbandoned
+                ? HigherLeagueStanding(fixture.homeTeamId, fixture.awayTeamId)
+                : result.winnerTeamId;
+            if (string.IsNullOrWhiteSpace(resolvedWinner) ||
+                (resolvedWinner != fixture.homeTeamId && resolvedWinner != fixture.awayTeamId))
+                throw new InvalidOperationException("A playoff winner must be one of the two scheduled teams.");
+
+            fixture.winnerTeamId = resolvedWinner;
             fixture.isTied = false;
             fixture.status = TournamentFixtureStatus.Completed;
             StorePlayoffScore(fixture, result);
-            string loser = result.winnerTeamId == fixture.homeTeamId ? fixture.awayTeamId : fixture.homeTeamId;
+            string loser = resolvedWinner == fixture.homeTeamId ? fixture.awayTeamId : fixture.homeTeamId;
 
             switch (fixture.stage)
             {
                 case TournamentFixtureStage.Qualifier1:
-                    data.qualifierOneWinner = result.winnerTeamId;
+                    data.qualifierOneWinner = resolvedWinner;
                     data.qualifierOneLoser = loser;
                     UpdatePlayoffSlot("Q2", true, data.qualifierOneLoser);
                     UpdatePlayoffSlot("FINAL", true, data.qualifierOneWinner);
                     break;
                 case TournamentFixtureStage.Eliminator:
-                    data.eliminatorWinner = result.winnerTeamId;
+                    data.eliminatorWinner = resolvedWinner;
                     UpdatePlayoffSlot("Q2", false, data.eliminatorWinner);
                     break;
                 case TournamentFixtureStage.Qualifier2:
-                    data.qualifierTwoWinner = result.winnerTeamId;
+                    data.qualifierTwoWinner = resolvedWinner;
                     UpdatePlayoffSlot("FINAL", false, data.qualifierTwoWinner);
                     break;
                 case TournamentFixtureStage.Final:
-                    data.championTeamId = result.winnerTeamId;
+                    data.championTeamId = resolvedWinner;
                     break;
             }
         }
@@ -271,24 +277,42 @@ namespace IPLLegends.Tournament
                 throw new ArgumentException("Match result contains invalid innings figures.", nameof(result));
             if (result.resultType == MatchResultType.Tie)
             {
-                if (result.winnerTeamId != null || result.firstInningsRuns != result.secondInningsRuns)
+                if (!string.IsNullOrWhiteSpace(result.winnerTeamId) || result.firstInningsRuns != result.secondInningsRuns)
                     throw new ArgumentException("A tied result must have equal scores and no winner.", nameof(result));
+                if (result.superOverAbandoned && result.superOversPlayed < 0)
+                    throw new ArgumentException("Super Over count cannot be negative.", nameof(result));
+                return;
             }
-            else
+            if (result.resultType == MatchResultType.SuperOverWinner)
             {
-                if (result.winnerTeamId != fixture.homeTeamId && result.winnerTeamId != fixture.awayTeamId)
-                    throw new ArgumentException("Winner must be one of the scheduled teams.", nameof(result));
-                bool secondBattingWon = result.resultType == MatchResultType.SecondBattingTeamWonByWickets;
-                bool firstBattingWon = result.resultType == MatchResultType.FirstBattingTeamWonByRuns;
-                if (!secondBattingWon && !firstBattingWon)
-                    throw new ArgumentException("Match result type is not supported.", nameof(result));
-                string expectedWinner = secondBattingWon ? result.secondBattingTeamId : result.firstBattingTeamId;
-                bool scoreSupportsResult = secondBattingWon
-                    ? result.secondInningsRuns > result.firstInningsRuns
-                    : result.firstInningsRuns > result.secondInningsRuns;
-                if (result.winnerTeamId != expectedWinner || !scoreSupportsResult)
-                    throw new ArgumentException("Winner and innings scores contradict the match result.", nameof(result));
+                if (result.firstInningsRuns != result.secondInningsRuns || result.superOversPlayed < 1 ||
+                    (result.winnerTeamId != fixture.homeTeamId && result.winnerTeamId != fixture.awayTeamId))
+                    throw new ArgumentException("A Super Over winner requires a tied regulation score, at least one Super Over and a valid winner.", nameof(result));
+                return;
             }
+
+            if (result.winnerTeamId != fixture.homeTeamId && result.winnerTeamId != fixture.awayTeamId)
+                throw new ArgumentException("Winner must be one of the scheduled teams.", nameof(result));
+            bool secondBattingWon = result.resultType == MatchResultType.SecondBattingTeamWonByWickets;
+            bool firstBattingWon = result.resultType == MatchResultType.FirstBattingTeamWonByRuns;
+            if (!secondBattingWon && !firstBattingWon)
+                throw new ArgumentException("Match result type is not supported.", nameof(result));
+            string expectedWinner = secondBattingWon ? result.secondBattingTeamId : result.firstBattingTeamId;
+            bool scoreSupportsResult = secondBattingWon
+                ? result.secondInningsRuns > result.firstInningsRuns
+                : result.firstInningsRuns > result.secondInningsRuns;
+            if (result.winnerTeamId != expectedWinner || !scoreSupportsResult)
+                throw new ArgumentException("Winner and innings scores contradict the match result.", nameof(result));
+        }
+
+        private string HigherLeagueStanding(string firstTeamId, string secondTeamId)
+        {
+            List<TournamentStanding> table = GetPointsTable();
+            int firstRank = table.FindIndex(x => x.teamId == firstTeamId);
+            int secondRank = table.FindIndex(x => x.teamId == secondTeamId);
+            if (firstRank < 0 || secondRank < 0)
+                throw new InvalidOperationException("Both playoff teams must exist in the league table.");
+            return firstRank < secondRank ? firstTeamId : secondTeamId;
         }
 
         private void StorePlayoffScore(TournamentFixture fixture, MatchResult result)
