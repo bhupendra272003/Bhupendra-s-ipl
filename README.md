@@ -55,3 +55,7 @@ This repository is independent. Do not modify the user's VyronOS or VYRON AI rep
 
 ## License
 Source licensing and asset licensing are tracked separately. Until a license is explicitly added, do not assume third-party IPL branding or player likeness rights are granted.
+
+
+### M16: Offline voice commentary
+Optional Android on-device Hindi/English text-to-speech is now prototyped on the M16 branch. It only selects installed voices that do not require a network connection; if a suitable voice is missing, the existing on-screen commentary remains available. See [M16 implementation notes](Documentation/M16_OFFLINE_VOICE_COMMENTARY.md). Unity and Android device validation are still pending.

@@ -19,10 +19,13 @@ namespace IPLLegends.Presentation
         private MatchCommentaryLine latest;
         public MatchCommentaryLanguage Language => language;
         public event Action<string> CommentaryChanged;
+        public event Action<string, CommentarySpeechPriority> SpeechRequested;
 
         public void Present(DeliveryOutcome outcome, MatchCommentaryContext context)
         {
-            PresentLine(MatchCommentaryEngine.Build(outcome, context));
+            CommentarySpeechPriority priority = outcome.isWicket || outcome.batterRuns >= 4
+                ? CommentarySpeechPriority.Important : CommentarySpeechPriority.Normal;
+            PresentLine(MatchCommentaryEngine.Build(outcome, context), priority);
         }
 
         public void Present(DeliveryOutcome outcome, MatchCommentaryContext context,
@@ -31,17 +34,19 @@ namespace IPLLegends.Presentation
             Present(outcome, context);
             if (additionalEvents == null) return;
             for (int i = 0; i < additionalEvents.Count; i++)
-                PresentLine(additionalEvents[i]);
+                PresentLine(additionalEvents[i], CommentarySpeechPriority.Important);
         }
 
-        private void PresentLine(MatchCommentaryLine line)
+        private void PresentLine(MatchCommentaryLine line, CommentarySpeechPriority speechPriority)
         {
             if (line == null) return;
             latest = line;
             feed.Enqueue(line);
             while (feed.Count > Mathf.Max(1, maximumFeedLines)) feed.Dequeue();
             Render();
-            CommentaryChanged?.Invoke(line.For(language));
+            string renderedLine = line.For(language);
+            CommentaryChanged?.Invoke(renderedLine);
+            SpeechRequested?.Invoke(renderedLine, speechPriority);
         }
         public void SetLanguage(MatchCommentaryLanguage nextLanguage) { language = nextLanguage; Render(); }
         public void CycleLanguage()
