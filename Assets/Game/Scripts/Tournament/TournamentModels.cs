@@ -17,6 +17,7 @@ namespace IPLLegends.Tournament
         public string awayTeamId;
         public string winnerTeamId;
         public bool isTied;
+        public bool decidedByLeaguePosition;
         public int homeRuns;
         public int awayRuns;
         public int homeLegalBalls;
