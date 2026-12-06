@@ -80,7 +80,7 @@ namespace IPLLegends.Players
                 foreach (var id in snapshot.inningsBowlers)
                     if (!string.IsNullOrWhiteSpace(id) && !ledger.inningsBowlers.Contains(id)) ledger.inningsBowlers.Add(id);
 
-            if (snapshot.matchIds != null)
+            if (snapshot.matchIds != null && snapshot.matchIds.Count > 0)
             {
                 foreach (var id in snapshot.matchIds)
                 {
@@ -88,6 +88,9 @@ namespace IPLLegends.Players
                         throw new ArgumentException("Performance snapshot contains an invalid or duplicate match ID.", nameof(snapshot));
                     ledger.matchIds.Add(id);
                 }
+                foreach (var item in ledger.matchHistory)
+                    if (!ledger.matchIds.Contains(item.matchId))
+                        throw new ArgumentException("Performance snapshot match history references an unregistered match ID.", nameof(snapshot));
             }
             else
             {
