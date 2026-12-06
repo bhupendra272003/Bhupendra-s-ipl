@@ -100,7 +100,13 @@ namespace IPLLegends.Presentation
             { SetStatus(decision.reason); RefreshEligibility(); return; }
             SetStatus("Impact Player registered: " + incoming.displayName + ". Update live XI/fielding references now.");
             if (applyButton != null) applyButton.interactable = false;
-            SubstitutionApplied?.Invoke(incoming, replaced, decision); RefreshEligibility();
+            SubstitutionApplied?.Invoke(incoming, replaced, decision);
+            // Keep the picker consistent with the state already committed by the rules service.
+            incomingOptions.RemoveAll(p => p == null || p.playerId == incoming.playerId);
+            replacedOptions.Remove(replaced);
+            replacedOptions.Add(incoming.playerId);
+            RefreshDropdowns();
+            RefreshEligibility();
         }
 
         private ImpactPlayerRequest BuildRequest(PlayerRecord incoming, string replaced)
