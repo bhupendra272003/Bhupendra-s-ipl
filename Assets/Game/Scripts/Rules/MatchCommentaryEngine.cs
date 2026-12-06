@@ -111,7 +111,7 @@ namespace IPLLegends.Rules
                 "OUT! " + batter + hasToWalk() + " " + en + " " + bowler + " delivers a crucial breakthrough!",
                 "OUT! " + batter + " की पारी खत्म। " + en + " " + bowler + " gets the breakthrough!");
         }
-        private static string hasToWalk() => "has to walk back.";
+        private static string hasToWalk() => " has to walk back.";
         private static MatchCommentaryLine Line(string hi, string en, string mixed) => new MatchCommentaryLine(hi,en,mixed);
         private static string SafeName(string value, string hi, string en) => string.IsNullOrWhiteSpace(value) ? hi + " / " + en : value.Trim();
         private static string DismissalHindi(WicketKind kind)
