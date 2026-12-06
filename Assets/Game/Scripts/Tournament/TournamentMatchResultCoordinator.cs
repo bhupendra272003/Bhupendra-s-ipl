@@ -120,7 +120,7 @@ namespace IPLLegends.Tournament
                 result.secondInningsWickets < 0 || result.secondInningsWickets > 10 ||
                 result.superOverSeries.regulationSecondBattingTeamId != result.secondBattingTeamId)
                 throw new InvalidOperationException("The supplied match result does not represent a valid tied regulation result for the selected playoff fixture.");
-            tournament.ResolvePlayoffByLeaguePosition(activeFixtureId, series);
+            tournament.ResolvePlayoffByLeaguePosition(activeFixtureId, series, result);
             TournamentFixture recorded = tournament.GetFixture(activeFixtureId);
             ClearActiveFixture();
             FixtureResultRecorded?.Invoke(recorded);
