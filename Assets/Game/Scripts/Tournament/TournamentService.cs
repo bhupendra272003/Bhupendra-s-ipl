@@ -341,8 +341,7 @@ namespace IPLLegends.Tournament
                     throw new ArgumentException("Super Over winner must be one of the scheduled teams.", nameof(result));
                 if (result.firstInningsRuns != result.secondInningsRuns ||
                     result.superOverSeries == null ||
-                    result.superOverSeries.status != SuperOverSeriesStatus.Completed ||
-                    result.superOverSeries.winnerTeamId != result.winnerTeamId ||
+                    !HasCompletedSuperOverWinner(result.superOverSeries, result.winnerTeamId) ||
                     !SuperOverTeamsMatchFixture(result.superOverSeries, fixture))
                     throw new ArgumentException("A Super Over winner requires a tied regulation score and a matching completed Super Over series for the scheduled teams.", nameof(result));
             }
@@ -457,6 +456,15 @@ namespace IPLLegends.Tournament
                 throw new InvalidOperationException("The playoff fixture is waiting for its qualifying teams.");
         }
 
+        private static bool HasCompletedSuperOverWinner(SuperOverSeriesSnapshot series, string winnerTeamId)
+        {
+            if (series == null || series.status != SuperOverSeriesStatus.Completed ||
+                string.IsNullOrWhiteSpace(winnerTeamId) || series.winnerTeamId != winnerTeamId ||
+                series.rounds == null || series.rounds.Count == 0) return false;
+            SuperOverRoundSnapshot lastRound = series.rounds[series.rounds.Count - 1];
+            return lastRound != null && !lastRound.isTied && lastRound.winnerTeamId == winnerTeamId;
+        }
+
         private static bool SuperOverTeamsMatchFixture(SuperOverSeriesSnapshot series, TournamentFixture fixture)
         {
             if (series == null) return false;
@@ -535,7 +543,7 @@ namespace IPLLegends.Tournament
                         throw new ArgumentException("An abandoned Super Over playoff fixture must use the league-position fallback.");
                     if (!fixture.isTied && fixture.superOverSeries.status == SuperOverSeriesStatus.Completed &&
                         !fixture.decidedByLeaguePosition &&
-                        fixture.winnerTeamId != fixture.superOverSeries.winnerTeamId)
+                        !HasCompletedSuperOverWinner(fixture.superOverSeries, fixture.winnerTeamId))
                         throw new ArgumentException("Fixture winner does not match the completed Super Over series.");
                 }
             }
