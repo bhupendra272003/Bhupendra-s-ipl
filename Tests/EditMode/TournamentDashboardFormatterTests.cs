@@ -37,6 +37,7 @@ namespace IPLLegends.Tests
             string text = TournamentTextFormatter.FormatPointsTable(tournament);
             StringAssert.Contains("TEAM", text);
             StringAssert.Contains("PTS", text);
+            StringAssert.Contains("W/FB", text);
             StringAssert.Contains(fixture.homeTeamId, text);
             StringAssert.Contains("+", text);
         }
