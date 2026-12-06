@@ -32,6 +32,7 @@ namespace IPLLegends.Presentation
         private bool rebuildingOptions;
         private bool listenersBound;
 
+        public event Func<PlayerRecord, string, ImpactPlayerDecision, bool> SubstitutionPreflight;
         public event Action<PlayerRecord, string, ImpactPlayerDecision> SubstitutionApplied;
 
         private void Awake()
@@ -214,6 +215,20 @@ namespace IPLLegends.Presentation
             }
 
             ImpactPlayerRequest request = BuildRequest(incoming, outgoingId, outgoing);
+            ImpactPlayerDecision preview = ImpactPlayerSubstitutionService.Validate(rules, teamState, request);
+            if (!preview.isAllowed)
+            {
+                SetEligibility(preview.reason);
+                if (applyButton != null) applyButton.interactable = false;
+                return;
+            }
+            if (!CanProceedWithMatchBridge(incoming, outgoingId, preview))
+            {
+                SetEligibility("The live match cannot apply this substitution at the current state or stoppage.");
+                if (applyButton != null) applyButton.interactable = false;
+                return;
+            }
+
             ImpactPlayerDecision decision;
             if (!ImpactPlayerSubstitutionService.Apply(rules, teamState, request, out decision))
             {
@@ -229,6 +244,18 @@ namespace IPLLegends.Presentation
             RebuildOptions();
             RefreshEligibility();
             if (applyButton != null) applyButton.interactable = false;
+        }
+
+        private bool CanProceedWithMatchBridge(PlayerRecord incoming, string outgoingId, ImpactPlayerDecision decision)
+        {
+            if (SubstitutionPreflight == null) return true;
+            Delegate[] listeners = SubstitutionPreflight.GetInvocationList();
+            foreach (Delegate listener in listeners)
+            {
+                var preflight = listener as Func<PlayerRecord, string, ImpactPlayerDecision, bool>;
+                if (preflight != null && !preflight(incoming, outgoingId, decision)) return false;
+            }
+            return true;
         }
 
         private ImpactPlayerRequest BuildRequest(PlayerRecord incoming, string outgoingId, PlayerRecord outgoing)
