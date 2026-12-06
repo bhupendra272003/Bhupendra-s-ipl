@@ -5,7 +5,7 @@
 - Player of the Tournament and MVP suggestions from season aggregates.
 - Emerging Player selection accepts a season-provided eligibility predicate; historic age/international caps are not assumed to be current.
 - Manager/award-panel override is supported for match and season award selection.
-- Scoring is transparent and game-defined. It is not presented as an official IPL award formula.
+- Player of the Match score combines runs, boundary impact, strike-rate contribution, wickets, dot balls, economy and fielding; manager/award-panel override remains available.\n- Player of the Tournament uses season aggregate performance. MVP has a separate contribution-points model for fours, sixes, wickets, dot balls, catches, stumpings, run-outs and assists.\n- Scoring is transparent and game-defined. It is not presented as an official IPL award formula.
 - uGUI PlayerAwardsPanel displays Player of the Match, Player of the Tournament and MVP when supplied with the relevant ledger.
 
 ## Impact Player
@@ -38,7 +38,7 @@ The profile is a versioned starting point and must be checked against the select
 
 ## Tests authored
 - Player of the Match selection and manager override.
-- Player of the Tournament aggregation.
+- Player of the Tournament aggregation, including players who move between franchises.\n- MVP category point calculation and Player of the Match override.
 - Impact Player nomination, one-use lockout, overseas restriction, reduced-overs restriction and batting-limit checks.
 - Ten primary stadiums, 2026 home assignments and RR alternate ground mapping.
 
