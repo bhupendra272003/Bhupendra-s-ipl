@@ -30,14 +30,13 @@ namespace IPLLegends.Presentation
         private readonly Dictionary<string, PlayerRecord> playersById = new Dictionary<string, PlayerRecord>();
         private bool configured;
         private bool rebuildingOptions;
+        private bool listenersBound;
 
         public event Action<PlayerRecord, string, ImpactPlayerDecision> SubstitutionApplied;
 
         private void Awake()
         {
-            if (applyButton != null) applyButton.onClick.AddListener(ApplySelection);
-            if (incomingPlayerDropdown != null) incomingPlayerDropdown.onValueChanged.AddListener(OnSelectionChanged);
-            if (replacedPlayerDropdown != null) replacedPlayerDropdown.onValueChanged.AddListener(OnSelectionChanged);
+            BindUiListeners();
             SetStatus("Select a nominated substitute and a current XI player.");
             SetEligibility("Waiting for match and roster data.");
             if (applyButton != null) applyButton.interactable = false;
@@ -45,9 +44,24 @@ namespace IPLLegends.Presentation
 
         private void OnDestroy()
         {
+            UnbindUiListeners();
+        }
+
+        private void BindUiListeners()
+        {
+            if (listenersBound) UnbindUiListeners();
+            if (applyButton != null) applyButton.onClick.AddListener(ApplySelection);
+            if (incomingPlayerDropdown != null) incomingPlayerDropdown.onValueChanged.AddListener(OnSelectionChanged);
+            if (replacedPlayerDropdown != null) replacedPlayerDropdown.onValueChanged.AddListener(OnSelectionChanged);
+            listenersBound = true;
+        }
+
+        private void UnbindUiListeners()
+        {
             if (applyButton != null) applyButton.onClick.RemoveListener(ApplySelection);
             if (incomingPlayerDropdown != null) incomingPlayerDropdown.onValueChanged.RemoveListener(OnSelectionChanged);
             if (replacedPlayerDropdown != null) replacedPlayerDropdown.onValueChanged.RemoveListener(OnSelectionChanged);
+            listenersBound = false;
         }
 
         public void Configure(ImpactPlayerRuleset ruleset, ImpactPlayerTeamState state, IList<PlayerRecord> roster,
@@ -74,6 +88,7 @@ namespace IPLLegends.Presentation
             }
 
             configured = rules != null && state != null;
+            BindUiListeners();
             RebuildOptions();
             RefreshEligibility();
             SetStatus(configured ? "Impact Player selection ready." : "Impact Player panel requires rules and team state.");
