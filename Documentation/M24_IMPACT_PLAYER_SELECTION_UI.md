@@ -21,3 +21,21 @@ The controller commits the domain ImpactPlayerTeamState through the existing rul
 
 ## Validation
 Static source review only. Unity compilation, EditMode/PlayMode tests, prefab/scene wiring, Android build and device testing have not been run.
+
+## M24 hardening pass
+- Added a stable placeholder row to both dropdowns so an unselected state cannot accidentally choose the first player.
+- Filters missing roster records, already-used substitutes and players already in the XI from incoming choices.
+- Filters outgoing choices to current XI members present in the local roster.
+- Added explicit RefreshOptions and SetMatchContext entry points for lineup/window changes.
+- Added EditMode interaction tests for applying a valid selection, event emission, state replacement and the unconfigured state.
+- Added a safe defensive-copy fixture lookup to the tournament engine and corrected the playoff tests to use it rather than calling List.Find on an IReadOnlyList.
+
+## Integration checklist
+1. Add a Canvas panel and two legacy uGUI Dropdown controls.
+2. Add an Apply Button and two Text controls (eligibility reason and status).
+3. Attach ImpactPlayerSelectionPanel and assign the five serialized references.
+4. At match setup, call Configure with the season ImpactPlayerRuleset, team's ImpactPlayerTeamState, complete local roster, current substitution window, innings, over number and overs format.
+5. Subscribe to SubstitutionApplied from the match lineup owner. Replace the outgoing player in active match roster/fielding/batting references and update the current bowler/batter slot where applicable.
+6. Before a new opportunity, call SetMatchContext. Call RefreshOptions after nominations or XI membership changes.
+
+Tests are authored, not executed. Unity compilation, EditMode execution, actual scene wiring, Android build, device testing and airplane-mode verification remain pending.
