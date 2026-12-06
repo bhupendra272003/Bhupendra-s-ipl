@@ -14,7 +14,15 @@ namespace IPLLegends.Tournament
         public int SeasonYear => data.seasonYear;
         public int OversPerSide => data.oversPerSide;
         public string ChampionTeamId => data.championTeamId;
-        public IReadOnlyList<TournamentFixture> Fixtures => data.fixtures;
+        public IReadOnlyList<TournamentFixture> Fixtures
+        {
+            get
+            {
+                var copy = new List<TournamentFixture>();
+                foreach (var fixture in data.fixtures) copy.Add(Clone(fixture));
+                return copy;
+            }
+        }
 
         private TournamentService() { }
 
@@ -53,6 +61,7 @@ namespace IPLLegends.Tournament
                 (snapshot.fixtures == null || snapshot.fixtures.Count == 0))
                 return new TournamentService();
 
+            if (string.IsNullOrWhiteSpace(snapshot.tournamentId)) throw new ArgumentException("Tournament ID is required.", nameof(snapshot));
             ValidateTeams(snapshot.teamIds);
             if (snapshot.oversPerSide != 5 && snapshot.oversPerSide != 10 && snapshot.oversPerSide != 20)
                 throw new ArgumentException("Tournament snapshot has an unsupported match format.", nameof(snapshot));
@@ -83,6 +92,7 @@ namespace IPLLegends.Tournament
             if (result == null) throw new ArgumentNullException(nameof(result));
             if (result.oversPerSide != data.oversPerSide)
                 throw new ArgumentException("Match format does not match the tournament rules.", nameof(result));
+            ValidateMatchResult(fixture, result);
             if (!TeamsMatchFixture(fixture, result.firstBattingTeamId, result.secondBattingTeamId))
                 throw new ArgumentException("Match teams do not match the scheduled fixture.", nameof(result));
 
@@ -168,12 +178,17 @@ namespace IPLLegends.Tournament
             if (result == null) throw new ArgumentNullException(nameof(result));
             if (result.resultType == MatchResultType.Tie || string.IsNullOrWhiteSpace(result.winnerTeamId))
                 throw new InvalidOperationException("A playoff tie must be resolved before the next playoff stage can advance.");
+            ValidateMatchResult(fixture, result);
             if (!TeamsMatchFixture(fixture, result.firstBattingTeamId, result.secondBattingTeamId))
                 throw new ArgumentException("Match teams do not match the playoff fixture.", nameof(result));
+            if (result.resultType == MatchResultType.Tie ||
+                (result.winnerTeamId != fixture.homeTeamId && result.winnerTeamId != fixture.awayTeamId))
+                throw new InvalidOperationException("A playoff tie must be resolved and the winner must be one of the two teams.");
 
             fixture.winnerTeamId = result.winnerTeamId;
             fixture.isTied = false;
             fixture.status = TournamentFixtureStatus.Completed;
+            StorePlayoffScore(fixture, result);
             string loser = result.winnerTeamId == fixture.homeTeamId ? fixture.awayTeamId : fixture.homeTeamId;
 
             switch (fixture.stage)
@@ -236,6 +251,42 @@ namespace IPLLegends.Tournament
                     homeTeamId = fixture.awayTeamId,
                     awayTeamId = fixture.homeTeamId
                 });
+        }
+
+        private void ValidateMatchResult(TournamentFixture fixture, MatchResult result)
+        {
+            if (result.oversPerSide != data.oversPerSide)
+                throw new ArgumentException("Match format does not match the tournament rules.", nameof(result));
+            int maxBalls = data.oversPerSide * 6;
+            if (result.firstInningsRuns < 0 || result.secondInningsRuns < 0 ||
+                result.firstInningsLegalBalls < 0 || result.secondInningsLegalBalls < 0 ||
+                result.firstInningsLegalBalls > maxBalls || result.secondInningsLegalBalls > maxBalls ||
+                result.firstInningsWickets < 0 || result.firstInningsWickets > 10 ||
+                result.secondInningsWickets < 0 || result.secondInningsWickets > 10)
+                throw new ArgumentException("Match result contains invalid innings figures.", nameof(result));
+            if (result.resultType == MatchResultType.Tie)
+            {
+                if (result.winnerTeamId != null || result.firstInningsRuns != result.secondInningsRuns)
+                    throw new ArgumentException("A tied result must have equal scores and no winner.", nameof(result));
+            }
+            else if (result.winnerTeamId != fixture.homeTeamId && result.winnerTeamId != fixture.awayTeamId)
+                throw new ArgumentException("Winner must be one of the scheduled teams.", nameof(result));
+        }
+
+        private void StorePlayoffScore(TournamentFixture fixture, MatchResult result)
+        {
+            if (result.firstBattingTeamId == fixture.homeTeamId)
+            {
+                fixture.homeRuns = result.firstInningsRuns; fixture.awayRuns = result.secondInningsRuns;
+                fixture.homeLegalBalls = result.firstInningsLegalBalls; fixture.awayLegalBalls = result.secondInningsLegalBalls;
+                fixture.homeAllOut = result.firstInningsAllOut; fixture.awayAllOut = result.secondInningsAllOut;
+            }
+            else
+            {
+                fixture.homeRuns = result.secondInningsRuns; fixture.awayRuns = result.firstInningsRuns;
+                fixture.homeLegalBalls = result.secondInningsLegalBalls; fixture.awayLegalBalls = result.firstInningsLegalBalls;
+                fixture.homeAllOut = result.secondInningsAllOut; fixture.awayAllOut = result.firstInningsAllOut;
+            }
         }
 
         private void ApplyPlayedPoints(string homeId, string awayId, bool tied, string winnerId)
@@ -335,13 +386,23 @@ namespace IPLLegends.Tournament
                 if (!Enum.IsDefined(typeof(TournamentFixtureStage), fixture.stage) ||
                     !Enum.IsDefined(typeof(TournamentFixtureStatus), fixture.status))
                     throw new ArgumentException("Tournament fixture contains an unknown stage or status.");
+                if (!string.IsNullOrWhiteSpace(fixture.homeTeamId) && !teamSet.Contains(fixture.homeTeamId))
+                    throw new ArgumentException("Tournament fixture contains an unknown home team.");
+                if (!string.IsNullOrWhiteSpace(fixture.awayTeamId) && !teamSet.Contains(fixture.awayTeamId))
+                    throw new ArgumentException("Tournament fixture contains an unknown away team.");
                 if (fixture.stage == TournamentFixtureStage.League ||
                     (!string.IsNullOrWhiteSpace(fixture.homeTeamId) && !string.IsNullOrWhiteSpace(fixture.awayTeamId)))
                 {
-                    if (!teamSet.Contains(fixture.homeTeamId) || !teamSet.Contains(fixture.awayTeamId) ||
+                    if (string.IsNullOrWhiteSpace(fixture.homeTeamId) || string.IsNullOrWhiteSpace(fixture.awayTeamId) ||
                         fixture.homeTeamId == fixture.awayTeamId)
                         throw new ArgumentException("Tournament fixture contains invalid teams.");
                 }
+                if (fixture.homeRuns < 0 || fixture.awayRuns < 0 || fixture.homeLegalBalls < 0 || fixture.awayLegalBalls < 0)
+                    throw new ArgumentException("Tournament fixture contains negative match figures.");
+                if (fixture.status == TournamentFixtureStatus.Completed &&
+                    !fixture.isTied && !string.IsNullOrWhiteSpace(fixture.winnerTeamId) &&
+                    fixture.winnerTeamId != fixture.homeTeamId && fixture.winnerTeamId != fixture.awayTeamId)
+                    throw new ArgumentException("Tournament fixture winner is not one of its teams.");
             }
             if (!string.IsNullOrWhiteSpace(data.championTeamId) && !teamSet.Contains(data.championTeamId))
                 throw new ArgumentException("Tournament champion is not registered.");
@@ -390,6 +451,7 @@ namespace IPLLegends.Tournament
 
         private static TournamentStanding Clone(TournamentStanding row)
         {
+            if (row == null) return null;
             return new TournamentStanding
             {
                 teamId = row.teamId, played = row.played, won = row.won, lost = row.lost,
@@ -401,6 +463,7 @@ namespace IPLLegends.Tournament
 
         private static TournamentFixture Clone(TournamentFixture fixture)
         {
+            if (fixture == null) return null;
             return new TournamentFixture
             {
                 fixtureId = fixture.fixtureId, roundNumber = fixture.roundNumber, stage = fixture.stage,
