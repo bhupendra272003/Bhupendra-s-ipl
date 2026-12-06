@@ -26,6 +26,12 @@ namespace IPLLegends.Tournament
 
         public TournamentFixture SelectFixture(string fixtureId)
         {
+            if (HasActiveFixture)
+            {
+                if (!string.Equals(activeFixtureId, fixtureId, StringComparison.Ordinal) ||
+                    !string.IsNullOrWhiteSpace(activeMatchId))
+                    throw new InvalidOperationException("Cancel or finish the active fixture before selecting another match.");
+            }
             TournamentFixture fixture = tournament.GetFixture(fixtureId);
             if (fixture.status != TournamentFixtureStatus.Scheduled)
                 throw new InvalidOperationException("Only a scheduled fixture can be selected for a new match.");
@@ -81,6 +87,8 @@ namespace IPLLegends.Tournament
 
         public void CancelSelection()
         {
+            if (!string.IsNullOrWhiteSpace(activeMatchId))
+                throw new InvalidOperationException("A bound match session must be completed or explicitly aborted by the match lifecycle before its fixture can be released.");
             ClearActiveFixture();
         }
 
