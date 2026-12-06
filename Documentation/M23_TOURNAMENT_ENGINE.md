@@ -28,3 +28,6 @@
 
 ## Validation
 Static source review and authored tests only. Unity compilation, EditMode/PlayMode execution, full match-scene integration, Android build and device profiling have not been run.
+
+## Later rules correction (M27)
+The standings comparator was corrected to match the IPL 2026 tie-break sequence: points, wins, net run rate, then wickets taken per fair balls bowled. A deterministic team-ID fallback is used instead of a literal draw if all published criteria remain equal. Unresolved matches tied after an abandoned Super Over process award one point each and are excluded from NRR. See M27_SUPER_OVER_ENGINE.md.
