@@ -46,6 +46,7 @@ namespace IPLLegends.Players
         private readonly List<MatchPlayerPerformance> matchHistory = new List<MatchPlayerPerformance>();
         private readonly List<string> inningsParticipants = new List<string>();
         private readonly List<string> inningsBowlers = new List<string>();
+        private readonly List<string> matchIds = new List<string>();
         private string currentMatchId = string.Empty;
         private bool inningsOpen;
 
@@ -56,7 +57,11 @@ namespace IPLLegends.Players
         {
             if (string.IsNullOrWhiteSpace(matchId)) throw new ArgumentException("Match id is required.", nameof(matchId));
             if (inningsOpen) throw new InvalidOperationException("End the current innings before starting another match.");
-            currentMatchId = matchId.Trim();
+            string normalizedId = matchId.Trim();
+            if (matchIds.Contains(normalizedId))
+                throw new InvalidOperationException("This match ID has already been recorded in the season ledger.");
+            currentMatchId = normalizedId;
+            matchIds.Add(normalizedId);
             BeginInnings();
         }
 
@@ -64,6 +69,8 @@ namespace IPLLegends.Players
         {
             if (string.IsNullOrWhiteSpace(currentMatchId))
                 throw new InvalidOperationException("BeginMatch must be called before beginning an innings.");
+            if (inningsOpen)
+                throw new InvalidOperationException("End the current innings before beginning another innings.");
             inningsParticipants.Clear();
             inningsBowlers.Clear();
             inningsOpen = true;
