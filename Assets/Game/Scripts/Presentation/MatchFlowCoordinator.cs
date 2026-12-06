@@ -63,6 +63,9 @@ namespace IPLLegends.Presentation
             performanceLedger.BeginMatch(string.IsNullOrWhiteSpace(matchId) ? "match_01" : matchId);
             performanceLedger.RegisterBatterParticipation(strikerId, battingTeam);
             performanceLedger.RegisterBatterParticipation(nonStrikerId, battingTeam);
+            performanceLedger.RegisterPlayerDisplayName(strikerId, battingTeam, strikerName);
+            performanceLedger.RegisterPlayerDisplayName(nonStrikerId, battingTeam, nonStrikerName);
+            performanceLedger.RegisterPlayerDisplayName(bowlerId, bowlingTeam, bowlerName);
             scoring.ScoreChanged += HandleScoreChanged;
             scoring.InningsCompleted += HandleInningsCompleted;
             RenderHud();
@@ -242,6 +245,7 @@ namespace IPLLegends.Presentation
             if (strikerSlotEmpty) { strikerId = playerId; strikerName = displayName; }
             else { nonStrikerId = playerId; nonStrikerName = displayName; }
             performanceLedger.RegisterBatterParticipation(playerId, battingTeam);
+            performanceLedger.RegisterPlayerDisplayName(playerId, battingTeam, displayName);
             strikerSlotEmpty = false;
             pendingBatterChange = false;
             if (!flow.CompleteBatterChange()) return false;
@@ -255,6 +259,7 @@ namespace IPLLegends.Presentation
             if (!pendingBowlerChange || string.IsNullOrWhiteSpace(playerId) || playerId == bowlerId) return false;
             if (!BowlingRules.CanStartOver(inningsOvers, scoring.GetBowlerLegalBalls(playerId) / 6)) return false;
             bowlerId = playerId; bowlerName = displayName;
+            performanceLedger.RegisterPlayerDisplayName(playerId, bowlingTeam, displayName);
             pendingBowlerChange = false;
             if (!flow.CompleteBowlerChange()) return false;
             lastStatus = "Ready";
