@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using IPLLegends.Rules;
@@ -18,26 +19,49 @@ namespace IPLLegends.Presentation
         [SerializeField] private Text playoffBracketText;
         [SerializeField] private Text championText;
         [SerializeField] private Text statusText;
+        [SerializeField] private Text selectedFixtureText;
         [Header("Actions")]
         [SerializeField] private Button generatePlayoffsButton;
+        [SerializeField] private Dropdown fixtureDropdown;
 
         private TournamentService tournament;
+        private readonly List<string> visibleFixtureIds = new List<string>();
+        private bool rebuildingFixtureDropdown;
+        private bool listenersBound;
         public event Action<TournamentSnapshot> TournamentChanged;
+        public event Action<TournamentFixture> FixtureSelected;
 
         private void OnEnable()
         {
-            if (generatePlayoffsButton != null) generatePlayoffsButton.onClick.AddListener(GeneratePlayoffs);
+            BindListeners();
             Refresh();
         }
 
         private void OnDisable()
         {
+            UnbindListeners();
+        }
+
+        private void BindListeners()
+        {
+            if (listenersBound) return;
+            if (generatePlayoffsButton != null) generatePlayoffsButton.onClick.AddListener(GeneratePlayoffs);
+            if (fixtureDropdown != null) fixtureDropdown.onValueChanged.AddListener(OnFixtureChanged);
+            listenersBound = true;
+        }
+
+        private void UnbindListeners()
+        {
             if (generatePlayoffsButton != null) generatePlayoffsButton.onClick.RemoveListener(GeneratePlayoffs);
+            if (fixtureDropdown != null) fixtureDropdown.onValueChanged.RemoveListener(OnFixtureChanged);
+            listenersBound = false;
         }
 
         public void Bind(TournamentService service)
         {
             tournament = service;
+            UnbindListeners();
+            BindListeners();
             SetStatus(tournament == null ? "No tournament loaded." : "Tournament loaded.");
             Refresh();
         }
@@ -51,6 +75,8 @@ namespace IPLLegends.Presentation
                 SetText(fixtureListText, "No fixtures available.");
                 SetText(playoffBracketText, "Playoffs not generated.");
                 SetText(championText, "Champion: —");
+                SetText(selectedFixtureText, "No fixture selected.");
+                RebuildFixtureDropdown(null);
                 if (generatePlayoffsButton != null) generatePlayoffsButton.interactable = false;
                 return;
             }
@@ -61,6 +87,7 @@ namespace IPLLegends.Presentation
             SetText(fixtureListText, TournamentTextFormatter.FormatFixtures(tournament));
             SetText(playoffBracketText, TournamentTextFormatter.FormatPlayoffBracket(tournament));
             SetText(championText, TournamentTextFormatter.FormatChampion(tournament));
+            RebuildFixtureDropdown(tournament);
             if (generatePlayoffsButton != null)
                 generatePlayoffsButton.interactable = CanGeneratePlayoffs(tournament);
         }
@@ -106,6 +133,52 @@ namespace IPLLegends.Presentation
             }
         }
 
+        private void RebuildFixtureDropdown(TournamentService service)
+        {
+            visibleFixtureIds.Clear();
+            if (fixtureDropdown == null) return;
+            var options = new List<string> { "Select a fixture" };
+            if (service != null)
+            {
+                foreach (TournamentFixture fixture in service.Fixtures)
+                {
+                    visibleFixtureIds.Add(fixture.fixtureId);
+                    options.Add(fixture.fixtureId + " | " + fixture.homeTeamId + " vs " + fixture.awayTeamId +
+                        " | " + fixture.stage + " | " + fixture.status);
+                }
+            }
+
+            rebuildingFixtureDropdown = true;
+            fixtureDropdown.ClearOptions();
+            fixtureDropdown.AddOptions(options);
+            fixtureDropdown.value = 0;
+            fixtureDropdown.interactable = visibleFixtureIds.Count > 0;
+            SetText(selectedFixtureText, visibleFixtureIds.Count > 0 ? "Select a fixture to view details." : "No fixtures available.");
+            fixtureDropdown.RefreshShownValue();
+            rebuildingFixtureDropdown = false;
+        }
+
+        private void OnFixtureChanged(int optionIndex)
+        {
+            if (rebuildingFixtureDropdown || tournament == null || optionIndex <= 0 ||
+                optionIndex > visibleFixtureIds.Count) return;
+            TournamentFixture fixture = tournament.GetFixture(visibleFixtureIds[optionIndex - 1]);
+            SetText(selectedFixtureText, FormatSelectedFixture(fixture));
+            FixtureSelected?.Invoke(fixture);
+        }
+
+        private static string FormatSelectedFixture(TournamentFixture fixture)
+        {
+            string score = fixture.status == TournamentFixtureStatus.Scheduled
+                ? "Not played"
+                : fixture.homeTeamId + " " + fixture.homeRuns + " vs " + fixture.awayRuns + " " + fixture.awayTeamId;
+            string winner = string.IsNullOrWhiteSpace(fixture.winnerTeamId)
+                ? string.Empty
+                : "\nWinner: " + fixture.winnerTeamId;
+            return fixture.fixtureId + "\nStage: " + fixture.stage + "\nStatus: " + fixture.status +
+                "\nScore: " + score + winner;
+        }
+
         private void NotifyChanged()
         {
             Refresh();
@@ -115,11 +188,17 @@ namespace IPLLegends.Presentation
         private static bool CanGeneratePlayoffs(TournamentService service)
         {
             TournamentSnapshot snapshot = service.ExportSnapshot();
-            if (snapshot.playoffsGenerated || snapshot.fixtures == null) return false;
+            if (snapshot.playoffsGenerated || snapshot.fixtures == null ||
+                snapshot.teamIds == null || snapshot.teamIds.Count != 10 ||
+                snapshot.standings == null || snapshot.standings.Count != 10) return false;
+            int leagueFixtures = 0;
             foreach (TournamentFixture fixture in snapshot.fixtures)
-                if (fixture.stage == TournamentFixtureStage.League &&
-                    fixture.status == TournamentFixtureStatus.Scheduled) return false;
-            return true;
+            {
+                if (fixture.stage != TournamentFixtureStage.League) continue;
+                leagueFixtures++;
+                if (fixture.status == TournamentFixtureStatus.Scheduled) return false;
+            }
+            return leagueFixtures == 90;
         }
 
         private void EnsureTournament()

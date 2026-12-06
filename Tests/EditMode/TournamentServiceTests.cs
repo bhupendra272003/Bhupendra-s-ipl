@@ -103,6 +103,23 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void EmptyTournamentCannotGeneratePlayoffs()
+        {
+            var empty = TournamentService.FromSnapshot(new TournamentSnapshot());
+            Assert.Throws<InvalidOperationException>(() => empty.GeneratePlayoffs());
+        }
+
+        [Test]
+        public void FixtureCollectionReturnsDefensiveCopies()
+        {
+            var tournament = TournamentService.CreateDoubleRoundRobin("IPL-2026", 2026, 20, Teams());
+            var fixture = tournament.Fixtures[0];
+            string originalHome = fixture.homeTeamId;
+            fixture.homeTeamId = "MUTATED";
+            Assert.AreEqual(originalHome, tournament.GetFixture(fixture.fixtureId).homeTeamId);
+        }
+
+        [Test]
         public void SnapshotRejectsDuplicateFixtureIds()
         {
             var s = TournamentService.CreateDoubleRoundRobin("IPL-2026", 2026, 20, Teams()).ExportSnapshot();

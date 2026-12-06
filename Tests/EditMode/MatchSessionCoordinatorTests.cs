@@ -2,6 +2,7 @@ using System;
 using NUnit.Framework;
 using IPLLegends.Players;
 using IPLLegends.Rules;
+using IPLLegends.Tournament;
 
 namespace IPLLegends.Tests
 {
@@ -84,6 +85,54 @@ namespace IPLLegends.Tests
 
             Assert.AreEqual(MatchResultType.Tie, match.Result.resultType);
             Assert.IsNull(match.Result.winnerTeamId);
+        }
+
+        [Test]
+        public void RegulationTieCanBeResolvedByCompletedRepeatedSuperOverService()
+        {
+            var match = new MatchSessionCoordinator("superover-match", "A", "B", "A", 5, 1);
+            match.Start();
+            match.RegisterDelivery(Wicket("a1", "b1", 0), "a2");
+            match.CloseInnings(null, null);
+            match.StartSecondInnings();
+            match.RegisterDelivery(Wicket("b1", "a1", 0), "b2");
+            match.CloseInnings(null, null);
+            Assert.AreEqual(MatchResultType.Tie, match.Result.resultType);
+
+            var series = new SuperOverSeriesService("superover-match", "A", "B", "B",
+                new[] { "a1", "a2", "a3", "aBowler" },
+                new[] { "b1", "b2", "b3", "bBowler" });
+            series.NominateTeam("A", new[] { "a1", "a2", "a3" }, "aBowler", "ball-A", "north");
+            series.NominateTeam("B", new[] { "b1", "b2", "b3" }, "bBowler", "ball-B", "south");
+            series.StartRound();
+            for (int i = 0; i < 6; i++)
+                series.RegisterDelivery(new DeliveryOutcome { strikerId = "b1", bowlerId = "aBowler" });
+            series.RegisterDelivery(new DeliveryOutcome { strikerId = "a1", bowlerId = "bBowler", batterRuns = 1 });
+
+            match.ResolveTieWithSuperOver(series);
+            Assert.AreEqual(MatchResultType.SuperOverWinner, match.Result.resultType);
+            Assert.AreEqual("A", match.Result.winnerTeamId);
+            Assert.AreEqual(SuperOverSeriesStatus.Completed, match.Result.superOverSeries.status);
+        }
+
+        [Test]
+        public void AbandonedSuperOverLeavesRegulationMatchTied()
+        {
+            var match = new MatchSessionCoordinator("abandoned-superover", "A", "B", "A", 5, 1);
+            match.Start();
+            match.RegisterDelivery(Wicket("a1", "b1", 0), "a2");
+            match.CloseInnings(null, null);
+            match.StartSecondInnings();
+            match.RegisterDelivery(Wicket("b1", "a1", 0), "b2");
+            match.CloseInnings(null, null);
+
+            var series = new SuperOverSeriesService("abandoned-superover", "A", "B", "B",
+                new[] { "a1", "a2", "a3" }, new[] { "b1", "b2", "b3" });
+            series.Abandon();
+            match.ResolveTieWithSuperOver(series);
+            Assert.AreEqual(MatchResultType.Tie, match.Result.resultType);
+            Assert.IsNull(match.Result.winnerTeamId);
+            Assert.AreEqual(SuperOverSeriesStatus.Abandoned, match.Result.superOverSeries.status);
         }
 
         [Test]

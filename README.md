@@ -88,3 +88,16 @@ Adjudicated match outcomes now feed player batting, bowling and fielding records
 - **M26:** tournament dashboard controller for standings, fixtures, playoffs, champion and result/persistence callbacks.
 
 These are feature-branch code foundations, not yet a complete playable loop. Unity compilation, EditMode/PlayMode test execution, scene/prefab wiring, Android builds and device profiling remain pending. See [M26 tournament dashboard notes](Documentation/M26_TOURNAMENT_DASHBOARD_UI.md) and [updated roadmap](Documentation/ROADMAP.md).
+
+
+## M27 — Super Over and tie resolution
+- Adds one-over/six-legal-ball, two-wicket Super Over innings with wide/no-ball legal-ball handling.
+- Repeats tied Super Overs with the batting order reversed, blocks previously dismissed batters and previous-round bowlers, reuses each team's selected ball and reverses the bowling end.
+- Connects completed/abandoned Super Over series to match results and tournament fixtures.
+- League Super Over winners receive the match win; abandoned series leave a tied result. Playoff ties with an abandoned Super Over can use the higher league-table position fallback.
+- See [M27 Super Over rules and integration](Documentation/M27_SUPER_OVER_RESOLUTION.md).
+
+The service is a domain foundation driven by adjudicated deliveries. Time intervals, match-referee cut-offs, ball/end selection UI, mid-Super-Over save/resume, scene wiring, Unity test execution and Android validation remain pending.
+
+
+M27 also corrects the league table tie-break order (points → wins → NRR → wickets per fair ball), protects tournament state with defensive fixture copies, and adds a fixture selector to the dashboard. The Super Over domain preserves partial figures when a series is abandoned, but does not resume an in-progress Super Over after loading.

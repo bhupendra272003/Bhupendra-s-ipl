@@ -17,6 +17,8 @@ namespace IPLLegends.Tournament
         public string awayTeamId;
         public string winnerTeamId;
         public bool isTied;
+        public bool decidedByLeaguePosition;
+        public SuperOverSeriesSnapshot superOverSeries;
         public int homeRuns;
         public int awayRuns;
         public int homeLegalBalls;
@@ -39,6 +41,10 @@ namespace IPLLegends.Tournament
         public int ballsFaced;
         public int runsAgainst;
         public int ballsBowled;
+        public int wicketsTaken;
+        public int fairBallsBowled;
+
+        public float WicketsPerFairBall => fairBallsBowled <= 0 ? 0f : wicketsTaken / (float)fairBallsBowled;
 
         public float NetRunRate
         {
