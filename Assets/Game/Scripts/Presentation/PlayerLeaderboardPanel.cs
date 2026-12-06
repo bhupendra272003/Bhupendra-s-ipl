@@ -50,7 +50,7 @@ namespace IPLLegends.Presentation
             foreach (var entry in entries)
             {
                 var p = entry.performance;
-                text.Append(entry.rank).Append(". ").Append(p.playerId).Append("  ");
+                text.Append(entry.rank).Append(". ").Append(string.IsNullOrWhiteSpace(p.displayName) ? p.playerId : p.displayName).Append("  ");
                 text.Append(Primary(categories[categoryIndex], p)).AppendLine();
             }
             if (entries.Count == 0) text.AppendLine("No qualified player records yet.");
