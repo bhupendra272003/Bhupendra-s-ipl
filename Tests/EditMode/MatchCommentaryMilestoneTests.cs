@@ -23,6 +23,13 @@ namespace IPLLegends.Tests
             context.previousTeamRuns=100;
             Assert.IsFalse(MatchCommentaryEngine.BuildMatchEvents(context).Exists(x => x.English.Contains("reaches 100")));
         }
+        [Test] public void PartnershipFiftyTriggersOnlyWhenCrossed()
+        {
+            var context = new MatchCommentaryContext { previousPartnershipRuns=49, partnershipRuns=50, runs=80, totalOvers=20, legalBalls=60 };
+            Assert.IsTrue(MatchCommentaryEngine.BuildMatchEvents(context).Exists(x => x.English.Contains("fifty-run partnership")));
+            context.previousPartnershipRuns=50;
+            Assert.IsFalse(MatchCommentaryEngine.BuildMatchEvents(context).Exists(x => x.English.Contains("fifty-run partnership")));
+        }
         [Test] public void PartnershipEndReportsActualPartnershipRuns()
         {
             var context = new MatchCommentaryContext { partnershipEnded=true, endedPartnershipRuns=47, endedPartnershipBalls=31, runs=85, totalOvers=20, legalBalls=120 };
