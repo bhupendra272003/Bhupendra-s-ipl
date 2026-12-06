@@ -76,7 +76,7 @@ namespace IPLLegends.Players
             if (inningsParticipants.Contains(playerId)) return;
             inningsParticipants.Add(playerId);
             GetOrCreate(playerId, teamId).battingInnings++;
-            GetOrCreateMatch(playerId, teamId);
+            GetOrCreateMatch(playerId, teamId).battingInnings++;
         }
 
         public void RegisterPlayerDisplayName(string playerId, string teamId, string displayName)
