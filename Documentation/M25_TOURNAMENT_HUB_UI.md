@@ -6,7 +6,8 @@
 - Renders all league and playoff fixtures in a selectable local dropdown.
 - Displays fixture stage, teams, match status, scores and winner when available.
 - Emits a FixtureSelected event so the match launcher can open the selected fixture.
-- Enables playoff generation only after all league fixtures are completed or marked no-result.
+- Enables playoff generation only after all 90 league fixtures are initialized and completed or marked no-result.
+- The domain service rejects playoff generation from empty, partial or malformed tournament snapshots; the UI keeps the action disabled for these states.
 - Calls the domain TournamentService to generate the Qualifier 1, Eliminator, Qualifier 2 and Final bracket.
 - Displays the champion after the Final result is recorded.
 - Keeps the tournament data in the domain service; the UI does not own a duplicate points table or fixture state.
