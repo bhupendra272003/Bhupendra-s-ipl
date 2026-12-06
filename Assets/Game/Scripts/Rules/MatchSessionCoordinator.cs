@@ -14,7 +14,7 @@ namespace IPLLegends.Rules
         Completed
     }
 
-    public enum MatchResultType { TeamOneWonByRuns, TeamTwoWonByWickets, Tie }
+    public enum MatchResultType { FirstBattingTeamWonByRuns, SecondBattingTeamWonByWickets, Tie }
 
     [Serializable]
     public sealed class MatchResult
@@ -101,8 +101,12 @@ namespace IPLLegends.Rules
             if (string.IsNullOrWhiteSpace(nonStrikerId) || nonStrikerId == outcome.strikerId)
                 throw new ArgumentException("A different non-striker ID is required.", nameof(nonStrikerId));
 
-            performanceLedger.RegisterBatterParticipation(nonStrikerId, BattingTeamId);
+            outcome.Validate();
+            if (string.IsNullOrWhiteSpace(outcome.strikerId) || string.IsNullOrWhiteSpace(outcome.bowlerId))
+                throw new ArgumentException("The delivery must identify its striker and bowler.", nameof(outcome));
+            // Commit authoritative scoring first so a quota rejection cannot add a phantom batter innings.
             InningsSnapshot snapshot = scoring.RegisterDelivery(outcome);
+            performanceLedger.RegisterBatterParticipation(nonStrikerId, BattingTeamId);
             performanceLedger.RegisterDelivery(outcome, BattingTeamId, BowlingTeamId);
             if (snapshot.isComplete)
                 Phase = Phase == MatchSessionPhase.FirstInnings
@@ -160,7 +164,7 @@ namespace IPLLegends.Rules
             if (secondInningsRuns >= firstInningsRuns + 1)
             {
                 result.winnerTeamId = result.secondBattingTeamId;
-                result.resultType = MatchResultType.TeamTwoWonByWickets;
+                result.resultType = MatchResultType.SecondBattingTeamWonByWickets;
                 result.winningMargin = maxWickets - secondInningsWickets;
                 result.summary = result.winnerTeamId + " won by " + result.winningMargin + " wickets.";
             }
@@ -172,7 +176,7 @@ namespace IPLLegends.Rules
             else
             {
                 result.winnerTeamId = firstBattingTeamId;
-                result.resultType = MatchResultType.TeamOneWonByRuns;
+                result.resultType = MatchResultType.FirstBattingTeamWonByRuns;
                 result.winningMargin = firstInningsRuns - secondInningsRuns;
                 result.summary = result.winnerTeamId + " won by " + result.winningMargin + " runs.";
             }
