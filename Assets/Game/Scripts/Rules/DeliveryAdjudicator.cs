@@ -51,6 +51,11 @@ namespace IPLLegends.Rules
                         // A wide reaching the boundary is four wides plus the one-run wide penalty.
                         extraRuns = 4;
                     }
+                    else if (input.completedRuns > 0)
+                    {
+                        // Runs completed while the ball remains a wide are additional wides.
+                        extraRuns += input.completedRuns;
+                    }
                     batterRuns = 0;
                     break;
                 case DeliveryCall.NoBall:
