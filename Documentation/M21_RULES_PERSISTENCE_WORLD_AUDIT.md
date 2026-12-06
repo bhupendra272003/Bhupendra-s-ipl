@@ -18,6 +18,7 @@
 - The generated outfield and pitch were render-only meshes with no collision surface. The ball could fall through the ground and never settle for adjudication.
 - Generated static mesh objects now receive MeshCollider components.
 - Generated materials are tracked and disposed when the world is rebuilt, cleared or the builder is destroyed, avoiding repeated editor/runtime material leaks.
+- The player mannequin builder had the same generated-material leak on every rebuild; it now tracks and disposes its kit/skin/pad/shoe materials and cleans up on destruction.
 - Tests assert that outfield/pitch collision surfaces exist and that rebuilding does not duplicate the generated root.
 
 ## Remaining audit limitations
