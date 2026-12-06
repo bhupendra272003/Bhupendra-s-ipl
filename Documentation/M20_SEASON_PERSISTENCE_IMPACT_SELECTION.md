@@ -6,6 +6,7 @@
 - Player statistics remain separated by player/team for franchise history while tournament aggregation combines a player’s totals across transfers.
 - Impact Player uGUI selection controller lists nominated, unused substitutes and current XI replacement candidates, validates the selected season rules and emits a successful substitution event for the live lineup owner.
 - Profile loading rethrows newer-schema errors instead of trying to recover an older backup over a newer save.
+- Delivery adjudication now keeps a no-ball penalty separate from bye/leg-bye classification, so the penalty is added to the innings while bye/leg-bye runs are not charged to the bowler; no-ball legal-ball and leaderboard accounting follow the combined outcome.
 
 ## Integration contract
 The Impact Player panel updates the authoritative ImpactPlayerTeamState through ImpactPlayerSubstitutionService.Apply. A scene match/lineup owner must subscribe to SubstitutionApplied and replace active player references, fielding slots and batter/bowler eligibility. The controller does not silently mutate MatchFlowCoordinator because the current prototype has no full XI/bench lineup owner and only runs one innings.
