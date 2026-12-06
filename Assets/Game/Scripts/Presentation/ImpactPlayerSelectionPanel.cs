@@ -68,8 +68,8 @@ namespace IPLLegends.Presentation
                 foreach (PlayerRecord player in roster)
                 {
                     if (player == null || string.IsNullOrWhiteSpace(player.playerId)) continue;
-                    player.Normalize();
-                    playersById[player.playerId] = player;
+                    if (!playersById.ContainsKey(player.playerId))
+                        playersById.Add(player.playerId, player);
                 }
             }
 
@@ -221,6 +221,7 @@ namespace IPLLegends.Presentation
             return new ImpactPlayerRequest
             {
                 incomingPlayer = incoming,
+                replacedPlayer = outgoing,
                 replacedPlayerId = outgoingId,
                 window = window,
                 inningsNumber = inningsNumber,
@@ -244,7 +245,9 @@ namespace IPLLegends.Presentation
 
         private static string FormatPlayer(PlayerRecord player)
         {
-            return player.displayName + " (" + player.countryCode + ") — " + player.role;
+            string name = string.IsNullOrWhiteSpace(player.displayName) ? player.playerId : player.displayName.Trim();
+            string country = string.IsNullOrWhiteSpace(player.countryCode) ? "Unknown" : player.countryCode.Trim().ToUpperInvariant();
+            return name + " (" + country + ") — " + player.role;
         }
 
         private void SetEligibility(string value)
