@@ -1,7 +1,7 @@
 # M27 — Super Over and tie resolution
 
 ## IPL 2026 rules represented
-Research basis: IPL 2026 Match Playing Conditions, Appendix F (effective 1 March 2026), and clauses 16.3, 16.10 and 16.11.
+Research basis: IPL 2026 Match Playing Conditions, Appendix F (effective 1 March 2026), and clauses 16.3, 16.10, 16.11 and 16.12. Official PDF: https://documents.iplt20.com/bcci/documents/1775736835406_TATA_IPL_2026_Match_Playing_Conditions.pdf
 
 - The team that batted second in the regulation match bats first in the first Super Over.
 - Each team faces up to six legal balls; two wickets end that innings early.
