@@ -47,3 +47,6 @@ Relevant clauses include: one over per side and two wickets end an innings; regu
 
 ## Validation
 Static source review and tests authored only. Unity compilation, EditMode/PlayMode execution, full scene integration, Android build and device testing have not been run.
+
+## M27 audit correction — league table ordering
+The earlier tournament implementation sorted equal-points teams by NRR before wins. The IPL 2026 playing conditions specify this order: points, wins, NRR, wickets taken per fair balls bowled, then drawing lots. The standings model now tracks wickets taken and fair balls bowled from regulation innings and compares wins before NRR, then wicket rate. The final deterministic team-ID fallback is a game reproducibility choice rather than an official IPL tie-break.
