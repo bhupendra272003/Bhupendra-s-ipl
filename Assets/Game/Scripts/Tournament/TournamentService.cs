@@ -482,8 +482,9 @@ namespace IPLLegends.Tournament
                 throw new ArgumentException("Super Over snapshot metadata is incomplete.");
             if (series.status == SuperOverSeriesStatus.Completed &&
                 (string.IsNullOrWhiteSpace(series.winnerTeamId) ||
-                 (series.winnerTeamId != fixture.homeTeamId && series.winnerTeamId != fixture.awayTeamId)))
-                throw new ArgumentException("Completed Super Over snapshot has an invalid winner.");
+                 (series.winnerTeamId != fixture.homeTeamId && series.winnerTeamId != fixture.awayTeamId) ||
+                 series.rounds.Count == 0 || series.rounds[series.rounds.Count - 1].winnerTeamId != series.winnerTeamId))
+                throw new ArgumentException("Completed Super Over snapshot has an invalid winner or final round.");
             if (series.status == SuperOverSeriesStatus.Abandoned && !string.IsNullOrWhiteSpace(series.winnerTeamId))
                 throw new ArgumentException("An abandoned Super Over cannot have a winner.");
 
@@ -502,13 +503,22 @@ namespace IPLLegends.Tournament
                 ValidateSuperOverInnings(round.firstInnings, round.firstBattingTeamId, round.secondBattingTeamId);
                 if (round.secondInnings != null)
                     ValidateSuperOverInnings(round.secondInnings, round.secondBattingTeamId, round.firstBattingTeamId);
-                if (round.isTied && (round.firstInnings == null || round.secondInnings == null ||
+                if (round.isTied && (round.isAbandoned || round.firstInnings == null || round.secondInnings == null ||
                     round.firstInnings.runs != round.secondInnings.runs || !round.firstInnings.isComplete ||
                     !round.secondInnings.isComplete || !string.IsNullOrWhiteSpace(round.winnerTeamId)))
                     throw new ArgumentException("A tied Super Over round must contain two completed equal-score innings.");
-                if (!string.IsNullOrWhiteSpace(round.winnerTeamId) &&
-                    round.winnerTeamId != round.firstBattingTeamId && round.winnerTeamId != round.secondBattingTeamId)
-                    throw new ArgumentException("Super Over round winner is not one of its teams.");
+                if (round.isAbandoned && !string.IsNullOrWhiteSpace(round.winnerTeamId))
+                    throw new ArgumentException("An abandoned Super Over round cannot have a winner.");
+                if (!string.IsNullOrWhiteSpace(round.winnerTeamId))
+                {
+                    if (round.winnerTeamId != round.firstBattingTeamId && round.winnerTeamId != round.secondBattingTeamId)
+                        throw new ArgumentException("Super Over round winner is not one of its teams.");
+                    if (round.firstInnings == null || round.secondInnings == null ||
+                        !round.firstInnings.isComplete || !round.secondInnings.isComplete ||
+                        (round.winnerTeamId == round.firstBattingTeamId && round.firstInnings.runs <= round.secondInnings.runs) ||
+                        (round.winnerTeamId == round.secondBattingTeamId && round.secondInnings.runs <= round.firstInnings.runs))
+                        throw new ArgumentException("Super Over round winner contradicts the innings scores.");
+                }
             }
             if (series.currentRoundNumber < series.rounds.Count)
                 throw new ArgumentException("Super Over current round number precedes its stored history.");
