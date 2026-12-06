@@ -87,6 +87,8 @@ namespace IPLLegends.Presentation
                 return fixture.superOverSeries != null && fixture.superOverSeries.status == SuperOverSeriesStatus.Abandoned
                     ? "Tied — Super Over abandoned"
                     : "Tied — awaiting tie-break";
+            if (fixture.decidedByLeaguePosition)
+                return "Resolved by league-table position | Winner: " + fixture.winnerTeamId;
             string resolution = fixture.decidedByLeaguePosition ? " (league-table fallback)" :
                 fixture.superOverSeries != null ? " (Super Over)" : string.Empty;
             return fixture.homeRuns + "/" + BallsText(fixture.homeLegalBalls) +
