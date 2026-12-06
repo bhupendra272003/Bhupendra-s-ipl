@@ -14,7 +14,7 @@ namespace IPLLegends.Presentation
         private RectTransform rectTransform;
         private Camera eventCamera;
 
-        private void Awake() { rectTransform = transform as RectTransform; }
+        private void Awake() { rectTransform = GetComponent<RectTransform>(); }
 
         public void OnPointerDown(PointerEventData eventData)
         {
@@ -47,7 +47,7 @@ namespace IPLLegends.Presentation
 
             // Left/right is line; bottom (batter end) is yorker, top (bowler end) is short.
             Line01 = (x01 * 2f) - 1f;
-            Length01 = 1f - y01;
+            Length01 = y01;
             TargetChanged?.Invoke(Line01, Length01);
         }
     }
