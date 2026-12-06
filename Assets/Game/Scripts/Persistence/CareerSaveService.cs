@@ -5,13 +5,14 @@ using System.Text;
 using UnityEngine;
 using IPLLegends.Core;
 using IPLLegends.Franchise;
+using IPLLegends.Tournament;
 
 namespace IPLLegends.Persistence
 {
     /// <summary>Local-only career slot storage. Each career has an independent JSON file and backup.</summary>
     public sealed class CareerSaveService
     {
-        private const int CurrentSchemaVersion = 2;
+        private const int CurrentSchemaVersion = 3;
         private readonly string directory;
 
         public CareerSaveService(string rootDirectory = null)
@@ -134,6 +135,8 @@ namespace IPLLegends.Persistence
             if (career.seasonPerformance == null) career.seasonPerformance = new IPLLegends.Players.PlayerPerformanceLedgerSnapshot();
             // Validate and normalize nested statistics before a save can overwrite the last known-good file.
             career.seasonPerformance = IPLLegends.Players.PlayerPerformanceLedger.FromSnapshot(career.seasonPerformance).ExportSnapshot();
+            if (career.tournament == null) career.tournament = new TournamentSnapshot();
+            career.tournament = TournamentService.FromSnapshot(career.tournament).ExportSnapshot();
             career.completedMilestones = career.completedMilestones ?? new List<string>();
             career.schemaVersion = CurrentSchemaVersion;
             FranchiseService.ValidateBranding(career.franchise.branding);
