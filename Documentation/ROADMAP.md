@@ -8,6 +8,14 @@
 - [ ] **M6 — 3D cricket foundation:** URP scene, stadium blockout, player rigs, cameras, animation state machines and input.
 - [ ] **M7 — Match engine:** batting, bowling, fielding, wicketkeeping, running, physics, score resolution and AI.
 - [ ] **M8 — Presentation:** home/away kits, grounds, pitch/weather/day-night, crowd, commentary, sound and UI.
+
+## M3 presentation foundation (prototype)
+- [x] Add read-only match HUD state and score/overs/target/RRR presenter.
+- [x] Add touch-input router between UI panels and gameplay subscribers.
+- [x] Add safe-area fitter for mobile display cutouts.
+- [x] Add lightweight follow-camera fallback for early scene blockout.
+- [x] Add EditMode tests for legal-ball overs and required run rate.
+- [ ] Build the actual Unity scene, assign Inspector references and run Unity tests on device.
 - [ ] **M9 — Career depth:** player growth, scouting, injuries, fatigue, staff impact, contracts and season progression.
 - [ ] **M10 — Android optimization and release:** device profiling, quality tiers, memory/thermal tuning, offline integrity, QA and APK/AAB.
 
