@@ -77,6 +77,8 @@ namespace IPLLegends.Tournament
                     runs = Runs,
                     wickets = Wickets,
                     legalBalls = LegalBalls,
+                    isComplete = IsComplete,
+                    completionReason = CompletionReason,
                     dismissedBatterIds = new List<string>(dismissed)
                 };
             }
@@ -250,8 +252,18 @@ namespace IPLLegends.Tournament
                 throw new InvalidOperationException("A completed Super Over series cannot be abandoned.");
             if (data.status == SuperOverSeriesStatus.Abandoned)
                 throw new InvalidOperationException("The Super Over series is already abandoned.");
+            if (activeRound != null && activeInnings != null)
+            {
+                if (data.status == SuperOverSeriesStatus.FirstInnings)
+                    activeRound.firstInnings = activeInnings.ExportResult();
+                else if (data.status == SuperOverSeriesStatus.SecondInnings)
+                    activeRound.secondInnings = activeInnings.ExportResult();
+                data.rounds.Add(Clone(activeRound));
+            }
             data.status = SuperOverSeriesStatus.Abandoned;
             activeInnings = null;
+            firstInningsScorer = null;
+            activeRound = null;
         }
 
         public SuperOverSeriesSnapshot ExportSnapshot() => Clone(data);
@@ -376,6 +388,8 @@ namespace IPLLegends.Tournament
                 runs = source.runs,
                 wickets = source.wickets,
                 legalBalls = source.legalBalls,
+                isComplete = source.isComplete,
+                completionReason = source.completionReason,
                 dismissedBatterIds = source.dismissedBatterIds == null ? new List<string>() : new List<string>(source.dismissedBatterIds)
             };
         }
