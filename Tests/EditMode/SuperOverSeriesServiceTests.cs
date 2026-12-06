@@ -161,6 +161,8 @@ namespace IPLLegends.Tests
             series.Abandon();
             var snapshot = series.ExportSnapshot();
             Assert.AreEqual(1, snapshot.rounds[0].firstInnings.unsuccessfulReviewsUsed);
+            var cloned = SuperOverSeriesService.CloneSnapshot(snapshot);
+            Assert.AreEqual(1, cloned.rounds[0].firstInnings.unsuccessfulReviewsUsed);
         }
 
         [Test]
