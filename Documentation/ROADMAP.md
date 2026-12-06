@@ -8,6 +8,7 @@
 - [ ] **M6 — 3D cricket foundation:** URP scene, stadium blockout, player rigs, cameras, animation state machines and input.
 - [ ] **M7 — Match engine:** batting, bowling, fielding, wicketkeeping, running, physics, score resolution and AI.
 - [ ] **M8 — Presentation:** home/away kits, grounds, pitch/weather/day-night, crowd, commentary, sound and UI.
+- [ ] **M14 — Live commentary:** original Hindi + English broadcast-style text calls, language selection, score-aware situations and optional future offline voice output. Text engine and match-flow hook are prototyped; Unity validation and HUD wiring pending.
 
 ## M3 presentation foundation (prototype)
 - [x] Add read-only match HUD state and score/overs/target/RRR presenter.

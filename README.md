@@ -44,6 +44,7 @@ The repository already includes URP, Input System, uGUI, Cinemachine and Unity T
 - **M11:** delivery adjudication foundation for fair/wide/no-ball calls, four/six classification, catch/run-out decision helpers, boundary and wicket event detectors on `feature/m11-umpire-adjudication`.
 - **M12:** match-flow coordinator and deterministic delivery state machine connect launch, ball settlement, adjudication, scoring, basic strike rotation, batter/bowler change gates and HUD refresh on `feature/m12-match-flow-integration`.
 - **M13:** PlayMode test assembly covers the adjudication → scoring → flow pipeline, over/bowler gating, target completion and prototype ball settlement on `feature/m13-playmode-validation`.
+- **M14:** original Hindi + English / Hindi / English situation-aware text commentary is connected to accepted match deliveries on `feature/m14-bilingual-commentary`; Unity validation and HUD scene wiring remain pending.
 - **Still not implemented:** calibrated automatic wide/no-ball and boundary decisions, complete catch/run-out/fielding play, running and crease tracking, full scorecard, auction, tournament simulation, wired/validated Unity match scenes, production 3D assets/animations or installable APK.
 
 See [development roadmap](Documentation/ROADMAP.md).
