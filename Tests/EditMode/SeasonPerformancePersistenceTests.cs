@@ -6,6 +6,7 @@ using IPLLegends.Franchise;
 using IPLLegends.Persistence;
 using IPLLegends.Players;
 using IPLLegends.Rules;
+using UnityEngine;
 
 namespace IPLLegends.Tests
 {
@@ -28,6 +29,9 @@ namespace IPLLegends.Tests
             Assert.AreEqual(2, restored.GetPlayerMatchHistory("player-1").Count);
             Assert.AreEqual(1, restored.GetPlayerMatchHistory("player-1")[0].fours);
             Assert.AreEqual(1, restored.GetPlayerMatchHistory("player-1")[1].sixes);
+            restored.RegisterDelivery(new DeliveryOutcome { strikerId = "player-1", bowlerId = "bowler-b", batterRuns = 1 }, "team-b", "team-y");
+            Assert.AreEqual(2, restored.GetTournamentPlayerTotals().Find(p => p.playerId == "player-1").matches);
+            Assert.AreEqual(2, restored.GetTournamentPlayerTotals().Find(p => p.playerId == "player-1").battingInnings);
         }
 
         [Test]
@@ -46,6 +50,25 @@ namespace IPLLegends.Tests
             var award = PlayerAwardEngine.GetPlayerOfTheTournament(restored);
             Assert.AreEqual(2, loaded.schemaVersion); Assert.AreEqual("player-1", award.playerId);
             Assert.AreEqual(6, restored.GetTournamentPlayerTotals().Find(p => p.playerId == "player-1").runs);
+        }
+
+        [Test]
+        public void SchemaOneCareerMigratesWithoutLosingFranchiseData()
+        {
+            var saves = new CareerSaveService(directory);
+            var branding = new FranchiseBranding { franchiseName = "Legacy XI", shortName = "LXI", city = "Udaipur",
+                primaryColor = "#142B52", secondaryColor = "#F5B83D", homeGroundId = "sawai-mansingh" };
+            var franchise = FranchiseService.CreateFranchise(branding, 1000000, 700000, 100000);
+            var career = CareerSave.Create("Legacy Career", GameMode.FranchiseAuction, "IPL-2025", franchise);
+            career.schemaVersion = 1;
+            career.seasonPerformance = null;
+            Directory.CreateDirectory(directory);
+            File.WriteAllText(Path.Combine(directory, "career_" + career.careerId + ".json"), JsonUtility.ToJson(career));
+
+            var migrated = saves.LoadCareer(career.careerId);
+            Assert.AreEqual(2, migrated.schemaVersion);
+            Assert.IsNotNull(migrated.seasonPerformance);
+            Assert.AreEqual("Legacy XI", migrated.franchise.branding.franchiseName);
         }
 
         [Test]
