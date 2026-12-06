@@ -22,7 +22,21 @@ namespace IPLLegends.Presentation
 
         public void Present(DeliveryOutcome outcome, MatchCommentaryContext context)
         {
-            MatchCommentaryLine line = MatchCommentaryEngine.Build(outcome, context);
+            PresentLine(MatchCommentaryEngine.Build(outcome, context));
+        }
+
+        public void Present(DeliveryOutcome outcome, MatchCommentaryContext context,
+            IList<MatchCommentaryLine> additionalEvents)
+        {
+            Present(outcome, context);
+            if (additionalEvents == null) return;
+            for (int i = 0; i < additionalEvents.Count; i++)
+                PresentLine(additionalEvents[i]);
+        }
+
+        private void PresentLine(MatchCommentaryLine line)
+        {
+            if (line == null) return;
             latest = line;
             feed.Enqueue(line);
             while (feed.Count > Mathf.Max(1, maximumFeedLines)) feed.Dequeue();
