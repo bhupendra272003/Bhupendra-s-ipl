@@ -141,7 +141,8 @@ namespace IPLLegends.Presentation
                 currentOverLegalBalls++;
             }
             if (outcome.isWicket) currentOverWickets++;
-            bool overComplete = !snapshot.isComplete && snapshot.legalBalls > 0 && snapshot.legalBalls % 6 == 0;
+            bool overEnded = snapshot.legalBalls > 0 && snapshot.legalBalls % 6 == 0;
+            bool overComplete = !snapshot.isComplete && overEnded;
             bool batterChange = outcome.isWicket && !snapshot.isComplete;
 
             if ((GetStrikeChangingRuns(evidence, outcome) & 1) == 1) SwapStrike();
@@ -193,7 +194,7 @@ namespace IPLLegends.Presentation
                     partnershipEnded = outcome.isWicket,
                     endedPartnershipRuns = outcome.isWicket ? partnershipRuns : 0,
                     endedPartnershipBalls = outcome.isWicket ? partnershipLegalBalls : 0,
-                    overCompleted = overComplete,
+                    overCompleted = overEnded,
                     overRuns = currentOverRuns,
                     overWickets = currentOverWickets,
                     overLegalBalls = currentOverLegalBalls
@@ -207,7 +208,7 @@ namespace IPLLegends.Presentation
                 partnershipRuns = 0;
                 partnershipLegalBalls = 0;
             }
-            if (overComplete)
+            if (overEnded)
             {
                 currentOverRuns = 0;
                 currentOverWickets = 0;
