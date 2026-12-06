@@ -75,17 +75,29 @@ namespace IPLLegends.Rules
                 return Reject("The Impact Player ruleset contains invalid limits.");
             if (request.oversPerSide < rules.minimumOversPerSide) return Reject("Impact Player is unavailable in this reduced-overs match.");
             if (request.inningsNumber < 1 || request.inningsNumber > 2 || request.currentOverNumber < 0 ||
-                request.oversPerSide < 1 || request.currentOverNumber > request.oversPerSide)
+                (request.oversPerSide != 5 && request.oversPerSide != 10 && request.oversPerSide != 20) ||
+                request.currentOverNumber > request.oversPerSide)
                 return Reject("The innings or over state is invalid.");
+            if (string.IsNullOrWhiteSpace(state.teamId))
+                return Reject("The team ID is required.");
             if (state.impactPlayersUsed < 0 || state.impactPlayersUsed >= rules.impactPlayersPerTeamPerMatch)
                 return Reject("This team has already used its Impact Player or the match state is invalid.");
             if (state.playingXIPlayerIds == null || state.nominatedSubstituteIds == null ||
                 state.usedSubstituteIds == null || state.replacedPlayerIds == null || state.battersWhoHaveBatted == null)
                 return Reject("The team match state is incomplete.");
+            if (HasDuplicateOrEmptyIds(state.playingXIPlayerIds) || HasDuplicateOrEmptyIds(state.nominatedSubstituteIds) ||
+                HasDuplicateOrEmptyIds(state.usedSubstituteIds) || HasDuplicateOrEmptyIds(state.replacedPlayerIds) ||
+                HasDuplicateOrEmptyIds(state.battersWhoHaveBatted))
+                return Reject("The team match state contains blank or duplicate player IDs.");
             if (state.nominatedSubstituteIds.Count > rules.nominatedSubstituteLimit)
                 return Reject("The nominated substitute list exceeds the season limit.");
-            if (state.overseasPlayersCurrentlyOnField < 0 || state.overseasPlayersInStartingXI < 0)
-                return Reject("The overseas player counts are invalid.");
+            if (state.overseasPlayersCurrentlyOnField < 0 || state.overseasPlayersInStartingXI < 0 ||
+                state.overseasPlayersCurrentlyOnField > rules.overseasOnFieldLimit ||
+                state.overseasPlayersInStartingXI > rules.overseasOnFieldLimit)
+                return Reject("The overseas player counts are invalid or exceed the season limit.");
+            foreach (string nominatedId in state.nominatedSubstituteIds)
+                if (state.playingXIPlayerIds.Contains(nominatedId))
+                    return Reject("A nominated substitute cannot also be in the current playing XI.");
             if (request.incomingPlayer == null || string.IsNullOrWhiteSpace(request.incomingPlayer.playerId))
                 return Reject("Select a valid nominated substitute.");
             if (!PlayerEligibilityPolicy.IsEligible(request.incomingPlayer.countryCode))
@@ -101,6 +113,8 @@ namespace IPLLegends.Rules
             {
                 if (request.replacedPlayer.playerId != request.replacedPlayerId)
                     return Reject("The selected outgoing player record does not match the XI player ID.");
+                if (!PlayerEligibilityPolicy.IsEligible(request.replacedPlayer.countryCode))
+                    return Reject("The outgoing player record violates the IPL LEGENDS eligibility policy.");
                 bool actualOutgoingOverseas = PlayerEligibilityPolicy.CountsAsOverseas(request.replacedPlayer.countryCode);
                 if (actualOutgoingOverseas != request.replacedPlayerIsOverseas)
                     return Reject("The outgoing player's overseas status does not match the roster record.");
@@ -156,6 +170,14 @@ namespace IPLLegends.Rules
             state.overseasPlayersCurrentlyOnField -= request.replacedPlayerIsOverseas ? 1 : 0;
             state.overseasPlayersCurrentlyOnField += PlayerEligibilityPolicy.CountsAsOverseas(request.incomingPlayer.countryCode) ? 1 : 0;
             return true;
+        }
+
+        private static bool HasDuplicateOrEmptyIds(List<string> ids)
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string id in ids)
+                if (string.IsNullOrWhiteSpace(id) || !seen.Add(id)) return true;
+            return false;
         }
 
         private static bool IsAllowedWindow(ImpactSubstitutionWindow window, int currentOver, int latestEntryOver)
