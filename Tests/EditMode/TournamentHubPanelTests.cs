@@ -71,6 +71,24 @@ namespace IPLLegends.Tests
             }
         }
 
+        [Test]
+        public void EmptyTournamentSnapshotCannotExposePlayoffGeneration()
+        {
+            var root = new GameObject("TournamentHubPanelTest");
+            try
+            {
+                var button = root.AddComponent<Button>();
+                var panel = root.AddComponent<TournamentHubPanel>();
+                SetField(panel, "generatePlayoffsButton", button);
+                panel.Configure(TournamentService.FromSnapshot(null));
+                Assert.IsFalse(button.interactable);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
         private static void SetField(object target, string fieldName, object value)
         {
             FieldInfo field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
