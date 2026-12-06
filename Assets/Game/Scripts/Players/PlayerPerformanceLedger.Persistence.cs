@@ -35,7 +35,8 @@ namespace IPLLegends.Players
         public static PlayerPerformanceLedger FromSnapshot(PlayerPerformanceLedgerSnapshot snapshot)
         {
             if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
-            if (snapshot.snapshotVersion != 1) throw new ArgumentException("Performance snapshot version is unsupported.", nameof(snapshot));
+            if (snapshot.snapshotVersion < 1) throw new ArgumentException("Performance snapshot version is invalid.", nameof(snapshot));
+            if (snapshot.snapshotVersion > 1) throw new InvalidOperationException("Performance snapshot was created by a newer game version.");
             var ledger = new PlayerPerformanceLedger();
             var playerKeys = new HashSet<string>(StringComparer.Ordinal);
             if (snapshot.players != null)
