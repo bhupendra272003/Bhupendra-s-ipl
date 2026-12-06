@@ -40,7 +40,7 @@ namespace IPLLegends.Players
     }
 
     /// <summary>Records only validated outcomes after umpire adjudication.</summary>
-    public sealed class PlayerPerformanceLedger
+    public sealed partial class PlayerPerformanceLedger
     {
         private readonly List<PlayerPerformanceRecord> players = new List<PlayerPerformanceRecord>();
         private readonly List<MatchPlayerPerformance> matchHistory = new List<MatchPlayerPerformance>();
@@ -129,7 +129,7 @@ namespace IPLLegends.Players
             bowlerMatch.runsConceded += outcome.BowlerConcededRuns;
             if (outcome.TotalRuns == 0) { bowler.dotBalls++; bowlerMatch.dotBalls++; }
             if (outcome.extraType == ExtraType.Wide) { bowler.wides++; bowlerMatch.wides++; }
-            if (outcome.extraType == ExtraType.NoBall) { bowler.noBalls++; bowlerMatch.noBalls++; }
+            if (outcome.IsNoBall) { bowler.noBalls++; bowlerMatch.noBalls++; }
             if (outcome.CreditsBowlerWithWicket) { bowler.wickets++; bowlerMatch.wickets++; }
 
             if (!string.IsNullOrWhiteSpace(outcome.fielderId))

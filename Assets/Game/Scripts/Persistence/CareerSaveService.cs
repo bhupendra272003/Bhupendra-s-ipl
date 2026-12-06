@@ -11,7 +11,7 @@ namespace IPLLegends.Persistence
     /// <summary>Local-only career slot storage. Each career has an independent JSON file and backup.</summary>
     public sealed class CareerSaveService
     {
-        private const int CurrentSchemaVersion = 1;
+        private const int CurrentSchemaVersion = 2;
         private readonly string directory;
 
         public CareerSaveService(string rootDirectory = null)
@@ -130,6 +130,10 @@ namespace IPLLegends.Persistence
                 throw new InvalidOperationException("Career save was created by a newer game version.");
             if (career.schemaVersion < 1)
                 throw new InvalidDataException("Career save schema version is invalid.");
+            // Schema 1 careers predate season statistics; preserve the career and migrate in memory.
+            if (career.seasonPerformance == null) career.seasonPerformance = new IPLLegends.Players.PlayerPerformanceLedgerSnapshot();
+            career.completedMilestones = career.completedMilestones ?? new List<string>();
+            career.schemaVersion = CurrentSchemaVersion;
             FranchiseService.ValidateBranding(career.franchise.branding);
             return career;
         }

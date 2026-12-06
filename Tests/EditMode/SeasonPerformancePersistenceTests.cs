@@ -1,0 +1,83 @@
+using System;
+using System.IO;
+using NUnit.Framework;
+using IPLLegends.Core;
+using IPLLegends.Franchise;
+using IPLLegends.Persistence;
+using IPLLegends.Players;
+using IPLLegends.Rules;
+using UnityEngine;
+
+namespace IPLLegends.Tests
+{
+    public sealed class SeasonPerformancePersistenceTests
+    {
+        private string directory;
+        [SetUp] public void SetUp() { directory = Path.Combine(Path.GetTempPath(), "IPL_LEGENDS_SEASON_TEST_" + Guid.NewGuid().ToString("N")); }
+        [TearDown] public void TearDown() { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+
+        [Test]
+        public void LedgerSnapshotPreservesPlayerAndMatchRowsAcrossTeamTransfer()
+        {
+            var ledger = new PlayerPerformanceLedger(); ledger.BeginMatch("match-a");
+            ledger.RegisterPlayerDisplayName("player-1", "team-a", "Player One");
+            ledger.RegisterDelivery(new DeliveryOutcome { strikerId = "player-1", bowlerId = "bowler-a", batterRuns = 4 }, "team-a", "team-x");
+            ledger.BeginMatch("match-b");
+            ledger.RegisterDelivery(new DeliveryOutcome { strikerId = "player-1", bowlerId = "bowler-b", batterRuns = 6 }, "team-b", "team-y");
+            var restored = PlayerPerformanceLedger.FromSnapshot(ledger.ExportSnapshot());
+            Assert.AreEqual(10, restored.GetTournamentPlayerTotals().Find(p => p.playerId == "player-1").runs);
+            Assert.AreEqual(2, restored.GetPlayerMatchHistory("player-1").Count);
+            Assert.AreEqual(1, restored.GetPlayerMatchHistory("player-1")[0].fours);
+            Assert.AreEqual(1, restored.GetPlayerMatchHistory("player-1")[1].sixes);
+            restored.RegisterDelivery(new DeliveryOutcome { strikerId = "player-1", bowlerId = "bowler-b", batterRuns = 1 }, "team-b", "team-y");
+            Assert.AreEqual(2, restored.GetTournamentPlayerTotals().Find(p => p.playerId == "player-1").matches);
+            Assert.AreEqual(2, restored.GetTournamentPlayerTotals().Find(p => p.playerId == "player-1").battingInnings);
+        }
+
+        [Test]
+        public void CareerSavePersistsSeasonLedgerAndAwardsAfterReload()
+        {
+            var saves = new CareerSaveService(directory);
+            var branding = new FranchiseBranding { franchiseName = "Udaipur Royals", shortName = "UDR", city = "Udaipur",
+                primaryColor = "#142B52", secondaryColor = "#F5B83D", homeGroundId = "sawai-mansingh", homeGroundName = "Sawai Mansingh" };
+            var franchise = FranchiseService.CreateFranchise(branding, 1000000, 700000, 100000);
+            var career = saves.CreateCareer("Season Test", GameMode.FranchiseAuction, "IPL-2026", franchise);
+            var ledger = new PlayerPerformanceLedger(); ledger.BeginMatch("final");
+            ledger.RegisterDelivery(new DeliveryOutcome { strikerId = "player-1", bowlerId = "bowler-1", batterRuns = 6 }, "UDR", "RIV");
+            career.seasonPerformance = ledger.ExportSnapshot(); saves.SaveCareer(career);
+            var loaded = saves.LoadCareer(career.careerId);
+            var restored = PlayerPerformanceLedger.FromSnapshot(loaded.seasonPerformance);
+            var award = PlayerAwardEngine.GetPlayerOfTheTournament(restored);
+            Assert.AreEqual(2, loaded.schemaVersion); Assert.AreEqual("player-1", award.playerId);
+            Assert.AreEqual(6, restored.GetTournamentPlayerTotals().Find(p => p.playerId == "player-1").runs);
+        }
+
+        [Test]
+        public void SchemaOneCareerMigratesWithoutLosingFranchiseData()
+        {
+            var saves = new CareerSaveService(directory);
+            var branding = new FranchiseBranding { franchiseName = "Legacy XI", shortName = "LXI", city = "Udaipur",
+                primaryColor = "#142B52", secondaryColor = "#F5B83D", homeGroundId = "sawai-mansingh" };
+            var franchise = FranchiseService.CreateFranchise(branding, 1000000, 700000, 100000);
+            var career = CareerSave.Create("Legacy Career", GameMode.FranchiseAuction, "IPL-2025", franchise);
+            career.schemaVersion = 1;
+            career.seasonPerformance = null;
+            Directory.CreateDirectory(directory);
+            File.WriteAllText(Path.Combine(directory, "career_" + career.careerId + ".json"), JsonUtility.ToJson(career));
+
+            var migrated = saves.LoadCareer(career.careerId);
+            Assert.AreEqual(2, migrated.schemaVersion);
+            Assert.IsNotNull(migrated.seasonPerformance);
+            Assert.AreEqual("Legacy XI", migrated.franchise.branding.franchiseName);
+        }
+
+        [Test]
+        public void SnapshotRejectsDuplicatePlayerTeamRowsInsteadOfDoubleCounting()
+        {
+            var snapshot = new PlayerPerformanceLedgerSnapshot();
+            snapshot.players.Add(new PlayerPerformanceRecord { playerId = "p1", teamId = "team-a", runs = 10 });
+            snapshot.players.Add(new PlayerPerformanceRecord { playerId = "p1", teamId = "team-a", runs = 10 });
+            Assert.Throws<ArgumentException>(() => PlayerPerformanceLedger.FromSnapshot(snapshot));
+        }
+    }
+}

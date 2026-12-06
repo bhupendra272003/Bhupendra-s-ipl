@@ -92,6 +92,33 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void NoBallByesKeepByeRunsOffBowlerAndAddNoBallPenalty()
+        {
+            var input = Input();
+            input.call = DeliveryCall.NoBall;
+            input.runningExtraType = ExtraType.Bye;
+            input.runningExtraRuns = 2;
+            DeliveryOutcome outcome = DeliveryAdjudicator.Adjudicate(input);
+            Assert.AreEqual(3, outcome.TotalRuns);
+            Assert.AreEqual(1, outcome.BowlerConcededRuns);
+            Assert.AreEqual(ExtraType.Bye, outcome.extraType);
+            Assert.IsTrue(outcome.IsNoBall);
+            Assert.IsFalse(outcome.IsLegalBall);
+        }
+
+        [Test]
+        public void NoBallBoundaryByesAreFourPlusPenaltyAndNotChargedAsBowlerRuns()
+        {
+            var input = Input();
+            input.call = DeliveryCall.NoBall;
+            input.runningExtraType = ExtraType.Bye;
+            input.boundary = BoundaryResult.Four;
+            DeliveryOutcome outcome = DeliveryAdjudicator.Adjudicate(input);
+            Assert.AreEqual(5, outcome.TotalRuns);
+            Assert.AreEqual(1, outcome.BowlerConcededRuns);
+        }
+
+        [Test]
         public void CatchRequiresCleanControlBeforeGroundContact()
         {
             Assert.IsTrue(DeliveryAdjudicator.IsCatchOut(true, false));
