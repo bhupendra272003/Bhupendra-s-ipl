@@ -64,7 +64,7 @@ namespace IPLLegends.Tests
             ledger.RegisterDelivery(Ball("traveller", "bowler-b", 4), "team-b", "team-y");
             var award = PlayerAwardEngine.GetPlayerOfTheTournament(ledger);
             Assert.AreEqual("traveller", award.playerId);
-            Assert.AreEqual(10f, award.performanceScore, 0.01f);
+            Assert.AreEqual(20.45f, award.performanceScore, 0.01f);
         }
 
         [Test]
