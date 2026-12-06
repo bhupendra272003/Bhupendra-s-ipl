@@ -42,7 +42,8 @@ namespace IPLLegends.Rules
         public string replacedPlayerId;
         public ImpactSubstitutionWindow window;
         public int inningsNumber = 1;
-        // StartOfInnings: 0; wicket/retirement: 1-based over in progress; EndOfOver: over just completed.\n        public int currentOverNumber;
+        // StartOfInnings: 0; wicket/retirement: 1-based over in progress; EndOfOver: over just completed.
+        public int currentOverNumber;
         public int oversPerSide;
         public bool replacedPlayerIsOverseas;
     }
