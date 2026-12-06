@@ -167,6 +167,13 @@ namespace IPLLegends.Rules
             if (Phase != MatchSessionPhase.Completed || Result == null || Result.resultType != MatchResultType.Tie)
                 throw new InvalidOperationException("Only a completed regulation tie can enter a Super Over.");
             if (series == null) throw new ArgumentNullException(nameof(series));
+            if (series.Status != SuperOverSeriesStatus.Completed && series.Status != SuperOverSeriesStatus.Abandoned)
+                throw new InvalidOperationException("The Super Over series must be completed or abandoned before resolving the regulation tie.");
+            SuperOverSeriesSnapshot snapshot = series.ExportSnapshot();
+            bool teamsMatch = (snapshot.teamOneId == teamOneId && snapshot.teamTwoId == teamTwoId) ||
+                              (snapshot.teamOneId == teamTwoId && snapshot.teamTwoId == teamOneId);
+            if (!teamsMatch)
+                throw new InvalidOperationException("The Super Over series must belong to the regulation match teams.");
             if (series.Status == SuperOverSeriesStatus.Completed)
             {
                 if (series.WinnerTeamId != teamOneId && series.WinnerTeamId != teamTwoId)
@@ -176,11 +183,7 @@ namespace IPLLegends.Rules
                 Result.winningMargin = 0;
                 Result.summary = series.WinnerTeamId + " won after a Super Over.";
             }
-            else if (series.Status != SuperOverSeriesStatus.Abandoned)
-            {
-                throw new InvalidOperationException("The Super Over series must be completed or abandoned before resolving the regulation tie.");
-            }
-            Result.superOverSeries = series.ExportSnapshot();
+            Result.superOverSeries = snapshot;
         }
 
         public void StartSecondInnings()
