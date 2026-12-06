@@ -47,6 +47,8 @@ namespace IPLLegends.Tournament
                     throw new InvalidOperationException("Only the nominated Super Over bowler may deliver this innings.");
                 if (!eligibleBatters.Contains(outcome.strikerId))
                     throw new InvalidOperationException("The striker must be one of the three nominated Super Over batters.");
+                if (dismissed.Contains(outcome.strikerId))
+                    throw new InvalidOperationException("A dismissed batter cannot return during the same Super Over innings.");
                 if (outcome.isWicket && !eligibleBatters.Contains(outcome.dismissedPlayerId))
                     throw new InvalidOperationException("The dismissed batter must be one of the nominated Super Over batters.");
                 if (outcome.isWicket && dismissed.Contains(outcome.dismissedPlayerId))
@@ -273,30 +275,32 @@ namespace IPLLegends.Tournament
 
         private void RememberRoundRestrictions(SuperOverRoundSnapshot round)
         {
-            string teamOneBowler = round.firstTeamNomination.teamId == data.teamOneId
-                ? round.firstTeamNomination.bowlerId : round.secondTeamNomination.bowlerId;
-            string teamTwoBowler = round.firstTeamNomination.teamId == data.teamTwoId
-                ? round.firstTeamNomination.bowlerId : round.secondTeamNomination.bowlerId;
-            string teamOneBall = round.firstTeamNomination.teamId == data.teamOneId
-                ? round.firstTeamNomination.selectedBallId : round.secondTeamNomination.selectedBallId;
-            string teamTwoBall = round.firstTeamNomination.teamId == data.teamTwoId
-                ? round.firstTeamNomination.selectedBallId : round.secondTeamNomination.selectedBallId;
-            string teamOneEnd = round.firstTeamNomination.teamId == data.teamOneId
-                ? round.firstTeamNomination.bowlingEndId : round.secondTeamNomination.bowlingEndId;
-            string teamTwoEnd = round.firstTeamNomination.teamId == data.teamTwoId
-                ? round.firstTeamNomination.bowlingEndId : round.secondTeamNomination.bowlingEndId;
+            SuperOverTeamNomination teamOneNomination =
+                round.firstTeamNomination.teamId == data.teamOneId ? round.firstTeamNomination : round.secondTeamNomination;
+            SuperOverTeamNomination teamTwoNomination =
+                round.firstTeamNomination.teamId == data.teamTwoId ? round.firstTeamNomination : round.secondTeamNomination;
 
-            if (data.teamOneId == round.firstBattingTeamId)
-                data.teamOnePreviousBowlerId = round.secondTeamNomination.bowlerId;
-            else data.teamOnePreviousBowlerId = round.firstTeamNomination.bowlerId;
-            if (data.teamTwoId == round.firstBattingTeamId)
-                data.teamTwoPreviousBowlerId = round.secondTeamNomination.bowlerId;
-            else data.teamTwoPreviousBowlerId = round.firstTeamNomination.bowlerId;
+            data.teamOnePreviousBowlerId = teamOneNomination.bowlerId;
+            data.teamTwoPreviousBowlerId = teamTwoNomination.bowlerId;
+            data.teamOneSelectedBallId = teamOneNomination.selectedBallId;
+            data.teamTwoSelectedBallId = teamTwoNomination.selectedBallId;
+            data.teamOnePreviousBowlingEndId = teamOneNomination.bowlingEndId;
+            data.teamTwoPreviousBowlingEndId = teamTwoNomination.bowlingEndId;
 
-            data.teamOneSelectedBallId = teamOneBall;
-            data.teamTwoSelectedBallId = teamTwoBall;
-            data.teamOnePreviousBowlingEndId = teamOneEnd;
-            data.teamTwoPreviousBowlingEndId = teamTwoEnd;
+            SuperOverInningsResult teamOneInnings = round.firstBattingTeamId == data.teamOneId
+                ? round.firstInnings : round.secondInnings;
+            SuperOverInningsResult teamTwoInnings = round.firstBattingTeamId == data.teamTwoId
+                ? round.firstInnings : round.secondInnings;
+            AddDismissed(data.teamOneDismissedInSuperOvers, teamOneInnings.dismissedBatterIds);
+            AddDismissed(data.teamTwoDismissedInSuperOvers, teamTwoInnings.dismissedBatterIds);
+        }
+
+        private static void AddDismissed(List<string> destination, List<string> source)
+        {
+            if (destination == null || source == null) return;
+            foreach (string playerId in source)
+                if (!string.IsNullOrWhiteSpace(playerId) && !destination.Contains(playerId))
+                    destination.Add(playerId);
         }
 
         private bool WasDismissedInPreviousSuperOver(string teamId, string playerId)
