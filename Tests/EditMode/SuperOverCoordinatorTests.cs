@@ -143,7 +143,11 @@ namespace IPLLegends.Tests
             Assert.Throws<System.ArgumentException>(() =>
                 game.SetNomination(Nomination("MI", "m1", "m2", "m3", "m5", "mi-ball", "north")));
             Assert.Throws<System.ArgumentException>(() =>
-                game.SetNomination(Nomination("MI", "m2", "m3", "m5", "m4", "changed-ball", "north")));
+                game.SetNomination(Nomination("MI", "m2", "m3", "m5", "m4", "mi-ball", "north")));
+            Assert.Throws<System.ArgumentException>(() =>
+                game.SetNomination(Nomination("MI", "m2", "m3", "m5", "m5", "changed-ball", "north")));
+            Assert.Throws<System.ArgumentException>(() =>
+                game.SetNomination(Nomination("MI", "m2", "m3", "m5", "m5", "mi-ball", "south")));
 
             game.SetNomination(Nomination("CSK", "c2", "c3", "c5", "c5", "csk-ball", "south"));
             game.SetNomination(Nomination("MI", "m2", "m3", "m5", "m5", "mi-ball", "north"));
