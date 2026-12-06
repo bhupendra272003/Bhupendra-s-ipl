@@ -14,6 +14,7 @@ namespace IPLLegends.Players
         public List<MatchPlayerPerformance> matchHistory = new List<MatchPlayerPerformance>();
         public List<string> inningsParticipants = new List<string>();
         public List<string> inningsBowlers = new List<string>();
+        public List<string> matchIds = new List<string>();
     }
 
     public sealed partial class PlayerPerformanceLedger
@@ -29,6 +30,7 @@ namespace IPLLegends.Players
             foreach (var item in matchHistory) snapshot.matchHistory.Add(Clone(item));
             snapshot.inningsParticipants.AddRange(inningsParticipants);
             snapshot.inningsBowlers.AddRange(inningsBowlers);
+            snapshot.matchIds.AddRange(matchIds);
             return snapshot;
         }
 
@@ -77,7 +79,26 @@ namespace IPLLegends.Players
             if (snapshot.inningsBowlers != null)
                 foreach (var id in snapshot.inningsBowlers)
                     if (!string.IsNullOrWhiteSpace(id) && !ledger.inningsBowlers.Contains(id)) ledger.inningsBowlers.Add(id);
+
+            if (snapshot.matchIds != null)
+            {
+                foreach (var id in snapshot.matchIds)
+                {
+                    if (string.IsNullOrWhiteSpace(id) || ledger.matchIds.Contains(id))
+                        throw new ArgumentException("Performance snapshot contains an invalid or duplicate match ID.", nameof(snapshot));
+                    ledger.matchIds.Add(id);
+                }
+            }
+            else
+            {
+                // Backward compatibility with snapshots written before explicit match-ID tracking.
+                foreach (var item in ledger.matchHistory)
+                    if (!ledger.matchIds.Contains(item.matchId)) ledger.matchIds.Add(item.matchId);
+            }
+
             ledger.currentMatchId = snapshot.currentMatchId ?? string.Empty;
+            if (!string.IsNullOrWhiteSpace(ledger.currentMatchId) && !ledger.matchIds.Contains(ledger.currentMatchId))
+                ledger.matchIds.Add(ledger.currentMatchId);
             ledger.inningsOpen = snapshot.inningsOpen && !string.IsNullOrWhiteSpace(ledger.currentMatchId);
             if (!ledger.inningsOpen)
             {
