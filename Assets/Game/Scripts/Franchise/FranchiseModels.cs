@@ -21,10 +21,20 @@ namespace IPLLegends.Franchise
         public string secondaryColor = "#F5B83D";
         public string logoAssetKey = "logos/default";
         public string homeGroundId;
+        public List<string> homeGroundIds = new List<string>();
         public string homeGroundName;
         public string homeGroundCity;
         public string homeKitAssetKey = "kits/default-home";
         public string awayKitAssetKey = "kits/default-away";
+
+        public void NormalizeHomeGrounds()
+        {
+            if (homeGroundIds == null) homeGroundIds = new List<string>();
+            if (!string.IsNullOrWhiteSpace(homeGroundId) && !homeGroundIds.Contains(homeGroundId))
+                homeGroundIds.Insert(0, homeGroundId);
+            homeGroundIds.RemoveAll(string.IsNullOrWhiteSpace);
+            if (homeGroundIds.Count > 0) homeGroundId = homeGroundIds[0];
+        }
     }
 
     [Serializable]

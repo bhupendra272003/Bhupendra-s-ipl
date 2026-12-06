@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using IPLLegends.Franchise;
 
 namespace IPLLegends.Presentation
 {
@@ -14,6 +15,7 @@ namespace IPLLegends.Presentation
         [Header("Build")]
         [SerializeField] private bool buildOnPlay = false;
         [SerializeField] private bool createLighting = true;
+        [SerializeField] private string stadiumId = "chepauk";
         [SerializeField, Min(24)] private int fieldSegments = 96;
 
         [Header("Ground dimensions (metres)")]
@@ -51,13 +53,20 @@ namespace IPLLegends.Presentation
             Material creaseMat = MakeMaterial("Crease | Chalk", new Color(0.91f, 0.88f, 0.76f));
             Material ropeMat = MakeMaterial("Boundary | Rope", new Color(0.93f, 0.78f, 0.32f));
             Material standMat = MakeMaterial("Stands | Concrete", new Color(0.16f, 0.19f, 0.23f));
-            Material seatMat = MakeMaterial("Stands | Seat Accent", new Color(0.28f, 0.34f, 0.39f));
+            StadiumRecord venue = IPLStadiumCatalog.GetById(stadiumId);
+            Color accent = GetStadiumSeatAccent(stadiumId);
+            Material seatMat = MakeMaterial("Stands | Venue Seat Accent", accent);
+            Material roofMat = MakeMaterial("Stadium | Roof Canopy", new Color(0.82f, 0.86f, 0.87f));
+            Material pavilionMat = MakeMaterial("Stadium | Pavilion", new Color(0.18f, 0.22f, 0.27f));
             Material stumpMat = MakeMaterial("Wickets | Timber", new Color(0.88f, 0.81f, 0.63f));
 
             BuildOvalField(grass);
             BuildPitch(pitchMat, creaseMat);
             BuildBoundary(ropeMat);
             BuildStands(standMat, seatMat);
+            if (venue != null) BuildVenueArchitecture(venue, roofMat, pavilionMat, seatMat);
+            if (venue != null && venue.architecture == StadiumArchitectureStyle.MountainScenicBowl)
+                BuildMountainBackdrop();
             BuildWickets(stumpMat);
             BuildPlayerAnchors();
 
@@ -78,6 +87,111 @@ namespace IPLLegends.Presentation
             if (Application.isPlaying) Destroy(old.gameObject);
             else DestroyImmediate(old.gameObject);
             generatedRoot = null;
+        }
+
+        public void SetStadium(string id)
+        {
+            stadiumId = id;
+            BuildWorld();
+        }
+
+        private void BuildVenueArchitecture(StadiumRecord venue, Material roof, Material pavilion, Material accent)
+        {
+            float halfX = fieldRadiusX + standOffset;
+            float halfZ = fieldRadiusZ + standOffset;
+            float longX = halfX * 2.15f;
+            float longZ = halfZ * 2.15f;
+            float roofY = standRows * rowRise + 1.4f;
+            float northSouthZ = halfZ + 5f + standRows * rowDepth + 0.7f;
+            float eastWestX = halfX + 5f + standRows * rowDepth + 0.7f;
+
+            if (venue.roofStyle != StadiumRoofStyle.Open)
+            {
+                CreateBoxMesh("North Stand Canopy", generatedRoot, new Vector3(0f, roofY, northSouthZ),
+                    new Vector3(longX, 0.55f, 3.0f), roof);
+                CreateBoxMesh("South Stand Canopy", generatedRoot, new Vector3(0f, roofY, -northSouthZ),
+                    new Vector3(longX, 0.55f, 3.0f), roof);
+            }
+            if (venue.roofStyle == StadiumRoofStyle.FullRingCanopy ||
+                venue.roofStyle == StadiumRoofStyle.DistinctiveCanopy)
+            {
+                CreateBoxMesh("East Stand Canopy", generatedRoot, new Vector3(eastWestX, roofY, 0f),
+                    new Vector3(3.0f, 0.55f, longZ), roof);
+                CreateBoxMesh("West Stand Canopy", generatedRoot, new Vector3(-eastWestX, roofY, 0f),
+                    new Vector3(3.0f, 0.55f, longZ), roof);
+            }
+            if (venue.roofStyle == StadiumRoofStyle.DistinctiveCanopy)
+            {
+                CreateBoxMesh("North Roof Accent", generatedRoot, new Vector3(0f, roofY + 0.34f, northSouthZ - 1.1f),
+                    new Vector3(longX * 0.92f, 0.12f, 0.32f), accent);
+                CreateBoxMesh("South Roof Accent", generatedRoot, new Vector3(0f, roofY + 0.34f, -northSouthZ + 1.1f),
+                    new Vector3(longX * 0.92f, 0.12f, 0.32f), accent);
+            }
+            if (venue.architecture == StadiumArchitectureStyle.HistoricUrbanOval ||
+                venue.architecture == StadiumArchitectureStyle.ClassicGrandOval)
+            {
+                CreateBoxMesh("Heritage Pavilion", generatedRoot,
+                    new Vector3(0f, 5.0f, northSouthZ + 7f), new Vector3(24f, 10f, 7f), pavilion);
+            }
+            if (venue.architecture == StadiumArchitectureStyle.LargeModernBowl)
+            {
+                CreateBoxMesh("Main Grand Pavilion", generatedRoot,
+                    new Vector3(0f, 6.0f, northSouthZ + 9f), new Vector3(36f, 12f, 9f), pavilion);
+            }
+            BuildFloodlightTowers();
+        }
+
+        private void BuildFloodlightTowers()
+        {
+            Material tower = MakeMaterial("Stadium | Floodlight Tower", new Color(0.12f, 0.14f, 0.16f));
+            float x = fieldRadiusX + standOffset + 28f;
+            float z = fieldRadiusZ + standOffset + 28f;
+            Vector3[] positions =
+            {
+                new Vector3(-x, 22f, -z), new Vector3(x, 22f, -z),
+                new Vector3(-x, 22f, z), new Vector3(x, 22f, z)
+            };
+            for (int i = 0; i < positions.Length; i++)
+            {
+                CreateBoxMesh("Floodlight Tower " + (i + 1), generatedRoot, positions[i],
+                    new Vector3(1.2f, 44f, 1.2f), tower);
+                CreateBoxMesh("Floodlight Head " + (i + 1), generatedRoot,
+                    positions[i] + new Vector3(0f, 22.5f, 0f), new Vector3(5.5f, 0.7f, 2.2f), tower);
+            }
+        }
+
+        private static Color GetStadiumSeatAccent(string id)
+        {
+            switch (id)
+            {
+                case "chepauk": return new Color(0.95f, 0.72f, 0.12f);
+                case "arun-jaitley": return new Color(0.13f, 0.36f, 0.78f);
+                case "narendra-modi": return new Color(0.91f, 0.39f, 0.12f);
+                case "eden-gardens": return new Color(0.25f, 0.55f, 0.48f);
+                case "ekana": return new Color(0.78f, 0.16f, 0.25f);
+                case "wankhede": return new Color(0.08f, 0.29f, 0.65f);
+                case "mullanpur": return new Color(0.78f, 0.12f, 0.18f);
+                case "sawai-mansingh": return new Color(0.90f, 0.34f, 0.60f);
+                case "chinnaswamy": return new Color(0.78f, 0.12f, 0.14f);
+                case "rajiv-gandhi": return new Color(0.16f, 0.38f, 0.70f);
+                case "barsapara": return new Color(0.20f, 0.55f, 0.40f);
+                case "hpca-dharamshala": return new Color(0.22f, 0.45f, 0.68f);
+                case "raipur": return new Color(0.12f, 0.50f, 0.56f);
+                default: return new Color(0.28f, 0.34f, 0.39f);
+            }
+        }
+
+        private void BuildMountainBackdrop()
+        {
+            Material mountain = MakeMaterial("Venue Scenery | Distant Mountain", new Color(0.20f, 0.29f, 0.39f));
+            float[] x = { -fieldRadiusX * 1.25f, -fieldRadiusX * 0.6f, 0f, fieldRadiusX * 0.6f, fieldRadiusX * 1.25f };
+            for (int i = 0; i < x.Length - 1; i++)
+            {
+                float mid = (x[i] + x[i + 1]) * 0.5f;
+                float h = 22f + (i % 2) * 9f;
+                Vector3[] v = { new Vector3(x[i], 0f, fieldRadiusZ + 85f), new Vector3(mid, h, fieldRadiusZ + 86f), new Vector3(x[i + 1], 0f, fieldRadiusZ + 85f) };
+                CreateMeshObject("Mountain Silhouette " + (i + 1), v, new[] { 0, 1, 2 }, mountain, Vector3.zero);
+            }
         }
 
         private void BuildOvalField(Material material)
