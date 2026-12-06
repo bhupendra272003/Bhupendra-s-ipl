@@ -288,13 +288,16 @@ namespace IPLLegends.Tournament
             {
                 if (!string.IsNullOrWhiteSpace(result.winnerTeamId) || result.firstInningsRuns != result.secondInningsRuns)
                     throw new ArgumentException("A tied result must have equal scores and no winner.", nameof(result));
-                if (result.superOverAbandoned && result.superOversPlayed < 0)
+                if (!result.superOverAbandoned)
+                    throw new ArgumentException("A tied match must complete its Super Over process or be explicitly marked abandoned.", nameof(result));
+                if (result.superOversPlayed < 0)
                     throw new ArgumentException("Super Over count cannot be negative.", nameof(result));
                 return;
             }
             if (result.resultType == MatchResultType.SuperOverWinner)
             {
                 if (result.firstInningsRuns != result.secondInningsRuns || result.superOversPlayed < 1 ||
+                    result.superOverAbandoned ||
                     (result.winnerTeamId != fixture.homeTeamId && result.winnerTeamId != fixture.awayTeamId))
                     throw new ArgumentException("A Super Over winner requires a tied regulation score, at least one Super Over and a valid winner.", nameof(result));
                 return;
