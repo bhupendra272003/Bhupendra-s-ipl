@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using UnityEngine;
 using IPLLegends.Core;
 using IPLLegends.Franchise;
@@ -23,6 +24,7 @@ namespace IPLLegends.Persistence
         public CareerSave CreateCareer(string careerName, GameMode gameMode, string seasonId, FranchiseRecord franchise)
         {
             if (string.IsNullOrWhiteSpace(careerName)) throw new ArgumentException("Career name is required.", nameof(careerName));
+            if (!Enum.IsDefined(typeof(GameMode), gameMode)) throw new ArgumentOutOfRangeException(nameof(gameMode));
             if (franchise == null) throw new ArgumentNullException(nameof(franchise));
             FranchiseService.ValidateBranding(franchise.branding);
             if (franchise.finance == null || franchise.finance.startingBudget <= 0)
@@ -41,7 +43,7 @@ namespace IPLLegends.Persistence
             var path = GetPath(career.careerId);
             var temp = path + ".tmp";
             var backup = path + ".bak";
-            File.WriteAllText(temp, JsonUtility.ToJson(career, true));
+            File.WriteAllText(temp, JsonUtility.ToJson(career, true), Encoding.UTF8);
             if (File.Exists(path))
             {
                 if (File.Exists(backup)) File.Delete(backup);
@@ -59,7 +61,7 @@ namespace IPLLegends.Persistence
             if (!File.Exists(path)) return null;
             try
             {
-                return Validate(JsonUtility.FromJson<CareerSave>(File.ReadAllText(path)));
+                return Validate(JsonUtility.FromJson<CareerSave>(File.ReadAllText(path, Encoding.UTF8)));
             }
             catch (InvalidOperationException)
             {
@@ -69,7 +71,9 @@ namespace IPLLegends.Persistence
             catch
             {
                 if (!File.Exists(backup)) throw;
-                return Validate(JsonUtility.FromJson<CareerSave>(File.ReadAllText(backup)));
+                var recovered = Validate(JsonUtility.FromJson<CareerSave>(File.ReadAllText(backup, Encoding.UTF8)));
+                File.Copy(backup, path, true);
+                return recovered;
             }
         }
 
@@ -77,15 +81,22 @@ namespace IPLLegends.Persistence
         {
             var result = new List<CareerSave>();
             if (!Directory.Exists(directory)) return result;
-            foreach (var path in Directory.GetFiles(directory, "career_*.json"))
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var path in Directory.GetFiles(directory, "career_*.json*"))
             {
+                var fileName = Path.GetFileName(path);
+                var id = fileName.Substring("career_".Length);
+                if (id.EndsWith(".json.bak", StringComparison.OrdinalIgnoreCase)) id = id.Substring(0, id.Length - ".json.bak".Length);
+                else if (id.EndsWith(".json.tmp", StringComparison.OrdinalIgnoreCase)) id = id.Substring(0, id.Length - ".json.tmp".Length);
+                else if (id.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) id = id.Substring(0, id.Length - ".json".Length);
+                if (!seen.Add(id)) continue;
                 try
                 {
-                    var save = Validate(JsonUtility.FromJson<CareerSave>(File.ReadAllText(path)));
+                    var save = LoadCareer(id);
                     if (save != null) result.Add(save);
                 }
                 catch (InvalidOperationException) { throw; }
-                catch { /* Ignore corrupt catalog entries; the slot can still be restored from its .bak. */ }
+                catch { /* Keep a damaged slot isolated; do not block the remaining career list. */ }
             }
             result.Sort((a, b) => b.modifiedUtcTicks.CompareTo(a.modifiedUtcTicks));
             return result;
