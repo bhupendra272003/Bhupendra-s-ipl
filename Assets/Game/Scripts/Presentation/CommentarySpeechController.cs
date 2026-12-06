@@ -219,7 +219,7 @@ namespace IPLLegends.Presentation
         {
             if (string.IsNullOrEmpty(value)) return false;
             for (int i = 0; i < value.Length; i++)
-                if (value[i] >= '\\u0900' && value[i] <= '\\u097F') return true;
+                if (value[i] >= '\u0900' && value[i] <= '\u097F') return true;
             return false;
         }
 #endif
