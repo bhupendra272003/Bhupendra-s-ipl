@@ -7,6 +7,28 @@ namespace IPLLegends.Tests
  {
   private static DeliveryOutcome Ball(string striker,string bowler,int runs=0,ExtraType extra=ExtraType.None)
    =>new DeliveryOutcome{strikerId=striker,bowlerId=bowler,batterRuns=runs,extraType=extra};
+  [Test] public void CompletedMaidenOverIsRecordedOnlyOnceAndSurvivesSnapshot()
+  {
+   var l=new PlayerPerformanceLedger();l.BeginMatch("maiden-match");
+   for(int i=0;i<6;i++) l.RegisterDelivery(Ball("batter","bowler"),"home","away");
+   Assert.IsTrue(l.RegisterCompletedOver("maiden-match|I1|O1","bowler","away",6,0));
+   Assert.IsFalse(l.RegisterCompletedOver("maiden-match|I1|O1","bowler","away",6,0));
+   var restored=PlayerPerformanceLedger.FromSnapshot(l.ExportSnapshot());
+   Assert.AreEqual(1,restored.GetPlayerMatchHistory("bowler")[0].maidens);
+   Assert.IsFalse(restored.RegisterCompletedOver("maiden-match|I1|O1","bowler","away",6,0));
+  }
+  [Test] public void CompletedOverWithConcededRunsIsNotAMaiden()
+  {
+   var l=new PlayerPerformanceLedger();l.BeginMatch("non-maiden");
+   for(int i=0;i<6;i++) l.RegisterDelivery(Ball("batter","bowler"),"home","away");
+   Assert.IsFalse(l.RegisterCompletedOver("non-maiden|I1|O1","bowler","away",6,1));
+   Assert.AreEqual(0,l.GetPlayerMatchHistory("bowler")[0].maidens);
+  }
+  [Test] public void IncompleteOverCannotBeMarkedAsMaiden()
+  {
+   var l=new PlayerPerformanceLedger();l.BeginMatch("partial-over");
+   Assert.Throws<System.ArgumentOutOfRangeException>(() => l.RegisterCompletedOver("partial-over|I1|O1","bowler","away",5,0));
+  }
   [Test] public void OrangeAndPurpleCapsAggregateFromOutcomes()
   {
    var l=new PlayerPerformanceLedger();l.BeginMatch("m1");
