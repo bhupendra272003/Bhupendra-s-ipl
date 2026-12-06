@@ -57,6 +57,16 @@ namespace IPLLegends.Tests
    Assert.IsNotNull(runner);Assert.AreEqual(1,runner.dismissals);Assert.AreEqual(0,runner.notOuts);
    Assert.AreEqual(1,l.GetPlayerMatchHistory("runner").Count);
   }
+  [Test] public void NoBallByesRecordNoBallAndOnlyPenaltyAsBowlerRuns()
+  {
+   var l=new PlayerPerformanceLedger();l.BeginMatch("m1");
+   l.RegisterDelivery(new DeliveryOutcome{strikerId="a",bowlerId="x",extraType=ExtraType.Bye,extraRuns=2,isNoBall=true},"home","away");
+   var bowler=l.GetLeaderboard(PerformanceCategory.TopFielder);
+   PlayerPerformanceRecord row=null;
+   foreach(var p in l.Players) if(p.playerId=="x") row=p;
+   Assert.IsNotNull(row);Assert.AreEqual(1,row.noBalls);Assert.AreEqual(1,row.runsConceded);
+   Assert.AreEqual(0,row.legalBallsBowled);
+  }
   [Test] public void EconomyQualificationExcludesSmallSamples()
   {
    var l=new PlayerPerformanceLedger();l.BeginMatch("m1");l.RegisterDelivery(Ball("a","x",1),"home","away");
