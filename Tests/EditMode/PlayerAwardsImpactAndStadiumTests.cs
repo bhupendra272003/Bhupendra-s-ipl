@@ -79,7 +79,7 @@ namespace IPLLegends.Tests
         [Test]
         public void OverseasImpactPlayerCanFillFourthSlotWhenStartingXiHasOnlyThree()
         {
-            var state = new ImpactPlayerTeamState { overseasPlayersInStartingXI = 3,
+            var state = new ImpactPlayerTeamState { teamId = "CSK", overseasPlayersInStartingXI = 3,
                 overseasPlayersCurrentlyOnField = 3, isBattingTeam = false };
             state.playingXIPlayerIds.Add("outgoing");
             state.nominatedSubstituteIds.Add("overseas-impact");
@@ -114,7 +114,7 @@ namespace IPLLegends.Tests
         [Test]
         public void OverseasImpactPlayerBlockedWhenStartingXiAlreadyHasFourOverseas()
         {
-            var state = new ImpactPlayerTeamState { overseasPlayersInStartingXI = 4,
+            var state = new ImpactPlayerTeamState { teamId = "CSK", overseasPlayersInStartingXI = 4,
                 overseasPlayersCurrentlyOnField = 4, isBattingTeam = false };
             state.playingXIPlayerIds.Add("outgoing");
             state.nominatedSubstituteIds.Add("overseas-impact");
@@ -128,7 +128,7 @@ namespace IPLLegends.Tests
         [Test]
         public void ImpactPlayerDisabledForFiveOverQuickMatch()
         {
-            var state = new ImpactPlayerTeamState { isBattingTeam = true };
+            var state = new ImpactPlayerTeamState { teamId = "CSK", isBattingTeam = true };
             state.playingXIPlayerIds.Add("outgoing");
             state.nominatedSubstituteIds.Add("impact");
             var request = new ImpactPlayerRequest { incomingPlayer = Player("impact", "IND"),
@@ -156,7 +156,7 @@ namespace IPLLegends.Tests
         [Test]
         public void ImpactPlayerMayEnterOnWicketDuringFourteenthOverButNotAfterEndOfIt()
         {
-            var state = new ImpactPlayerTeamState { isBattingTeam = false };
+            var state = new ImpactPlayerTeamState { teamId = "CSK", isBattingTeam = false };
             state.playingXIPlayerIds.Add("outgoing");
             state.nominatedSubstituteIds.Add("impact");
             var request = new ImpactPlayerRequest { incomingPlayer = Player("impact", "IND"),
@@ -191,7 +191,7 @@ namespace IPLLegends.Tests
         [Test]
         public void ImpactPlayerRejectsImpossibleOverAndNegativeStateCounts()
         {
-            var state = new ImpactPlayerTeamState { isBattingTeam = false, overseasPlayersCurrentlyOnField = -1 };
+            var state = new ImpactPlayerTeamState { teamId = "CSK", isBattingTeam = false, overseasPlayersCurrentlyOnField = -1 };
             state.playingXIPlayerIds.Add("outgoing");
             state.nominatedSubstituteIds.Add("impact");
             var request = new ImpactPlayerRequest
