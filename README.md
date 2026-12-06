@@ -59,3 +59,7 @@ Source licensing and asset licensing are tracked separately. Until a license is 
 
 ### M16: Offline voice commentary
 Optional Android on-device Hindi/English text-to-speech is now prototyped on the M16 branch. It only selects installed voices that do not require a network connection; if a suitable voice is missing, the existing on-screen commentary remains available. See [M16 implementation notes](Documentation/M16_OFFLINE_VOICE_COMMENTARY.md). Unity and Android device validation are still pending.
+
+
+### M17: Player ecosystem
+The M17 branch adds reusable player profiles, attributes, fitness/form/fatigue/injury condition, contracts, role-weighted ratings and configurable squad registration validation. It is a data foundation, not a populated real-player database or auction system. See [M17 player ecosystem notes](Documentation/M17_PLAYER_ECOSYSTEM.md). Unity tests remain pending.
