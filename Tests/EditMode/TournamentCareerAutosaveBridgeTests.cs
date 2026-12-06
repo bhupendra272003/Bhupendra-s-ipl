@@ -80,6 +80,38 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void SharedSeasonPerformanceLedgerIsSavedAlongsideTournamentSnapshot()
+        {
+            var saves = new CareerSaveService(directory);
+            var career = CreateCareer(saves);
+            var tournament = NewTournament();
+            var matches = new TournamentMatchResultCoordinator(tournament);
+            var ledger = new IPLLegends.Players.PlayerPerformanceLedger();
+            ledger.BeginMatch("match-performance-01");
+            ledger.RegisterDelivery(new DeliveryOutcome
+            {
+                strikerId = "batter-01", bowlerId = "bowler-01", batterRuns = 4
+            }, "CSK", "DC");
+            ledger.EndInnings("batter-01", "non-striker-01");
+
+            using (var autosave = new TournamentCareerAutosaveBridge(saves, career, tournament, matches, ledger))
+            {
+                var fixture = tournament.Fixtures[0];
+                matches.BeginMatch(fixture.fixtureId, "match-performance-01");
+                matches.RecordResult(Result("match-performance-01", fixture.homeTeamId,
+                    fixture.awayTeamId, fixture.homeTeamId));
+                Assert.IsTrue(autosave.LastSaveSucceeded);
+            }
+
+            var loaded = saves.LoadCareer(career.careerId);
+            var restoredLedger = IPLLegends.Players.PlayerPerformanceLedger.FromSnapshot(loaded.seasonPerformance);
+            var history = restoredLedger.GetPlayerMatchHistory("batter-01");
+            Assert.AreEqual(1, history.Count);
+            Assert.AreEqual(4, history[0].runs);
+            Assert.AreEqual(1, history[0].notOuts);
+        }
+
+        [Test]
         public void LeagueNoResultIsAlsoPersistedAutomatically()
         {
             var saves = new CareerSaveService(directory);

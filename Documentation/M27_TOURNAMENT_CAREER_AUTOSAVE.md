@@ -5,6 +5,7 @@
 - Subscribes to FixtureResultRecorded and writes the current TournamentSnapshot into the active CareerSave.
 - Uses the existing local JSON career slot with backup/validation behavior; no network, cloud or remote storage.
 - Exposes TrySaveNow for explicit saves and retry after a disk failure.
+- M28 extension: optionally accepts the shared season PlayerPerformanceLedger and persists its versioned snapshot alongside the tournament snapshot, keeping awards/leaderboards recoverable across app restarts.
 - Reports LastSaveSucceeded, LastSaveError and LastSavedUtcTicks, plus SaveSucceeded/SaveFailed events.
 - Catches persistence exceptions and reports failure without claiming that disk save succeeded.
 - Unsubscribes cleanly on Dispose.

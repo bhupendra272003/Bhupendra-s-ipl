@@ -1,5 +1,6 @@
 using System;
 using IPLLegends.Persistence;
+using IPLLegends.Players;
 using IPLLegends.Rules;
 
 namespace IPLLegends.Tournament
@@ -14,6 +15,7 @@ namespace IPLLegends.Tournament
         private readonly CareerSave career;
         private readonly TournamentService tournament;
         private readonly TournamentMatchResultCoordinator matchCoordinator;
+        private readonly PlayerPerformanceLedger seasonPerformanceLedger;
         private bool disposed;
 
         public bool LastSaveSucceeded { get; private set; }
@@ -24,12 +26,14 @@ namespace IPLLegends.Tournament
         public event Action<Exception> SaveFailed;
 
         public TournamentCareerAutosaveBridge(CareerSaveService careerSaveService, CareerSave activeCareer,
-            TournamentService tournamentService, TournamentMatchResultCoordinator matchResultCoordinator)
+            TournamentService tournamentService, TournamentMatchResultCoordinator matchResultCoordinator,
+            PlayerPerformanceLedger sharedSeasonPerformanceLedger = null)
         {
             saveService = careerSaveService ?? throw new ArgumentNullException(nameof(careerSaveService));
             career = activeCareer ?? throw new ArgumentNullException(nameof(activeCareer));
             tournament = tournamentService ?? throw new ArgumentNullException(nameof(tournamentService));
             matchCoordinator = matchResultCoordinator ?? throw new ArgumentNullException(nameof(matchResultCoordinator));
+            seasonPerformanceLedger = sharedSeasonPerformanceLedger;
             matchCoordinator.FixtureResultRecorded += OnFixtureResultRecorded;
         }
 
@@ -41,6 +45,8 @@ namespace IPLLegends.Tournament
             try
             {
                 career.tournament = tournament.ExportSnapshot();
+                if (seasonPerformanceLedger != null)
+                    career.seasonPerformance = seasonPerformanceLedger.ExportSnapshot();
                 saveService.SaveCareer(career);
             }
             catch (Exception exception)
