@@ -432,8 +432,12 @@ namespace IPLLegends.Tournament
                 if (row == null || !teamSet.Contains(row.teamId) || !standingsSet.Add(row.teamId))
                     throw new ArgumentException("Tournament standings contain an invalid or duplicate team.");
                 if (row.played < 0 || row.won < 0 || row.lost < 0 || row.tied < 0 || row.noResults < 0 ||
-                    row.points < 0 || row.runsFor < 0 || row.ballsFaced < 0 || row.runsAgainst < 0 || row.ballsBowled < 0 || row.wicketsTaken < 0 || row.fairBallsBowled < 0)
+                    row.points < 0 || row.runsFor < 0 || row.ballsFaced < 0 || row.runsAgainst < 0 ||
+                    row.ballsBowled < 0 || row.wicketsTaken < 0 || row.fairBallsBowled < 0)
                     throw new ArgumentException("Tournament standings contain negative statistics.");
+                if (row.played != row.won + row.lost + row.tied + row.noResults ||
+                    row.points != row.won * 2 + row.tied + row.noResults)
+                    throw new ArgumentException("Tournament standings have inconsistent played, result or points totals.");
             }
             var fixtureSet = new HashSet<string>(StringComparer.Ordinal);
             foreach (var fixture in data.fixtures)
