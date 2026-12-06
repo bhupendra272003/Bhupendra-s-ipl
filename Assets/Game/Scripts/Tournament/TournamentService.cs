@@ -133,11 +133,9 @@ namespace IPLLegends.Tournament
             int awayBallsBowled = homeAllOut ? fullQuotaBalls : homeBalls;
             ApplyNetRunRate(fixture.homeTeamId, homeRuns, homeBallsFaced, awayRuns, homeBallsBowled);
             ApplyNetRunRate(fixture.awayTeamId, awayRuns, awayBallsFaced, homeRuns, awayBallsBowled);
-            if (result.resultType != MatchResultType.Tie)
-            {
-                ApplyWicketRate(fixture.homeTeamId, awayWickets, awayBalls);
-                ApplyWicketRate(fixture.awayTeamId, homeWickets, homeBalls);
-            }
+            // Tied matches are completed results too; only fixtures marked NoResult are excluded.
+            ApplyWicketRate(fixture.homeTeamId, awayWickets, awayBalls);
+            ApplyWicketRate(fixture.awayTeamId, homeWickets, homeBalls);
         }
 
         public void RecordNoResult(string fixtureId)
