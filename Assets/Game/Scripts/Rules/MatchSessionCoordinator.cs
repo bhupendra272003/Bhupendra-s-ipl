@@ -60,6 +60,11 @@ namespace IPLLegends.Rules
         private int secondInningsLegalBalls;
         private bool firstInningsAllOut;
         private bool secondInningsAllOut;
+        private string currentOverBowlerId = string.Empty;
+        private int currentOverBowlerConcededRuns;
+        private int currentOverLegalBalls;
+        private int currentOverNumber = 1;
+        private int currentInningsNumber = 1;
 
         public MatchSessionPhase Phase { get; private set; } = MatchSessionPhase.NotStarted;
         public string BattingTeamId { get; private set; }
@@ -116,6 +121,8 @@ namespace IPLLegends.Rules
                 throw new ArgumentException("A different non-striker ID is required.", nameof(nonStrikerId));
 
             outcome.Validate();
+            if (!string.IsNullOrWhiteSpace(currentOverBowlerId) && currentOverBowlerId != outcome.bowlerId)
+                throw new InvalidOperationException("The bowler cannot change before the current over is complete.");
             if (string.IsNullOrWhiteSpace(outcome.strikerId) || string.IsNullOrWhiteSpace(outcome.bowlerId))
                 throw new ArgumentException("The delivery must identify its striker and bowler.", nameof(outcome));
             if (outcome.isWicket && outcome.dismissedPlayerId != outcome.strikerId &&
@@ -125,6 +132,18 @@ namespace IPLLegends.Rules
             InningsSnapshot snapshot = scoring.RegisterDelivery(outcome);
             performanceLedger.RegisterBatterParticipation(nonStrikerId, BattingTeamId);
             performanceLedger.RegisterDelivery(outcome, BattingTeamId, BowlingTeamId);
+            if (string.IsNullOrWhiteSpace(currentOverBowlerId)) currentOverBowlerId = outcome.bowlerId;
+            currentOverBowlerConcededRuns += outcome.BowlerConcededRuns;
+            if (outcome.IsLegalBall) currentOverLegalBalls++;
+            if (currentOverLegalBalls == 6)
+            {
+                performanceLedger.RegisterCompletedOver(matchId + "|I" + currentInningsNumber + "|O" + currentOverNumber,
+                    currentOverBowlerId, BowlingTeamId, currentOverLegalBalls, currentOverBowlerConcededRuns);
+                currentOverNumber++;
+                currentOverBowlerId = string.Empty;
+                currentOverBowlerConcededRuns = 0;
+                currentOverLegalBalls = 0;
+            }
             if (snapshot.isComplete)
                 Phase = Phase == MatchSessionPhase.FirstInnings
                     ? MatchSessionPhase.FirstInningsAwaitingClose
@@ -165,6 +184,11 @@ namespace IPLLegends.Rules
             BattingTeamId = OtherTeam(firstBattingTeamId);
             BowlingTeamId = firstBattingTeamId;
             performanceLedger.BeginInnings();
+            currentInningsNumber = 2;
+            currentOverNumber = 1;
+            currentOverBowlerId = string.Empty;
+            currentOverBowlerConcededRuns = 0;
+            currentOverLegalBalls = 0;
             scoring = new InningsScoringEngine(oversPerSide, maxWickets, checked(firstInningsRuns + 1));
             Phase = MatchSessionPhase.SecondInnings;
         }

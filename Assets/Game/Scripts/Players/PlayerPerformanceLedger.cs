@@ -48,6 +48,7 @@ namespace IPLLegends.Players
         private readonly List<string> inningsBowlers = new List<string>();
         private readonly List<string> inningsDismissed = new List<string>();
         private readonly List<string> matchIds = new List<string>();
+        private readonly List<string> completedOverIds = new List<string>();
         private string currentMatchId = string.Empty;
         private bool inningsOpen;
         private bool canMarkNotOut = true;
@@ -159,6 +160,24 @@ namespace IPLLegends.Players
                 GetOrCreate(outcome.assistFielderId, bowlingTeamId).fieldingAssists++;
                 GetOrCreateMatch(outcome.assistFielderId, bowlingTeamId).fieldingAssists++;
             }
+        }
+
+        /// <summary>Records a completed six-legal-ball over and awards a maiden only when the bowler conceded zero runs.</summary>
+        public bool RegisterCompletedOver(string overId, string bowlerId, string bowlingTeamId,
+            int legalBalls, int bowlerConcededRuns)
+        {
+            if (!inningsOpen) throw new InvalidOperationException("BeginMatch must be called before recording overs.");
+            if (string.IsNullOrWhiteSpace(overId) || string.IsNullOrWhiteSpace(bowlerId) ||
+                string.IsNullOrWhiteSpace(bowlingTeamId))
+                throw new ArgumentException("Over, bowler and bowling-team IDs are required.");
+            if (legalBalls != 6 || bowlerConcededRuns < 0)
+                throw new ArgumentOutOfRangeException(nameof(legalBalls), "A completed over must contain six legal balls and a non-negative conceded-run total.");
+            if (completedOverIds.Contains(overId)) return false;
+            completedOverIds.Add(overId);
+            if (bowlerConcededRuns != 0) return false;
+            GetOrCreate(bowlerId, bowlingTeamId).maidens++;
+            GetOrCreateMatch(bowlerId, bowlingTeamId).maidens++;
+            return true;
         }
 
         public void EndInnings(string strikerId, string nonStrikerId)

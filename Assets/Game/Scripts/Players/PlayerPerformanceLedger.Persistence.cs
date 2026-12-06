@@ -7,7 +7,7 @@ namespace IPLLegends.Players
     [Serializable]
     public sealed class PlayerPerformanceLedgerSnapshot
     {
-        public int snapshotVersion = 2;
+        public int snapshotVersion = 3;
         public string currentMatchId = string.Empty;
         public bool inningsOpen;
         public bool activeNotOutTrackingSafe = true;
@@ -17,6 +17,7 @@ namespace IPLLegends.Players
         public List<string> inningsBowlers = new List<string>();
         public List<string> inningsDismissed = new List<string>();
         public List<string> matchIds = new List<string>();
+        public List<string> completedOverIds = new List<string>();
     }
 
     public sealed partial class PlayerPerformanceLedger
@@ -35,6 +36,7 @@ namespace IPLLegends.Players
             snapshot.inningsBowlers.AddRange(inningsBowlers);
             snapshot.inningsDismissed.AddRange(inningsDismissed);
             snapshot.matchIds.AddRange(matchIds);
+            snapshot.completedOverIds.AddRange(completedOverIds);
             return snapshot;
         }
 
@@ -42,7 +44,7 @@ namespace IPLLegends.Players
         {
             if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
             if (snapshot.snapshotVersion < 1) throw new ArgumentException("Performance snapshot version is invalid.", nameof(snapshot));
-            if (snapshot.snapshotVersion > 2) throw new InvalidOperationException("Performance snapshot was created by a newer game version.");
+            if (snapshot.snapshotVersion > 3) throw new InvalidOperationException("Performance snapshot was created by a newer game version.");
             if (snapshot.snapshotVersion >= 2 && snapshot.inningsOpen && snapshot.inningsDismissed == null)
                 throw new ArgumentException("An active version-2 snapshot must include its dismissed-player state.", nameof(snapshot));
             var ledger = new PlayerPerformanceLedger();
@@ -106,6 +108,16 @@ namespace IPLLegends.Players
                 // Backward compatibility with snapshots written before explicit match-ID tracking.
                 foreach (var item in ledger.matchHistory)
                     if (!ledger.matchIds.Contains(item.matchId)) ledger.matchIds.Add(item.matchId);
+            }
+
+            if (snapshot.completedOverIds != null)
+            {
+                foreach (var id in snapshot.completedOverIds)
+                {
+                    if (string.IsNullOrWhiteSpace(id) || ledger.completedOverIds.Contains(id))
+                        throw new ArgumentException("Performance snapshot contains an invalid or duplicate completed-over ID.", nameof(snapshot));
+                    ledger.completedOverIds.Add(id);
+                }
             }
 
             ledger.currentMatchId = snapshot.currentMatchId ?? string.Empty;
