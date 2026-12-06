@@ -22,6 +22,7 @@ namespace IPLLegends.Tournament
             public int Runs { get; private set; }
             public int Wickets { get; private set; }
             public int LegalBalls { get; private set; }
+            public int UnsuccessfulReviewsUsed { get; private set; }
             public bool IsComplete { get; private set; }
             public string CompletionReason { get; private set; }
             public string BattingTeamId => battingTeamId;
@@ -36,6 +37,13 @@ namespace IPLLegends.Tournament
                 bowlerId = bowler;
                 target = targetRuns;
                 eligibleBatters = new HashSet<string>(batterIds, StringComparer.Ordinal);
+            }
+
+            public bool RegisterUnsuccessfulReview()
+            {
+                if (IsComplete || UnsuccessfulReviewsUsed >= 1) return false;
+                UnsuccessfulReviewsUsed++;
+                return true;
             }
 
             public void RegisterDelivery(DeliveryOutcome outcome)
@@ -77,6 +85,7 @@ namespace IPLLegends.Tournament
                     runs = Runs,
                     wickets = Wickets,
                     legalBalls = LegalBalls,
+                    unsuccessfulReviewsUsed = UnsuccessfulReviewsUsed,
                     isComplete = IsComplete,
                     completionReason = CompletionReason,
                     dismissedBatterIds = new List<string>(dismissed)
@@ -107,6 +116,7 @@ namespace IPLLegends.Tournament
         public int CurrentRuns => activeInnings == null ? 0 : activeInnings.Runs;
         public int CurrentWickets => activeInnings == null ? 0 : activeInnings.Wickets;
         public int CurrentLegalBalls => activeInnings == null ? 0 : activeInnings.LegalBalls;
+        public int CurrentUnsuccessfulReviewsUsed => activeInnings == null ? 0 : activeInnings.UnsuccessfulReviewsUsed;
         public int FirstInningsWickets => activeRound == null || activeRound.firstInnings == null ? 0 : activeRound.firstInnings.wickets;
 
         public SuperOverSeriesService(string matchId, string teamOneId, string teamTwoId,
@@ -219,6 +229,13 @@ namespace IPLLegends.Tournament
                 second.bowlerId, first.batterIds, 0);
             activeInnings = firstInningsScorer;
             data.status = SuperOverSeriesStatus.FirstInnings;
+        }
+
+        public bool RegisterUnsuccessfulReview()
+        {
+            if (data.status != SuperOverSeriesStatus.FirstInnings && data.status != SuperOverSeriesStatus.SecondInnings)
+                return false;
+            return activeInnings != null && activeInnings.RegisterUnsuccessfulReview();
         }
 
         public void RegisterDelivery(DeliveryOutcome outcome)
