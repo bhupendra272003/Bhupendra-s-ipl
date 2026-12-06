@@ -329,6 +329,11 @@ namespace IPLLegends.Presentation
                 bowlerId = incoming.playerId;
                 bowlerName = incoming.displayName;
                 performanceLedger.RegisterPlayerDisplayName(bowlerId, bowlingTeam, bowlerName);
+                if (pendingBowlerChange)
+                {
+                    pendingBowlerChange = false;
+                    flow.CompleteBowlerChange();
+                }
             }
 
             PlayerIdentityReplaced?.Invoke(incoming, outgoingPlayerId);
