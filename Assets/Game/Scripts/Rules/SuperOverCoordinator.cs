@@ -115,6 +115,7 @@ namespace IPLLegends.Rules
         public SuperOverPhase Phase { get; private set; } = SuperOverPhase.AwaitingNominations;
         public string WinnerTeamId { get; private set; }
         public int RoundsPlayed => rounds.Count;
+        public int CurrentRoundNumber => roundNumber;
         public IReadOnlyList<SuperOverRoundSnapshot> Rounds => CloneRounds();
         public SuperOverInningsSnapshot CurrentInnings => innings == null ? null : Snapshot(innings);
         public string FirstBattingTeamId { get; private set; }
