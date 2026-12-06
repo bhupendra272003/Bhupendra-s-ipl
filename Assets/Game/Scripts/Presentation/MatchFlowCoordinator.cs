@@ -309,6 +309,7 @@ namespace IPLLegends.Presentation
 
             if (outgoingPlayerId == strikerId)
             {
+                performanceLedger.RemoveBatterParticipation(strikerId, battingTeam);
                 strikerId = incoming.playerId;
                 strikerName = incoming.displayName;
                 performanceLedger.RegisterBatterParticipation(strikerId, battingTeam);
@@ -316,6 +317,7 @@ namespace IPLLegends.Presentation
             }
             else if (outgoingPlayerId == nonStrikerId)
             {
+                performanceLedger.RemoveBatterParticipation(nonStrikerId, battingTeam);
                 nonStrikerId = incoming.playerId;
                 nonStrikerName = incoming.displayName;
                 performanceLedger.RegisterBatterParticipation(nonStrikerId, battingTeam);
