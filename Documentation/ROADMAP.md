@@ -83,3 +83,13 @@ Milestones are gated by tests and playable acceptance criteria. No complete-game
 - [ ] **M30 — Match scene integration and acceptance:** connect two-innings MatchSessionCoordinator to the 3D match scene, scorecard, Impact Player, commentary, lineup and persistence; create actual prefabs/scenes and validate on Android.
 
 All items marked complete above mean the code foundation and documentation/tests were added to feature branches. They do not mean Unity compilation, test execution, scene wiring or Android device validation has happened. Merge dependencies in order; do not merge stacked feature branches out of sequence.
+
+
+## M27 — Super Over and tie resolution
+- [x] One-over innings, six legal balls, two-wicket cap and target chase.
+- [x] Regulation second-innings team bats first; repeated Super Overs alternate batting order.
+- [x] Enforce nominated-player participation, dismissed-batter exclusion, previous-bowler exclusion, ball reuse and opposite bowling end.
+- [x] Super Over result/abandonment bridge into MatchSessionCoordinator and MatchResult.
+- [x] Tournament league points, playoff higher-table fallback, NRR exclusion for unresolved ties.
+- [x] Correct equal-points table order to wins → NRR → wickets per fair balls.
+- [ ] Unity compilation, EditMode/PlayMode execution, match-scene UI wiring, Android build and device validation.
