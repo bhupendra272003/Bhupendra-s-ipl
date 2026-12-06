@@ -240,6 +240,8 @@ namespace IPLLegends.Tournament
 
         public SuperOverSeriesSnapshot ExportSnapshot() => Clone(data);
 
+        public static SuperOverSeriesSnapshot CloneSnapshot(SuperOverSeriesSnapshot snapshot) => Clone(snapshot);
+
         private void FinalizeRound()
         {
             int firstRuns = activeRound.firstInnings.runs;
