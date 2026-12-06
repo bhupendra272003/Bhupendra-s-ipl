@@ -63,7 +63,11 @@ namespace IPLLegends.Presentation
                 bowlingLauncher.BallSettled += HandleBallSettled;
             }
             if (battingContact != null) battingContact.ShotContactResolved += HandleShotContact;
-            if (inputRouter != null) inputRouter.RunIntentChanged += HandleRunIntent;
+            if (inputRouter != null)
+            {
+                inputRouter.RunIntentChanged += HandleRunIntent;
+                inputRouter.DeliveryRequested += HandleDeliveryRequested;
+            }
         }
 
         private void OnDisable()
@@ -74,7 +78,11 @@ namespace IPLLegends.Presentation
                 bowlingLauncher.BallSettled -= HandleBallSettled;
             }
             if (battingContact != null) battingContact.ShotContactResolved -= HandleShotContact;
-            if (inputRouter != null) inputRouter.RunIntentChanged -= HandleRunIntent;
+            if (inputRouter != null)
+            {
+                inputRouter.RunIntentChanged -= HandleRunIntent;
+                inputRouter.DeliveryRequested -= HandleDeliveryRequested;
+            }
         }
 
         public bool TryStartDelivery(BowlingDeliveryCommand command)
@@ -88,9 +96,10 @@ namespace IPLLegends.Presentation
 
             if (!bowlingLauncher.TryLaunch(command))
             {
-                // The state machine has no rewind operation; fail closed rather than allow a duplicate ball.
-                enabled = false;
-                Debug.LogError("Launch rejected after flow accepted it. Check launcher, ball and release-point references.", this);
+                flow.CancelUnlaunchedDelivery();
+                lastStatus = "Unable to launch — check ball setup";
+                RenderHud();
+                SetState(flow.State);
                 return false;
             }
             runIntent = false;
@@ -107,6 +116,8 @@ namespace IPLLegends.Presentation
             if (evidence == null) throw new ArgumentNullException(nameof(evidence));
             if (evidence.strikerId != strikerId || evidence.bowlerId != bowlerId)
                 throw new InvalidOperationException("Evidence player IDs must match the active striker and bowler.");
+            if (evidence.isWicket && evidence.dismissedPlayerId != strikerId && evidence.dismissedPlayerId != nonStrikerId)
+                throw new InvalidOperationException("The dismissed player must be one of the two active batters.");
 
             DeliveryOutcome outcome = DeliveryAdjudicator.Adjudicate(evidence);
             InningsSnapshot snapshot = scoring.RegisterDelivery(outcome);
@@ -114,7 +125,7 @@ namespace IPLLegends.Presentation
             bool batterChange = outcome.isWicket && !snapshot.isComplete;
             bool dismissedStriker = batterChange && outcome.dismissedPlayerId == strikerId;
 
-            if ((outcome.TotalRuns & 1) == 1) SwapStrike();
+            if ((GetStrikeChangingRuns(evidence, outcome) & 1) == 1) SwapStrike();
             if (overComplete) SwapStrike();
 
             pendingBatterChange = batterChange;
@@ -166,6 +177,8 @@ namespace IPLLegends.Presentation
             return true;
         }
 
+        private void HandleDeliveryRequested(BowlingDeliveryCommand command) => TryStartDelivery(command);
+
         private void HandleDeliveryLaunched(BowlingDeliveryCommand command)
         {
             if (flow.State != MatchFlowState.BallInFlight) return;
@@ -179,8 +192,6 @@ namespace IPLLegends.Presentation
             if (!flow.MarkBallSettled()) return;
             runIntent = false;
             if (inputRouter != null) inputRouter.SetBattingTurn(false);
-            for (int i = 0; fielders != null && i < fielders.Length; i++)
-                if (fielders[i] != null) fielders[i].SetChasing(false);
             lastStatus = "Ball settled — adjudicate";
             SetState(flow.State);
         }
@@ -195,6 +206,16 @@ namespace IPLLegends.Presentation
         private void HandleRunIntent(bool running) => runIntent = running;
         private void HandleScoreChanged(InningsSnapshot snapshot) { ScoreUpdated?.Invoke(snapshot); RenderHud(); }
         private void HandleInningsCompleted(InningsSnapshot snapshot) { lastStatus = snapshot.completionReason; RenderHud(); }
+
+        private static int GetStrikeChangingRuns(DeliveryAdjudicationInput evidence, DeliveryOutcome outcome)
+        {
+            if (evidence.boundary != BoundaryResult.None)
+                return evidence.boundary == BoundaryResult.Six ? 6 : 4;
+            if (evidence.call == DeliveryCall.Wide) return evidence.completedRuns;
+            if (evidence.runningExtraType == ExtraType.Bye || evidence.runningExtraType == ExtraType.LegBye)
+                return evidence.runningExtraRuns > 0 ? evidence.runningExtraRuns : evidence.completedRuns;
+            return evidence.completedRuns > 0 ? evidence.completedRuns : outcome.batterRuns;
+        }
 
         private void SwapStrike()
         {
