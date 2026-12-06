@@ -107,8 +107,7 @@ namespace IPLLegends.Tests
             series.StartRound();
             for (int i = 0; i < 6; i++)
                 series.RegisterDelivery(new DeliveryOutcome { strikerId = "b1", bowlerId = "aBowler" });
-            for (int i = 0; i < 6; i++)
-                series.RegisterDelivery(new DeliveryOutcome { strikerId = "a1", bowlerId = "bBowler", batterRuns = 1 });
+            series.RegisterDelivery(new DeliveryOutcome { strikerId = "a1", bowlerId = "bBowler", batterRuns = 1 });
 
             match.ResolveTieWithSuperOver(series);
             Assert.AreEqual(MatchResultType.SuperOverWinner, match.Result.resultType);
