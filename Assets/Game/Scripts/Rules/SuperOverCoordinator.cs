@@ -318,8 +318,13 @@ namespace IPLLegends.Rules
         {
             if (tiedMatchResult == null) throw new ArgumentNullException(nameof(tiedMatchResult));
             if (tiedMatchResult.firstInningsRuns != tiedMatchResult.secondInningsRuns ||
-                tiedMatchResult.resultType != MatchResultType.Tie)
-                throw new ArgumentException("A Super Over can only resolve a tied regulation match.", nameof(tiedMatchResult));
+                tiedMatchResult.resultType != MatchResultType.Tie ||
+                !string.IsNullOrWhiteSpace(tiedMatchResult.winnerTeamId))
+                throw new ArgumentException("A Super Over can only resolve an unresolved tied regulation match.", nameof(tiedMatchResult));
+            if ((tiedMatchResult.firstBattingTeamId != teamOneId && tiedMatchResult.firstBattingTeamId != teamTwoId) ||
+                (tiedMatchResult.secondBattingTeamId != teamOneId && tiedMatchResult.secondBattingTeamId != teamTwoId) ||
+                tiedMatchResult.firstBattingTeamId == tiedMatchResult.secondBattingTeamId)
+                throw new ArgumentException("The tied match result teams do not match this Super Over.", nameof(tiedMatchResult));
             if (Phase != SuperOverPhase.MatchDecided && Phase != SuperOverPhase.AbandonedAsTie)
                 throw new InvalidOperationException("The Super Over sequence has not finished.");
             tiedMatchResult.superOversPlayed = rounds.Count;
