@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+
 namespace IPLLegends.Rules
 {
     public enum MatchCommentaryLanguage { HindiEnglish, Hindi, English }
@@ -10,7 +12,22 @@ namespace IPLLegends.Rules
         public int runs, wickets, legalBalls, totalOvers, target;
         public bool inningsComplete;
         public string completionReason;
+
+        // Before/after figures used for real milestone detection.
+        public int previousTeamRuns, previousBatterRuns;
+        public int batterRuns, batterBalls;
+        public int partnershipRuns, partnershipBalls;
+        public bool partnershipEnded;
+        public int endedPartnershipRuns, endedPartnershipBalls;
+
+        // Accumulated figures for the current over.
+        public bool overCompleted;
+        public int overRuns, overWickets, overLegalBalls;
+
         public int BallsRemaining => Math.Max(0, totalOvers * 6 - legalBalls);
+        public int RunsRequired => target > 0 ? Math.Max(0, target - runs) : 0;
+        public float RequiredRunRate => target <= runs || BallsRemaining == 0
+            ? 0f : RunsRequired * 6f / BallsRemaining;
     }
 
     public sealed class MatchCommentaryLine
@@ -31,7 +48,7 @@ namespace IPLLegends.Rules
         }
     }
 
-    /// <summary>Original, deterministic broadcast-style lines driven by adjudicated outcomes.</summary>
+    /// <summary>Original, deterministic broadcast-style commentary driven by match facts.</summary>
     public static class MatchCommentaryEngine
     {
         public static MatchCommentaryLine Build(DeliveryOutcome outcome, MatchCommentaryContext context)
@@ -99,6 +116,70 @@ namespace IPLLegends.Rules
                 "तीन रन पूरे! तेज़ दौड़ और बढ़िया awareness.");
         }
 
+        /// <summary>Returns additional milestone/over/chase lines in deterministic broadcast order.</summary>
+        public static List<MatchCommentaryLine> BuildMatchEvents(MatchCommentaryContext context)
+        {
+            var lines = new List<MatchCommentaryLine>();
+
+            if (Crossed(context.previousBatterRuns, context.batterRuns, 100))
+                lines.Add(Line("शतक पूरा! क्या शानदार पारी—" + context.strikerName + " ने कमाल कर दिया!",
+                    "A CENTURY! What an outstanding innings from " + context.strikerName + "!",
+                    "CENTURY! क्या शानदार innings—" + context.strikerName + " brings up 100!"));
+            else if (Crossed(context.previousBatterRuns, context.batterRuns, 50))
+                lines.Add(Line("अर्धशतक पूरा! दबाव में एक बेहतरीन पारी।",
+                    "That's a half-century! A fine knock under pressure.",
+                    "FIFTY! शानदार half-century और पारी को मजबूत आधार!"));
+
+            int teamMilestone = NextMilestone(context.previousTeamRuns, context.runs, 50);
+            if (teamMilestone > 0)
+                lines.Add(Line("टीम के " + teamMilestone + " रन पूरे! स्कोरबोर्ड आगे बढ़ रहा है।",
+                    "The team reaches " + teamMilestone + "! Another landmark on the scoreboard.",
+                    "Team total " + teamMilestone + " के पार! एक और milestone हासिल!"));
+
+            if (context.partnershipEnded && context.endedPartnershipRuns >= 30)
+                lines.Add(Line("यह साझेदारी टूटी। दोनों बल्लेबाज़ों ने " + context.endedPartnershipRuns + " रन जोड़े।",
+                    "The partnership is broken after " + context.endedPartnershipRuns + " valuable runs.",
+                    "Partnership खत्म! दोनों ने मिलकर " + context.endedPartnershipRuns + " runs जोड़े।"));
+            else if (Crossed(0, context.partnershipRuns, 50))
+                lines.Add(Line("पचास रन की साझेदारी! दोनों बल्लेबाज़ों के बीच शानदार तालमेल।",
+                    "A fifty-run partnership! Excellent understanding between the two batters.",
+                    "50-run partnership! दोनों के बीच शानदार understanding!"));
+
+            if (context.overCompleted)
+                lines.Add(OverSummary(context));
+
+            if (!context.inningsComplete && context.target > 0 && context.BallsRemaining > 0 &&
+                context.BallsRemaining <= 12 && context.RunsRequired > 0 &&
+                (context.RequiredRunRate >= 12f || context.wickets >= 7))
+                lines.Add(Line("अब मुकाबला बेहद रोमांचक! " + context.BallsRemaining + " गेंदों में " +
+                    context.RunsRequired + " रन चाहिए।",
+                    "This is getting tight! " + context.RunsRequired + " needed from " +
+                    context.BallsRemaining + " balls. Required rate: " + context.RequiredRunRate.ToString("0.0") + ".",
+                    "Game on! " + context.BallsRemaining + " balls में " + context.RunsRequired +
+                    " runs चाहिए—required rate " + context.RequiredRunRate.ToString("0.0") + "!"));
+
+            return lines;
+        }
+
+        private static MatchCommentaryLine OverSummary(MatchCommentaryContext context)
+        {
+            int completedOver = context.legalBalls / 6;
+            return Line("ओवर समाप्त—" + context.overRuns + " रन, " + context.overWickets +
+                " विकेट। अब तक का स्कोर " + context.runs + "/" + context.wickets + "।",
+                "End of over " + completedOver + ": " + context.overRuns + " runs and " +
+                context.overWickets + " wickets. The score moves to " + context.runs + "/" + context.wickets + ".",
+                "Over " + completedOver + खत्म—" + context.overRuns + " runs, " + context.overWickets +
+                " wicket. Score: " + context.runs + "/" + context.wickets + ".");
+        }
+
+        private static bool Crossed(int before, int after, int milestone) => before < milestone && after >= milestone;
+        private static int NextMilestone(int before, int after, int step)
+        {
+            if (after <= before || step <= 0) return 0;
+            int milestone = (before / step + 1) * step;
+            return milestone <= after ? milestone : 0;
+        }
+
         private static MatchCommentaryLine Wicket(DeliveryOutcome outcome, string batter, string bowler,
             MatchCommentaryContext context)
         {
@@ -108,11 +189,11 @@ namespace IPLLegends.Rules
                     "The innings ends with a wicket! " + en + " A huge moment for " + bowler + "'s side.",
                     "Wicket के साथ innings खत्म! " + en + " " + bowler + " की टीम को बड़ा breakthrough!");
             return Line("आउट! " + batter + " की पारी समाप्त। " + hi + " " + bowler + " ने अहम विकेट दिलाया!",
-                "OUT! " + batter + hasToWalk() + " " + en + " " + bowler + " delivers a crucial breakthrough!",
+                "OUT! " + batter + " has to walk back. " + en + " " + bowler + " delivers a crucial breakthrough!",
                 "OUT! " + batter + " की पारी खत्म। " + en + " " + bowler + " gets the breakthrough!");
         }
-        private static string hasToWalk() => " has to walk back.";
-        private static MatchCommentaryLine Line(string hi, string en, string mixed) => new MatchCommentaryLine(hi,en,mixed);
+
+        private static MatchCommentaryLine Line(string hi, string en, string mixed) => new MatchCommentaryLine(hi, en, mixed);
         private static string SafeName(string value, string hi, string en) => string.IsNullOrWhiteSpace(value) ? hi + " / " + en : value.Trim();
         private static string DismissalHindi(WicketKind kind)
         {
