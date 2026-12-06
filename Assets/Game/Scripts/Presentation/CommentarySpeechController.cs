@@ -241,7 +241,9 @@ namespace IPLLegends.Presentation
                 textToSpeech = null;
             }
 #endif
+#if UNITY_ANDROID && !UNITY_EDITOR
             initListener = null;
+#endif
         }
 
 #if UNITY_ANDROID && !UNITY_EDITOR
