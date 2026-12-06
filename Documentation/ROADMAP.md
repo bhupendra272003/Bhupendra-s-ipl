@@ -69,3 +69,17 @@ Milestones are gated by tests and playable acceptance criteria. No complete-game
 - [ ] Integrate Impact Player into match flow and UI; support both innings and season ledger persistence.
 - [ ] Build realistic venue-specific 3D geometry, roof/pavilion/camera/crowd systems and Android profiling.
 - [ ] Unity compilation, EditMode/PlayMode execution and Android device validation.
+
+
+## M20–M26 — Career, tournament and match integration foundations
+- [x] **M22 — Two-innings match session:** first innings, innings break, target chase, result model and shared career season-performance ledger bridge. Domain tests authored; Unity validation pending.
+- [x] **M23 — Tournament engine:** ten-team, 90-fixture double round-robin, points/NRR, top-four playoffs, champion and career snapshot persistence. Added safe fixture lookup after review found a test compile issue; Unity validation pending.
+- [x] **M24 — Impact Player selection UI:** nominated substitute/current XI picker, eligibility preview, apply action and event contract. UI scene wiring pending.
+- [x] **M25 — Impact Player match bridge:** preflight gate, active batter/bowler identity updates, bowler over-boundary guard, fielding identity event and replaced-batter statistics correction. Fielding rig subscribers still pending.
+- [x] **M26 — Tournament dashboard:** points table, fixture list, playoff bracket, champion display, result callbacks and snapshot-change event for career persistence. Scene/prefab wiring pending.
+- [ ] **M27 — Super Over and tie resolution:** add official-style Super Over innings, team/batter/bowler eligibility, repeated Super Overs until a winner, and connect resolved results to league/playoff points.
+- [ ] **M28 — Tournament calendar and venue allocation:** season fixture dates, venue splits, home/away schedule, rest/travel constraints and calendar UI.
+- [ ] **M29 — Awards season-end integration:** combine both innings and career season ledger, award nomination/override screens, Orange/Purple Cap and emerging-player rules.
+- [ ] **M30 — Match scene integration and acceptance:** connect two-innings MatchSessionCoordinator to the 3D match scene, scorecard, Impact Player, commentary, lineup and persistence; create actual prefabs/scenes and validate on Android.
+
+All items marked complete above mean the code foundation and documentation/tests were added to feature branches. They do not mean Unity compilation, test execution, scene wiring or Android device validation has happened. Merge dependencies in order; do not merge stacked feature branches out of sequence.

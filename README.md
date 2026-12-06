@@ -78,3 +78,13 @@ Adjudicated match outcomes now feed player batting, bowling and fielding records
 - Research and image reference notes: [IPL Rules and Stadium Research](Documentation/IPL_RULES_AND_STADIUM_RESEARCH.md).
 - Implementation notes: [M19 Awards, Impact Player and Stadiums](Documentation/M19_AWARDS_IMPACT_AND_STADIUMS.md).
 - Unity compilation, tests, actual scene wiring and Android validation remain pending.
+
+
+## M22–M26 — Career and tournament progression
+- **M22:** two-innings match-session domain service with target chase, result model and shared career season-performance persistence.
+- **M23:** ten-franchise 90-fixture league, points/NRR, playoff progression, champion tracking and tournament snapshot persistence.
+- **M24:** Impact Player selection panel with nomination filtering, eligibility preview and substitution event.
+- **M25:** preflight validation and match-coordinator bridge for active batter/bowler identities; fielding/animation managers receive a replacement event.
+- **M26:** tournament dashboard controller for standings, fixtures, playoffs, champion and result/persistence callbacks.
+
+These are feature-branch code foundations, not yet a complete playable loop. Unity compilation, EditMode/PlayMode test execution, scene/prefab wiring, Android builds and device profiling remain pending. See [M26 tournament dashboard notes](Documentation/M26_TOURNAMENT_DASHBOARD_UI.md) and [updated roadmap](Documentation/ROADMAP.md).
