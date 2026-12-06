@@ -193,6 +193,10 @@ namespace IPLLegends.Presentation
             if (flow.State != MatchFlowState.BallInFlight) return;
             runIntent = false;
             if (inputRouter != null) inputRouter.SetBattingTurn(true);
+            for (int i = 0; fielders != null && i < fielders.Length; i++)
+                if (fielders[i] != null && ballTarget != null) fielders[i].SetTarget(ballTarget);
+            lastStatus = "Ball in play";
+            RenderHud();
             SetState(flow.State);
         }
 
@@ -202,6 +206,7 @@ namespace IPLLegends.Presentation
             runIntent = false;
             if (inputRouter != null) inputRouter.SetBattingTurn(false);
             lastStatus = "Ball settled — adjudicate";
+            RenderHud();
             SetState(flow.State);
         }
 
@@ -210,6 +215,8 @@ namespace IPLLegends.Presentation
             if (ballTarget == null || flow.State != MatchFlowState.BallInFlight) return;
             for (int i = 0; fielders != null && i < fielders.Length; i++)
                 if (fielders[i] != null) fielders[i].SetTarget(ballTarget);
+            lastStatus = "Shot played";
+            RenderHud();
         }
 
         private void HandleRunIntent(bool running) => runIntent = running;
