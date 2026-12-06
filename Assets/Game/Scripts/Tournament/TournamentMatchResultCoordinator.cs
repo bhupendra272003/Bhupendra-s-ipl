@@ -85,6 +85,36 @@ namespace IPLLegends.Tournament
             return recorded;
         }
 
+        /// <summary>
+        /// Resolves an abandoned playoff Super Over using the higher league-table position.
+        /// The supplied MatchResult must be the tied result from the currently bound match session.
+        /// </summary>
+        public TournamentFixture ResolvePlayoffByLeaguePosition(MatchResult result, SuperOverSeriesService series)
+        {
+            EnsureActiveFixture();
+            if (string.IsNullOrWhiteSpace(activeMatchId))
+                throw new InvalidOperationException("BeginMatch must bind this fixture to a match session before resolving a playoff tie.");
+            if (result == null) throw new ArgumentNullException(nameof(result));
+            if (result.matchId != activeMatchId || result.resultType != MatchResultType.Tie ||
+                result.superOverSeries == null || result.superOverSeries.status != SuperOverSeriesStatus.Abandoned)
+                throw new InvalidOperationException("The active match must supply its tied result and abandoned Super Over snapshot.");
+            if (series == null || series.Status != SuperOverSeriesStatus.Abandoned)
+                throw new InvalidOperationException("The playoff Super Over series must be abandoned.");
+            SuperOverSeriesSnapshot snapshot = series.ExportSnapshot();
+            if (snapshot.matchId != activeMatchId || result.superOverSeries.matchId != activeMatchId ||
+                !SuperOverSeriesService.SnapshotsMatch(result.superOverSeries, snapshot))
+                throw new InvalidOperationException("The abandoned Super Over must belong to the active match session.");
+
+            TournamentFixture selected = tournament.GetFixture(activeFixtureId);
+            if (selected.stage == TournamentFixtureStage.League)
+                throw new InvalidOperationException("League matches use league points for an abandoned Super Over.");
+            tournament.ResolvePlayoffByLeaguePosition(activeFixtureId, series);
+            TournamentFixture recorded = tournament.GetFixture(activeFixtureId);
+            ClearActiveFixture();
+            FixtureResultRecorded?.Invoke(recorded);
+            return recorded;
+        }
+
         public void CancelSelection()
         {
             if (!string.IsNullOrWhiteSpace(activeMatchId))
