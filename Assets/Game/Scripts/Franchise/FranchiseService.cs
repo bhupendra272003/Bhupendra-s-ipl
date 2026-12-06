@@ -27,6 +27,7 @@ namespace IPLLegends.Franchise
         public static void ValidateBranding(FranchiseBranding branding)
         {
             if (branding == null) throw new ArgumentNullException(nameof(branding));
+            branding.NormalizeHomeGrounds();
             RequireText(branding.franchiseName, "Franchise name");
             RequireText(branding.shortName, "Short name");
             RequireText(branding.city, "City");
