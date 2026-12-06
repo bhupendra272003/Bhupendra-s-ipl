@@ -100,6 +100,7 @@ namespace IPLLegends.Rules
 
         private readonly string teamOneId;
         private readonly string teamTwoId;
+        private readonly string regulationFirstBattingTeamId;
         private readonly Dictionary<string, HashSet<string>> nominatedPlayers =
             new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         private readonly Dictionary<string, HashSet<string>> dismissedInSuperOvers =
@@ -139,6 +140,7 @@ namespace IPLLegends.Rules
             if (first != this.teamOneId && first != this.teamTwoId)
                 throw new ArgumentException("The regulation first-batting team must be one of the match teams.", nameof(regulationFirstBattingTeamId));
 
+            regulationFirstBattingTeamId = first;
             rules = ruleset ?? new SuperOverRuleset();
             rules.Validate();
             AddRoster(this.teamOneId, teamOneNominatedPlayers);
@@ -321,10 +323,9 @@ namespace IPLLegends.Rules
                 tiedMatchResult.resultType != MatchResultType.Tie ||
                 !string.IsNullOrWhiteSpace(tiedMatchResult.winnerTeamId))
                 throw new ArgumentException("A Super Over can only resolve an unresolved tied regulation match.", nameof(tiedMatchResult));
-            if ((tiedMatchResult.firstBattingTeamId != teamOneId && tiedMatchResult.firstBattingTeamId != teamTwoId) ||
-                (tiedMatchResult.secondBattingTeamId != teamOneId && tiedMatchResult.secondBattingTeamId != teamTwoId) ||
-                tiedMatchResult.firstBattingTeamId == tiedMatchResult.secondBattingTeamId)
-                throw new ArgumentException("The tied match result teams do not match this Super Over.", nameof(tiedMatchResult));
+            if (tiedMatchResult.firstBattingTeamId != regulationFirstBattingTeamId ||
+                tiedMatchResult.secondBattingTeamId != Other(regulationFirstBattingTeamId))
+                throw new ArgumentException("The tied match result batting order does not match this Super Over.", nameof(tiedMatchResult));
             if (Phase != SuperOverPhase.MatchDecided && Phase != SuperOverPhase.AbandonedAsTie)
                 throw new InvalidOperationException("The Super Over sequence has not finished.");
             tiedMatchResult.superOversPlayed = rounds.Count;
