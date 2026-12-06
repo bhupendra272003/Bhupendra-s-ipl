@@ -1,0 +1,263 @@
+using System;
+using UnityEngine;
+using IPLLegends.Rules;
+
+namespace IPLLegends.Presentation
+{
+    /// <summary>
+    /// Bridges bowling launch, batting contact, fielding chase, umpire adjudication,
+    /// authoritative innings scoring and HUD presentation.
+    /// Physics contact never awards runs or wickets by itself.
+    /// </summary>
+    public sealed class MatchFlowCoordinator : MonoBehaviour
+    {
+        [Header("Match setup")]
+        [SerializeField] private int inningsOvers = 20;
+        [SerializeField, Min(0)] private int targetRuns;
+        [SerializeField] private string battingTeam = "HOME";
+        [SerializeField] private string bowlingTeam = "AWAY";
+        [SerializeField] private string strikerId = "batter_01";
+        [SerializeField] private string nonStrikerId = "batter_02";
+        [SerializeField] private string bowlerId = "bowler_01";
+        [SerializeField] private string strikerName = "Striker";
+        [SerializeField] private string nonStrikerName = "Non-striker";
+        [SerializeField] private string bowlerName = "Bowler";
+
+        [Header("Scene references")]
+        [SerializeField] private BowlingDeliveryLaunchController bowlingLauncher;
+        [SerializeField] private BattingContactController battingContact;
+        [SerializeField] private MatchInputRouter inputRouter;
+        [SerializeField] private MatchHudPresenter hudPresenter;
+        [SerializeField] private Transform ballTarget;
+        [SerializeField] private FielderChaseController[] fielders;
+
+        private InningsScoringEngine scoring;
+        private readonly MatchFlowStateMachine flow = new MatchFlowStateMachine();
+        private bool runIntent;
+        private bool pendingBatterChange;
+        private bool pendingBowlerChange;
+        private bool strikerSlotEmpty;
+        private string lastStatus = "Ready";
+
+        public MatchFlowState State => flow.State;
+        public InningsSnapshot Score => scoring != null ? scoring.Snapshot : default;
+        public bool RunIntent => runIntent;
+        public event Action<MatchFlowState> StateChanged;
+        public event Action<InningsSnapshot> ScoreUpdated;
+        public event Action<DeliveryOutcome> DeliveryScored;
+
+        private void Awake()
+        {
+            if (inningsOvers != 5 && inningsOvers != 10 && inningsOvers != 20) inningsOvers = 20;
+            scoring = new InningsScoringEngine(inningsOvers, 10, targetRuns);
+            scoring.ScoreChanged += HandleScoreChanged;
+            scoring.InningsCompleted += HandleInningsCompleted;
+            RenderHud();
+        }
+
+        private void OnEnable()
+        {
+            if (bowlingLauncher != null)
+            {
+                bowlingLauncher.DeliveryLaunched += HandleDeliveryLaunched;
+                bowlingLauncher.BallSettled += HandleBallSettled;
+            }
+            if (battingContact != null) battingContact.ShotContactResolved += HandleShotContact;
+            if (inputRouter != null)
+            {
+                inputRouter.RunIntentChanged += HandleRunIntent;
+                inputRouter.DeliveryRequested += HandleDeliveryRequested;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (bowlingLauncher != null)
+            {
+                bowlingLauncher.DeliveryLaunched -= HandleDeliveryLaunched;
+                bowlingLauncher.BallSettled -= HandleBallSettled;
+            }
+            if (battingContact != null) battingContact.ShotContactResolved -= HandleShotContact;
+            if (inputRouter != null)
+            {
+                inputRouter.RunIntentChanged -= HandleRunIntent;
+                inputRouter.DeliveryRequested -= HandleDeliveryRequested;
+            }
+        }
+
+        public bool TryStartDelivery(BowlingDeliveryCommand command)
+        {
+            if (command == null || scoring == null || scoring.Snapshot.isComplete) return false;
+            if (pendingBatterChange || pendingBowlerChange || flow.State != MatchFlowState.ReadyForDelivery) return false;
+            if (string.IsNullOrWhiteSpace(strikerId) || string.IsNullOrWhiteSpace(nonStrikerId) ||
+                string.IsNullOrWhiteSpace(bowlerId) || bowlingLauncher == null) return false;
+            if (!BowlingRules.CanStartOver(inningsOvers, scoring.GetBowlerLegalBalls(bowlerId) / 6)) return false;
+            if (!flow.TryStartDelivery()) return false;
+
+            if (!bowlingLauncher.TryLaunch(command))
+            {
+                flow.CancelUnlaunchedDelivery();
+                lastStatus = "Unable to launch — check ball setup";
+                RenderHud();
+                SetState(flow.State);
+                return false;
+            }
+            runIntent = false;
+            if (inputRouter != null) inputRouter.SetBattingTurn(true);
+            SetState(flow.State);
+            return true;
+        }
+
+        /// <summary>Submit umpire/AI evidence only after BallSettled has fired.</summary>
+        public InningsSnapshot SubmitAdjudication(DeliveryAdjudicationInput evidence)
+        {
+            if (flow.State != MatchFlowState.AwaitingAdjudication)
+                throw new InvalidOperationException("Wait until the ball has settled before adjudicating.");
+            if (evidence == null) throw new ArgumentNullException(nameof(evidence));
+            if (evidence.strikerId != strikerId || evidence.bowlerId != bowlerId)
+                throw new InvalidOperationException("Evidence player IDs must match the active striker and bowler.");
+            if (evidence.isWicket && evidence.dismissedPlayerId != strikerId && evidence.dismissedPlayerId != nonStrikerId)
+                throw new InvalidOperationException("The dismissed player must be one of the two active batters.");
+
+            DeliveryOutcome outcome = DeliveryAdjudicator.Adjudicate(evidence);
+            InningsSnapshot snapshot = scoring.RegisterDelivery(outcome);
+            bool overComplete = !snapshot.isComplete && snapshot.legalBalls > 0 && snapshot.legalBalls % 6 == 0;
+            bool batterChange = outcome.isWicket && !snapshot.isComplete;
+
+            if ((GetStrikeChangingRuns(evidence, outcome) & 1) == 1) SwapStrike();
+            if (overComplete) SwapStrike();
+
+            pendingBatterChange = batterChange;
+            pendingBowlerChange = overComplete;
+            if (batterChange)
+            {
+                if (outcome.dismissedPlayerId == strikerId)
+                {
+                    strikerId = string.Empty;
+                    strikerName = "Select batter";
+                    strikerSlotEmpty = true;
+                }
+                else
+                {
+                    nonStrikerId = string.Empty;
+                    nonStrikerName = "Select batter";
+                    strikerSlotEmpty = false;
+                }
+            }
+
+            flow.MarkDeliveryScored(snapshot.isComplete, overComplete, batterChange);
+            lastStatus = snapshot.isComplete ? snapshot.completionReason :
+                batterChange && overComplete ? "Select batter, then change bowler" :
+                batterChange ? "Select replacement batter" :
+                overComplete ? "Over complete — change bowler" : "Ready";
+
+            if (battingContact != null) battingContact.ClearPendingShot();
+            if (bowlingLauncher != null && !snapshot.isComplete) bowlingLauncher.ResetBall();
+            runIntent = false;
+            DeliveryScored?.Invoke(outcome);
+            RenderHud();
+            SetState(flow.State);
+            return snapshot;
+        }
+
+        public bool SetNextBatter(string playerId, string displayName)
+        {
+            if (!pendingBatterChange || string.IsNullOrWhiteSpace(playerId) ||
+                playerId == strikerId || playerId == nonStrikerId) return false;
+            if (strikerSlotEmpty) { strikerId = playerId; strikerName = displayName; }
+            else { nonStrikerId = playerId; nonStrikerName = displayName; }
+            strikerSlotEmpty = false;
+            pendingBatterChange = false;
+            if (!flow.CompleteBatterChange()) return false;
+            lastStatus = pendingBowlerChange ? "Change bowler" : "Ready";
+            RenderHud(); SetState(flow.State);
+            return true;
+        }
+
+        public bool SetNextBowler(string playerId, string displayName)
+        {
+            if (!pendingBowlerChange || string.IsNullOrWhiteSpace(playerId) || playerId == bowlerId) return false;
+            if (!BowlingRules.CanStartOver(inningsOvers, scoring.GetBowlerLegalBalls(playerId) / 6)) return false;
+            bowlerId = playerId; bowlerName = displayName;
+            pendingBowlerChange = false;
+            if (!flow.CompleteBowlerChange()) return false;
+            lastStatus = "Ready";
+            RenderHud(); SetState(flow.State);
+            return true;
+        }
+
+        private void HandleDeliveryRequested(BowlingDeliveryCommand command) => TryStartDelivery(command);
+
+        private void HandleDeliveryLaunched(BowlingDeliveryCommand command)
+        {
+            if (flow.State != MatchFlowState.BallInFlight) return;
+            runIntent = false;
+            if (inputRouter != null) inputRouter.SetBattingTurn(true);
+            for (int i = 0; fielders != null && i < fielders.Length; i++)
+                if (fielders[i] != null && ballTarget != null) fielders[i].SetTarget(ballTarget);
+            lastStatus = "Ball in play";
+            RenderHud();
+            SetState(flow.State);
+        }
+
+        private void HandleBallSettled(Vector3 position)
+        {
+            if (!flow.MarkBallSettled()) return;
+            runIntent = false;
+            if (inputRouter != null) inputRouter.SetBattingTurn(false);
+            lastStatus = "Ball settled — adjudicate";
+            RenderHud();
+            SetState(flow.State);
+        }
+
+        private void HandleShotContact(ShotContactResult result)
+        {
+            if (ballTarget == null || flow.State != MatchFlowState.BallInFlight) return;
+            for (int i = 0; fielders != null && i < fielders.Length; i++)
+                if (fielders[i] != null) fielders[i].SetTarget(ballTarget);
+            lastStatus = "Shot played";
+            RenderHud();
+        }
+
+        private void HandleRunIntent(bool running) => runIntent = running;
+        private void HandleScoreChanged(InningsSnapshot snapshot) { ScoreUpdated?.Invoke(snapshot); RenderHud(); }
+        private void HandleInningsCompleted(InningsSnapshot snapshot) { lastStatus = snapshot.completionReason; RenderHud(); }
+
+        private static int GetStrikeChangingRuns(DeliveryAdjudicationInput evidence, DeliveryOutcome outcome)
+        {
+            if (evidence.boundary != BoundaryResult.None)
+                return evidence.boundary == BoundaryResult.Six ? 6 : 4;
+            if (evidence.call == DeliveryCall.Wide) return evidence.completedRuns;
+            if (evidence.runningExtraType == ExtraType.Bye || evidence.runningExtraType == ExtraType.LegBye)
+                return evidence.runningExtraRuns > 0 ? evidence.runningExtraRuns : evidence.completedRuns;
+            return evidence.completedRuns > 0 ? evidence.completedRuns : outcome.batterRuns;
+        }
+
+        private void SwapStrike()
+        {
+            string id = strikerId; strikerId = nonStrikerId; nonStrikerId = id;
+            string name = strikerName; strikerName = nonStrikerName; nonStrikerName = name;
+        }
+
+        private void SetState(MatchFlowState state) => StateChanged?.Invoke(state);
+
+        private void RenderHud()
+        {
+            if (hudPresenter == null || scoring == null) return;
+            InningsSnapshot score = scoring.Snapshot;
+            hudPresenter.Render(new MatchHudState
+            {
+                battingTeam = battingTeam, bowlingTeam = bowlingTeam,
+                runs = score.runs, wickets = score.wickets, legalBalls = score.legalBalls,
+                target = score.target, totalOvers = score.totalOvers,
+                strikerName = strikerName, nonStrikerName = nonStrikerName, bowlerName = bowlerName,
+                strikerRuns = scoring.GetBatterRuns(strikerId), strikerBalls = scoring.GetBatterBalls(strikerId),
+                nonStrikerRuns = scoring.GetBatterRuns(nonStrikerId), nonStrikerBalls = scoring.GetBatterBalls(nonStrikerId),
+                bowlerRuns = scoring.GetBowlerConcededRuns(bowlerId),
+                bowlerWickets = scoring.GetBowlerWickets(bowlerId),
+                bowlerLegalBalls = scoring.GetBowlerLegalBalls(bowlerId),
+                statusMessage = lastStatus
+            });
+        }
+    }
+}

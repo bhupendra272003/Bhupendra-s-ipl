@@ -23,7 +23,7 @@ Offline-first 3D cricket franchise simulator for Android, built with Unity 6 LTS
 ## Mobile match controls
 - Batting: choose Defensive/Ground/Loft, swipe to aim across eight directions, tap TIMING, and use RUN/CANCEL RUN.
 - Bowling: choose Fast/Swing/Seam/Off-spin/Leg-spin, drag a pitch target for line and length, set power and tap RELEASE.
-- The UI sends timestamped input commands. The shared match engine must decide timing windows, legality, physics and outcomes.
+- The UI sends timestamped input commands through the match input router. M12 connects the bowling launch, batting contact, fielder chase prototype, umpire evidence submission and authoritative innings scoring; scene wiring and validation are still required.
 - See [match UI and touch controls](Documentation/MATCH_UI_AND_TOUCH_CONTROLS.md).
 
 ## Free toolchain
@@ -42,7 +42,8 @@ The repository already includes URP, Input System, uGUI, Cinemachine and Unity T
 - **Touch-control prototype:** batting/bowling command models and uGUI controls on `feature/match-ui-touch-controls`.
 - **M10:** deterministic innings scoring foundation for batter runs, extras, legal balls, bowler quotas, wickets and innings completion on `feature/m10-innings-scoring-engine`.
 - **M11:** delivery adjudication foundation for fair/wide/no-ball calls, four/six classification, catch/run-out decision helpers, boundary and wicket event detectors on `feature/m11-umpire-adjudication`.
-- **Still not implemented:** automatic calibrated wide/no-ball detection, fully integrated catches/run-outs, strike rotation, complete scorecard, auction, tournament simulation, wired Unity match scenes, production 3D assets/animations or installable APK.
+- **M12:** match-flow coordinator and deterministic delivery state machine connect launch, ball settlement, adjudication, scoring, basic strike rotation, batter/bowler change gates and HUD refresh on `feature/m12-match-flow-integration`.
+- **Still not implemented:** calibrated automatic wide/no-ball and boundary decisions, complete catch/run-out/fielding play, running and crease tracking, full scorecard, auction, tournament simulation, wired/validated Unity match scenes, production 3D assets/animations or installable APK.
 
 See [development roadmap](Documentation/ROADMAP.md).
 
