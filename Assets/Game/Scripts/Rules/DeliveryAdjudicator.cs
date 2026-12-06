@@ -33,14 +33,22 @@ namespace IPLLegends.Rules
                     extraType = ExtraType.None;
                 }
             }
+            else if (extraType == ExtraType.Bye || extraType == ExtraType.LegBye)
+            {
+                batterRuns = 0;
+                if (extraRuns == 0) extraRuns = input.completedRuns;
+            }
             else if (input.completedRuns > 0 && extraType == ExtraType.None)
             {
                 batterRuns = input.completedRuns;
             }
 
+            bool isNoBall = false;
             switch (input.call)
             {
                 case DeliveryCall.Wide:
+                    if (extraType == ExtraType.Bye || extraType == ExtraType.LegBye)
+                        throw new InvalidOperationException("A wide cannot also be scored as byes or leg-byes.");
                     if (input.isWicket && input.wicketKind != WicketKind.RunOut &&
                         input.wicketKind != WicketKind.Stumped && input.wicketKind != WicketKind.HitWicket &&
                         input.wicketKind != WicketKind.ObstructingField)
@@ -62,7 +70,11 @@ namespace IPLLegends.Rules
                     if (input.isWicket && input.wicketKind != WicketKind.RunOut &&
                         input.wicketKind != WicketKind.ObstructingField && input.wicketKind != WicketKind.HitBallTwice)
                         throw new InvalidOperationException("This dismissal is not permitted from a no-ball in the current rules model.");
-                    extraType = ExtraType.NoBall;
+                    if (extraType == ExtraType.Wide)
+                        throw new InvalidOperationException("A no-ball cannot also be scored as a wide.");
+                    isNoBall = true;
+                    if (extraType != ExtraType.Bye && extraType != ExtraType.LegBye)
+                        extraType = ExtraType.NoBall;
                     break;
                 case DeliveryCall.Fair:
                     if (extraType == ExtraType.Wide || extraType == ExtraType.NoBall)
@@ -79,6 +91,7 @@ namespace IPLLegends.Rules
                 batterRuns = batterRuns,
                 extraRuns = extraRuns,
                 extraType = extraType,
+                isNoBall = isNoBall,
                 isWicket = input.isWicket,
                 wicketKind = input.isWicket ? input.wicketKind : WicketKind.None,
                 dismissedPlayerId = input.isWicket ? input.dismissedPlayerId : null

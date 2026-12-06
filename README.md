@@ -63,3 +63,6 @@ Optional Android on-device Hindi/English text-to-speech is now prototyped on the
 
 ### M17: Commentary HUD settings
 The M17 commentary branch connects the existing text presenter and M16 offline speech controller to uGUI settings: language dropdown, voice toggle, speech-rate slider, stop button and voice status. Scene wiring and Unity/Android validation remain pending. See [M17 commentary HUD notes](Documentation/M17_COMMENTARY_HUD_SETTINGS.md).
+
+## M18 — Commentary Settings Polish
+The commentary settings controller now restores the voice speed slider and reports missing references clearly. See Documentation/M18_COMMENTARY_SETTINGS_POLISH.md. Unity and Android validation remain pending.

@@ -47,3 +47,9 @@ Milestones are gated by tests and playable acceptance criteria. No complete-game
 - [x] Hindi + English / Hindi / English selection mapping and three EditMode tests authored.
 - [ ] Wire the component into an authored Unity match scene and verify references.
 - [ ] Unity compile/tests and Android airplane-mode voice/UI validation.
+
+## M18 — Commentary Settings Polish
+- [x] Expose TTS speech-rate state to the HUD panel.
+- [x] Synchronize voice/language/speed controls without firing UI callbacks.
+- [x] Add missing-controller status and Inspector checklist.
+- [ ] Unity compilation, scene wiring, Android APK and airplane-mode validation.

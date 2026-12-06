@@ -59,7 +59,12 @@ namespace IPLLegends.Presentation
             if (speechController != null)
             {
                 if (voiceToggle != null) voiceToggle.SetIsOnWithoutNotify(speechController.VoiceEnabled);
+                if (speechRateSlider != null) speechRateSlider.SetValueWithoutNotify(speechController.SpeechRate);
                 if (voiceStatusText != null) voiceStatusText.text = speechController.CurrentStatus;
+            }
+            else if (voiceStatusText != null)
+            {
+                voiceStatusText.text = "Commentary voice controller is not assigned.";
             }
         }
 

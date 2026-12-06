@@ -26,6 +26,7 @@ namespace IPLLegends.Presentation
 
         public bool VoiceEnabled => voiceEnabled;
         public bool VoiceReady => voiceReady;
+        public float SpeechRate => speechRate;
         public string CurrentStatus { get; private set; }
         public event Action<string> VoiceStatusChanged;
 
