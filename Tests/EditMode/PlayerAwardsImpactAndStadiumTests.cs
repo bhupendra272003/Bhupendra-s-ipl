@@ -23,6 +23,11 @@ namespace IPLLegends.Tests
             Assert.IsNotNull(award);
             Assert.AreEqual("bowler", award.playerId);
             Assert.AreEqual(PlayerAwardType.PlayerOfTheMatch, award.awardType);
+            MatchPlayerPerformance bowlerRow = null;
+            foreach (var row in ledger.GetPlayerMatchHistory("bowler")) bowlerRow = row;
+            Assert.IsNotNull(bowlerRow);
+            Assert.AreEqual(1, bowlerRow.wickets);
+            Assert.AreEqual(1, bowlerRow.bowlingInnings);
         }
 
         [Test]
@@ -107,6 +112,30 @@ namespace IPLLegends.Tests
             Assert.IsTrue(decision.isAllowed);
             Assert.IsFalse(decision.canBatInCurrentInnings);
             Assert.IsFalse(decision.canBatWhenTeamBats);
+        }
+
+        [Test]
+        public void ImpactPlayerMayEnterOnWicketDuringFourteenthOverButNotAfterEndOfIt()
+        {
+            var state = new ImpactPlayerTeamState { isBattingTeam = false };
+            state.playingXIPlayerIds.Add("outgoing");
+            state.nominatedSubstituteIds.Add("impact");
+            var request = new ImpactPlayerRequest { incomingPlayer = Player("impact", "IND"),
+                replacedPlayerId = "outgoing", currentOverNumber = 14, oversPerSide = 20,
+                window = ImpactSubstitutionWindow.EndOfOver };
+            Assert.IsFalse(ImpactPlayerSubstitutionService.Validate(new ImpactPlayerRuleset(), state, request).isAllowed);
+            request.window = ImpactSubstitutionWindow.FallOfWicket;
+            Assert.IsTrue(ImpactPlayerSubstitutionService.Validate(new ImpactPlayerRuleset(), state, request).isAllowed);
+        }
+
+        [Test]
+        public void Ipl2026SeasonProfileValidatesAndContainsPublishedCapValues()
+        {
+            var profile = IPLSeasonRuleProfile.CreateIpl2026();
+            Assert.DoesNotThrow(() => profile.Validate());
+            Assert.AreEqual(1510000000L, profile.totalSalaryCapRupees);
+            Assert.AreEqual(750000L, profile.playerMatchFeeRupees);
+            Assert.IsTrue(profile.usesImpactPlayer);
         }
 
         [Test]
