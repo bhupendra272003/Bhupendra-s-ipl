@@ -26,11 +26,11 @@ namespace IPLLegends.Players
                     break;
                 case PlayerRole.BowlingAllRounder:
                     rating = Weighted(a.bowling, 0.30, a.batting, 0.20, a.accuracy, 0.15,
-                        a.pace + a.spin, 0.10, a.fielding, 0.10, a.temperament, 0.15);
+                        (a.pace + a.spin) / 2, 0.10, a.fielding, 0.10, a.temperament, 0.15);
                     break;
                 default:
                     rating = Weighted(a.bowling, 0.30, a.accuracy, 0.20, a.pace, 0.15,
-                        a.swing + a.spin, 0.10, a.fielding, 0.10, a.temperament, 0.15);
+                        (a.swing + a.spin) / 2, 0.10, a.fielding, 0.10, a.temperament, 0.15);
                     break;
             }
             return Math.Max(0, Math.Min(100, (int)Math.Round(rating)));
