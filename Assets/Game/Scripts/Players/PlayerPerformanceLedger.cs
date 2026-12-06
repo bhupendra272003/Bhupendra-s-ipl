@@ -50,6 +50,7 @@ namespace IPLLegends.Players
         private readonly List<string> matchIds = new List<string>();
         private string currentMatchId = string.Empty;
         private bool inningsOpen;
+        private bool canMarkNotOut = true;
 
         public IReadOnlyList<PlayerPerformanceRecord> Players => players;
         public IReadOnlyList<MatchPlayerPerformance> MatchHistory => matchHistory;
@@ -75,6 +76,7 @@ namespace IPLLegends.Players
             inningsParticipants.Clear();
             inningsBowlers.Clear();
             inningsDismissed.Clear();
+            canMarkNotOut = true;
             inningsOpen = true;
         }
 
@@ -236,7 +238,7 @@ namespace IPLLegends.Players
             foreach (var matchRow in matchHistory)
                 if (matchRow.matchId == currentMatchId && matchRow.playerId == playerId) { teamId = matchRow.teamId; break; }
             var record = Find(playerId, teamId);
-            if (record != null && !inningsDismissed.Contains(playerId)) { record.notOuts++; GetOrCreateMatch(playerId, teamId).notOuts++; }
+            if (record != null && canMarkNotOut && !inningsDismissed.Contains(playerId)) { record.notOuts++; GetOrCreateMatch(playerId, teamId).notOuts++; }
         }
         private PlayerPerformanceRecord GetOrCreate(string playerId, string teamId)
         {
