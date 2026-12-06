@@ -14,6 +14,8 @@ namespace IPLLegends.Rules
         public int batterRuns;
         public int extraRuns;
         public ExtraType extraType;
+        // Separate penalty flag allows a no-ball to also carry byes or leg-byes.
+        public bool isNoBall;
         public bool isWicket;
         public WicketKind wicketKind;
         public string dismissedPlayerId;
@@ -26,6 +28,10 @@ namespace IPLLegends.Rules
             if (extraRuns < 0 || extraRuns > 6) throw new ArgumentOutOfRangeException(nameof(extraRuns));
             if (extraType == ExtraType.Wide && batterRuns != 0)
                 throw new InvalidOperationException("A wide cannot be credited as batter runs.");
+            if ((extraType == ExtraType.Bye || extraType == ExtraType.LegBye) && batterRuns != 0)
+                throw new InvalidOperationException("Bye and leg-bye runs cannot also be credited to the batter.");
+            if (isNoBall && extraType == ExtraType.Wide)
+                throw new InvalidOperationException("A delivery cannot be both a wide and a no-ball.");
             if (extraType == ExtraType.None && extraRuns != 0)
                 throw new InvalidOperationException("Extra runs require an extras type.");
             if (extraType == ExtraType.Wide && extraRuns < 0) throw new InvalidOperationException("Wide runs cannot be negative.");
@@ -35,8 +41,9 @@ namespace IPLLegends.Rules
                 throw new InvalidOperationException("Wicket kind must be None when no wicket falls.");
         }
 
-        public bool IsLegalBall => extraType != ExtraType.Wide && extraType != ExtraType.NoBall;
-        public int PenaltyExtra => extraType == ExtraType.Wide || extraType == ExtraType.NoBall ? 1 : 0;
+        public bool IsNoBall => isNoBall || extraType == ExtraType.NoBall;
+        public bool IsLegalBall => extraType != ExtraType.Wide && !IsNoBall;
+        public int PenaltyExtra => extraType == ExtraType.Wide || IsNoBall ? 1 : 0;
         public int TotalRuns => batterRuns + extraRuns + PenaltyExtra;
         public int BowlerConcededRuns => batterRuns + PenaltyExtra +
             (extraType == ExtraType.Bye || extraType == ExtraType.LegBye ? 0 : extraRuns);
