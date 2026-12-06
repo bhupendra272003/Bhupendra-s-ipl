@@ -55,6 +55,7 @@ namespace IPLLegends.Players
         public void BeginMatch(string matchId)
         {
             if (string.IsNullOrWhiteSpace(matchId)) throw new ArgumentException("Match id is required.", nameof(matchId));
+            if (inningsOpen) throw new InvalidOperationException("End the current innings before starting another match.");
             currentMatchId = matchId.Trim();
             BeginInnings();
         }
