@@ -92,9 +92,15 @@ namespace IPLLegends.Presentation
                 return;
 #if UNITY_ANDROID && !UNITY_EDITOR
             if (textToSpeech == null || text == lastQueuedText) return;
-            lastQueuedText = text;
             try
             {
+                string language = ContainsDevanagari(text) ? "hi" : "en";
+                if (!TrySetOfflineVoice(language))
+                {
+                    SetStatus("No installed offline " + (language == "hi" ? "Hindi" : "English") + " voice; text commentary remains available.");
+                    return;
+                }
+                lastQueuedText = text;
                 // QUEUE_ADD allows a wicket plus its milestone call to be heard in order.
                 textToSpeech.Call<int>("speak", text, 1, null);
             }
@@ -141,51 +147,82 @@ namespace IPLLegends.Presentation
                         return;
                     }
                 }
-                // Voice.isNetworkConnectionRequired and the notInstalled feature are
-                // checked before a voice is selected; no network fallback is permitted.
-                using (var voices = textToSpeech.Call<AndroidJavaObject>("getVoices"))
-                using (var iterator = voices.Call<AndroidJavaObject>("iterator"))
-                {
-                    while (iterator.Call<bool>("hasNext"))
-                    {
-                        using (var voice = iterator.Call<AndroidJavaObject>("next"))
-                        using (var locale = voice.Call<AndroidJavaObject>("getLocale"))
-                        {
-                            string language = locale.Call<string>("getLanguage");
-                            string country = locale.Call<string>("getCountry");
-                            if (language != "hi" && language != "en") continue;
-                            if (voice.Call<bool>("isNetworkConnectionRequired")) continue;
-                            using (var features = voice.Call<AndroidJavaObject>("getFeatures"))
-                            {
-                                if (features != null && features.Call<bool>("contains", "notInstalled"))
-                                    continue;
-                            }
-                            // Prefer Indian voices, but accept any installed offline voice
-                            // for the requested language when an Indian variant is absent.
-                            if (language == "hi" && country == "IN")
-                            {
-                                textToSpeech.Call<int>("setVoice", voice);
-                                textToSpeech.Call<int>("setSpeechRate", speechRate);
-                                voiceReady = true;
-                                SetStatus("Offline Hindi voice ready. English lines use an installed English voice when available.");
-                                return;
-                            }
-                            if (language == "en" && country == "IN")
-                            {
-                                // Keep searching for Hindi first; remember an English fallback.
-                                continue;
-                            }
-                        }
-                    }
-                }
-                SetStatus("No verified offline Hindi/English voice found. Install voice data in Android settings; text commentary remains on.");
+                bool hindiAvailable = TrySetOfflineVoice("hi");
+                bool englishAvailable = TrySetOfflineVoice("en");
+                voiceReady = hindiAvailable || englishAvailable;
+                if (hindiAvailable) TrySetOfflineVoice("hi");
+                else if (englishAvailable) TrySetOfflineVoice("en");
+                SetStatus(voiceReady
+                    ? "Offline voice ready. Hindi and English are checked separately before each line."
+                    : "No verified offline Hindi/English voice found. Install voice data in Android settings; text commentary remains on.");
             }
             catch (Exception)
             {
+                voiceReady = false;
                 SetStatus("Could not inspect offline voices. Text commentary remains available.");
             }
 #endif
         }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        private bool TrySetOfflineVoice(string languageCode)
+        {
+            if (textToSpeech == null) return false;
+            using (var voices = textToSpeech.Call<AndroidJavaObject>("getVoices"))
+            using (var iterator = voices.Call<AndroidJavaObject>("iterator"))
+            {
+                AndroidJavaObject selected = null;
+                bool selectedIndia = false;
+                while (iterator.Call<bool>("hasNext"))
+                {
+                    var voice = iterator.Call<AndroidJavaObject>("next");
+                    using (var locale = voice.Call<AndroidJavaObject>("getLocale"))
+                    {
+                        string language = locale.Call<string>("getLanguage");
+                        string country = locale.Call<string>("getCountry");
+                        bool matches = language == languageCode;
+                        bool offline = !voice.Call<bool>("isNetworkConnectionRequired");
+                        bool installed = true;
+                        using (var features = voice.Call<AndroidJavaObject>("getFeatures"))
+                        {
+                            if (features != null && features.Call<bool>("contains", "notInstalled"))
+                                installed = false;
+                        }
+                        if (!matches || !offline || !installed)
+                        {
+                            voice.Dispose();
+                            continue;
+                        }
+                        bool isIndia = country == "IN";
+                        if (selected == null || (isIndia && !selectedIndia))
+                        {
+                            if (selected != null) selected.Dispose();
+                            selected = voice;
+                            selectedIndia = isIndia;
+                        }
+                        else voice.Dispose();
+                        if (selectedIndia) break;
+                    }
+                }
+                if (selected == null) return false;
+                try
+                {
+                    int result = textToSpeech.Call<int>("setVoice", selected);
+                    if (result == 0) textToSpeech.Call<int>("setSpeechRate", speechRate);
+                    return result == 0;
+                }
+                finally { selected.Dispose(); }
+            }
+        }
+
+        private static bool ContainsDevanagari(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return false;
+            for (int i = 0; i < value.Length; i++)
+                if (value[i] >= '\\u0900' && value[i] <= '\\u097F') return true;
+            return false;
+        }
+#endif
 
         private void SetStatus(string message) => VoiceStatusChanged?.Invoke(message);
 
