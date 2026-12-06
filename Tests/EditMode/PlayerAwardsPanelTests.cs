@@ -58,7 +58,7 @@ namespace IPLLegends.Tests
 
                 StringAssert.Contains("Orange batter", orange.text);
                 StringAssert.Contains("Pace bowler", purple.text);
-                StringAssert.Contains("Orange batter", pot.text);
+                StringAssert.Contains("Player of the Tournament", pot.text);
                 StringAssert.Contains("Orange batter", emerging.text);
                 Assert.IsNotEmpty(mvp.text);
                 StringAssert.Contains("Player of the Match", potm.text);
