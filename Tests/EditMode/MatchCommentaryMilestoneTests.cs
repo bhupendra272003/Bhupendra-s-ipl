@@ -31,7 +31,7 @@ namespace IPLLegends.Tests
         [Test] public void CompletedOverReportsActualRunsAndWickets()
         {
             var context = new MatchCommentaryContext { overCompleted=true, overRuns=13, overWickets=1, overLegalBalls=6, legalBalls=12, runs=58, wickets=2, totalOvers=20 };
-            Assert.IsTrue(MatchCommentaryEngine.BuildMatchEvents(context).Exists(x => x.English.Contains("End of over 2: 13 runs and 1 wickets")));
+            Assert.IsTrue(MatchCommentaryEngine.BuildMatchEvents(context).Exists(x => x.English.Contains("End of over 2: 13 runs and 1 wicket")));
         }
         [Test] public void TightChaseAddsRequiredRunsAndBalls()
         {
