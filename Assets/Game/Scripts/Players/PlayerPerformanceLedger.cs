@@ -46,6 +46,7 @@ namespace IPLLegends.Players
         private readonly List<MatchPlayerPerformance> matchHistory = new List<MatchPlayerPerformance>();
         private readonly List<string> inningsParticipants = new List<string>();
         private readonly List<string> inningsBowlers = new List<string>();
+        private readonly List<string> inningsDismissed = new List<string>();
         private readonly List<string> matchIds = new List<string>();
         private string currentMatchId = string.Empty;
         private bool inningsOpen;
@@ -73,6 +74,7 @@ namespace IPLLegends.Players
                 throw new InvalidOperationException("End the current innings before beginning another innings.");
             inningsParticipants.Clear();
             inningsBowlers.Clear();
+            inningsDismissed.Clear();
             inningsOpen = true;
         }
 
@@ -124,6 +126,7 @@ namespace IPLLegends.Players
                 }
                 dismissed.dismissals++;
                 GetOrCreateMatch(outcome.dismissedPlayerId, battingTeamId).dismissals++;
+                if (!inningsDismissed.Contains(outcome.dismissedPlayerId)) inningsDismissed.Add(outcome.dismissedPlayerId);
             }
 
             if (!inningsBowlers.Contains(outcome.bowlerId))
@@ -233,7 +236,7 @@ namespace IPLLegends.Players
             foreach (var matchRow in matchHistory)
                 if (matchRow.matchId == currentMatchId && matchRow.playerId == playerId) { teamId = matchRow.teamId; break; }
             var record = Find(playerId, teamId);
-            if (record != null && record.dismissals < record.battingInnings) { record.notOuts++; GetOrCreateMatch(playerId, teamId).notOuts++; }
+            if (record != null && !inningsDismissed.Contains(playerId)) { record.notOuts++; GetOrCreateMatch(playerId, teamId).notOuts++; }
         }
         private PlayerPerformanceRecord GetOrCreate(string playerId, string teamId)
         {
