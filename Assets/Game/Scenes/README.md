@@ -1,0 +1,1 @@
+Create Boot, MainMenu, FranchiseCreation, Management, AuctionRoom, SquadManagement, TournamentHub, Match and Results scenes in Unity Editor. Add Boot to Build Profiles first. M1 avoids hand-authoring fragile Unity YAML scene files.
