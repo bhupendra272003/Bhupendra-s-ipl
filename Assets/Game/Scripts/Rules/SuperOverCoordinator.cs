@@ -191,6 +191,9 @@ namespace IPLLegends.Rules
             if (innings.activeBatters.Count != 2)
                 throw new InvalidOperationException("Select the next nominated batter before the next delivery.");
             outcome.Validate();
+            if (strikeChangingRuns < -1 || strikeChangingRuns > outcome.TotalRuns)
+                throw new ArgumentOutOfRangeException(nameof(strikeChangingRuns),
+                    "Strike-changing runs must be -1 (derive) or between zero and the delivery total.");
 
             SuperOverTeamNomination batting = currentNominations[innings.battingTeamId];
             SuperOverTeamNomination fielding = currentNominations[innings.bowlingTeamId];
