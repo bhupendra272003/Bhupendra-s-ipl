@@ -17,17 +17,26 @@ namespace IPLLegends.Tests
             var ledger = new PlayerPerformanceLedger();
             ledger.BeginMatch("final-01");
             ledger.RegisterDelivery(Ball("batter", "bowler", 6), "home", "away");
-            ledger.RegisterDelivery(new DeliveryOutcome { strikerId = "opponent", bowlerId = "bowler",
+            ledger.RegisterDelivery(new DeliveryOutcome { strikerId = "opponent", bowlerId = "bowler2",
                 isWicket = true, wicketKind = WicketKind.Bowled, dismissedPlayerId = "opponent" }, "away", "home");
             var award = PlayerAwardEngine.GetPlayerOfTheMatch(ledger, "final-01");
             Assert.IsNotNull(award);
-            Assert.AreEqual("bowler", award.playerId);
+            Assert.AreEqual("bowler2", award.playerId);
             Assert.AreEqual(PlayerAwardType.PlayerOfTheMatch, award.awardType);
             MatchPlayerPerformance bowlerRow = null;
-            foreach (var row in ledger.GetPlayerMatchHistory("bowler")) bowlerRow = row;
+            foreach (var row in ledger.GetPlayerMatchHistory("bowler2")) bowlerRow = row;
             Assert.IsNotNull(bowlerRow);
             Assert.AreEqual(1, bowlerRow.wickets);
             Assert.AreEqual(1, bowlerRow.bowlingInnings);
+        }
+
+        [Test]
+        public void MvpPointsRewardBoundariesWicketsAndFielding()
+        {
+            var record = new PlayerPerformanceRecord { fours = 2, sixes = 1, wickets = 1,
+                dotBalls = 3, catches = 1, stumpings = 1, runOuts = 1, fieldingAssists = 2 };
+            Assert.AreEqual(2 * 2 + 3 + 20 + 3 + 8 + 8 + 8 + 4,
+                PlayerAwardEngine.ScoreMvp(record), 0.01f);
         }
 
         [Test]
