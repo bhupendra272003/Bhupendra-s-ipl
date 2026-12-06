@@ -81,7 +81,9 @@ namespace IPLLegends.Rules
                 extraType = extraType,
                 isWicket = input.isWicket,
                 wicketKind = input.isWicket ? input.wicketKind : WicketKind.None,
-                dismissedPlayerId = input.isWicket ? input.dismissedPlayerId : null
+                dismissedPlayerId = input.isWicket ? input.dismissedPlayerId : null,
+                fielderId = input.isWicket ? input.fielderId : null,
+                assistFielderId = input.isWicket ? input.assistFielderId : null
             };
             outcome.Validate();
             return outcome;

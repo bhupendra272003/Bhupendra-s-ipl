@@ -63,3 +63,6 @@ Optional Android on-device Hindi/English text-to-speech is now prototyped on the
 
 ### M17: Player ecosystem
 The M17 branch adds reusable player profiles, attributes, fitness/form/fatigue/injury condition, contracts, role-weighted ratings and configurable squad registration validation. It is a data foundation, not a populated real-player database or auction system. See [M17 player ecosystem notes](Documentation/M17_PLAYER_ECOSYSTEM.md). Unity tests remain pending.
+
+## M18 — Player Performance and Leaderboards
+Adjudicated match outcomes now feed player batting, bowling and fielding records, tournament-wide and franchise-filtered leaderboards, and match history. See Documentation/M18_PLAYER_PERFORMANCE_AND_LEADERBOARDS.md. Unity validation and Android scene wiring remain pending.
