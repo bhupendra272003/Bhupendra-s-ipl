@@ -73,6 +73,33 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void LegacyVersionOneActiveSnapshotDoesNotInventNotOuts()
+        {
+            var legacy = new PlayerPerformanceLedgerSnapshot
+            {
+                snapshotVersion = 1,
+                currentMatchId = "legacy-active",
+                inningsOpen = true
+            };
+            legacy.players.Add(new PlayerPerformanceRecord
+            {
+                playerId = "player", teamId = "TEAM-A", battingInnings = 1, dismissals = 0
+            });
+            legacy.matchHistory.Add(new MatchPlayerPerformance
+            {
+                matchId = "legacy-active", playerId = "player", teamId = "TEAM-A", battingInnings = 1
+            });
+            legacy.inningsParticipants.Add("player");
+
+            var restored = PlayerPerformanceLedger.FromSnapshot(legacy);
+            restored.EndInnings("player", null);
+            var migrated = restored.ExportSnapshot();
+            Assert.AreEqual(2, migrated.snapshotVersion);
+            Assert.IsFalse(migrated.activeNotOutTrackingSafe);
+            Assert.AreEqual(0, restored.Players[0].notOuts);
+        }
+
+        [Test]
         public void ActiveInningsSnapshotRestoresDismissedPlayersForNotOutCalculation()
         {
             var ledger = new PlayerPerformanceLedger();
