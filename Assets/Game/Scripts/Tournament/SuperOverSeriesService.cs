@@ -381,6 +381,7 @@ namespace IPLLegends.Tournament
 
         private static SuperOverSeriesSnapshot Clone(SuperOverSeriesSnapshot source)
         {
+            if (source == null) return null;
             var copy = new SuperOverSeriesSnapshot
             {
                 schemaVersion = source.schemaVersion,
