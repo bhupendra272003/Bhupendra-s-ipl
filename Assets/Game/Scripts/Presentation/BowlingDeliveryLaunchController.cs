@@ -11,7 +11,6 @@ namespace IPLLegends.Presentation
     public sealed class BowlingDeliveryLaunchController : MonoBehaviour
     {
         [Header("Scene references")]
-        [SerializeField] private BowlingControlPanel controlPanel;
         [SerializeField] private CricketBallPhysics ball;
         [SerializeField] private Transform releasePoint;
         [SerializeField] private Transform yorkerEnd;
@@ -37,7 +36,6 @@ namespace IPLLegends.Presentation
 
         private void OnEnable()
         {
-            if (controlPanel != null) controlPanel.DeliveryRequested += HandleDelivery;
             if (ball != null)
             {
                 ball.Bounced += HandleBallContact;
@@ -48,7 +46,6 @@ namespace IPLLegends.Presentation
 
         private void OnDisable()
         {
-            if (controlPanel != null) controlPanel.DeliveryRequested -= HandleDelivery;
             if (ball != null)
             {
                 ball.Bounced -= HandleBallContact;
@@ -120,7 +117,6 @@ namespace IPLLegends.Presentation
             }
         }
 
-        private void HandleDelivery(BowlingDeliveryCommand command) => TryLaunch(command);
         private void HandleBallContact(Collision collision) => BallContact?.Invoke(collision);
 
         private void HandleBallStopped(Vector3 position)
