@@ -121,6 +121,7 @@ namespace IPLLegends.Tests.PlayMode
                 Assert.IsFalse(adapter.ReportFielderThrow("fielder-1", Vector3.one, false));
                 Assert.IsTrue(adapter.ReportFielderThrow("fielder-1", Vector3.forward, true));
                 Assert.AreEqual(2, actions.Count);
+                Assert.AreEqual(2, adapter.FielderActionCount);
                 Assert.AreEqual(FielderSceneActionKind.Collection, actions[0].action);
                 Assert.AreEqual(FielderSceneActionKind.Throw, actions[1].action);
                 Assert.AreEqual("delivery-fielding-actions", actions[1].deliveryId);
