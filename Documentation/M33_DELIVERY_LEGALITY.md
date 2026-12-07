@@ -60,3 +60,19 @@ MatchFlowCoordinator creates one delivery ID before launch and exposes an over I
 The adapter exposes independent ReportIllegalDeliveryAction(...), ReportShortPitchedDelivery(...) and ReportFieldingRestriction(...) methods, plus CompleteCompetitionRuleChecks(). The generated scene includes M33CompetitionRuleObservationRelay with public provider entry points and a completion method. These are integration points, not fabricated physical sensors: calibrated bowling-action and fielder-position providers still need to call them. The graybox scene builder creates and wires the rule bridge to the same ball legality sensor. It does not invent the rule facts; physical observation providers remain future integration work.
 
 The umpire controller exposes SubmitBowled, SubmitLBW, SubmitStumped and SubmitHitWicket through a separate non-fielding dismissal route. These target the active striker after ball settlement, require no active run/boundary conflict, and remain subject to DeliveryAdjudicator restrictions. Caught and run-out continue to require fielding evidence.
+
+
+## Calibrated fielding-circle restriction sensor (M33 follow-up)
+
+`M33FieldingRestrictionSceneSensor` evaluates the configured fielder positions against a calibrated inner-circle plane and radius. It is intentionally a measurement component, not a competition-rules database:
+
+- Assign the circle-center transform, world-space radius in metres, the complete set of unique fielder root transforms, the required fielder count (normally 11), and the scene observation relay.
+- At the exact delivery-release instant, call `EvaluateAtDeliveryRelease(deliveryId, phaseId, maxOutsideCircle)`. The active phase identifier and allowed number outside the circle must come from the active competition/innings rules controller; this sensor does not hardcode powerplay or non-powerplay limits.
+- A fielder exactly on the circle boundary is counted as inside. Distance is measured on the plane defined by the circle-center transform's up axis, so height above the playing surface does not change radial distance.
+- Missing, duplicate or incorrectly sized fielder arrays keep the observation incomplete. The component does not substitute missing players or count the same transform twice.
+- The report is sent through a delivery-identity-checked overload on `M33CompetitionRuleObservationRelay`; a stale delivery ID or duplicate evaluation is rejected.
+- `ResetForNewMatch()` clears the per-match duplicate guard.
+
+The observation must be captured at release, before fielders react to the ball. Do not call it later from an animation completion event. A real scene still needs 11 calibrated fielder transforms and a match/competition controller that supplies the correct phase allowance. The graybox currently has only one placeholder fielder, so this sensor is not wired or enabled in that generated scene and cannot produce a valid fielding-restriction verdict there.
+
+Three authored tests cover circle counting, the boundary convention, missing/duplicate fielder transforms, measurement-plane handling and stale delivery identity. Unity compilation and test execution remain pending.
