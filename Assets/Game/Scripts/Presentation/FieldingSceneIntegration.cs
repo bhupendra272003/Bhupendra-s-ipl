@@ -29,7 +29,13 @@ namespace IPLLegends.Presentation
 
         public bool BuildFieldingRigs()
         {
-            if (ball == null || evidenceAdapter == null || fielderAnchorRoot == null) return false;
+            if (ball == null || ball.Body == null || evidenceAdapter == null || fielderAnchorRoot == null) return false;
+            Transform[] anchors = new Transform[11];
+            for (int i = 0; i < anchors.Length; i++)
+            {
+                anchors[i] = fielderAnchorRoot.Find("Fielder Anchor " + (i + 1));
+                if (anchors[i] == null) return false;
+            }
             Transform old = transform.Find(generatedRootName);
             if (old != null)
             {
@@ -42,8 +48,7 @@ namespace IPLLegends.Presentation
             var chasers = new System.Collections.Generic.List<FielderChaseController>();
             for (int i = 1; i <= 11; i++)
             {
-                Transform anchor = fielderAnchorRoot.Find("Fielder Anchor " + i);
-                if (anchor == null) continue;
+                Transform anchor = anchors[i - 1];
                 GameObject rig = GameObject.CreatePrimitive(PrimitiveType.Capsule);
                 rig.name = "Fielder Rig " + i;
                 rig.transform.SetParent(rootObject.transform, true);
