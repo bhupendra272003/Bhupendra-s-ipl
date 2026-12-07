@@ -99,7 +99,7 @@ Milestones are gated by tests and playable acceptance criteria. No complete-game
 - [x] Publish match-completion and post-Super-Over result-update events from `MatchSessionCoordinator` with observer-failure isolation.
 - [x] Add `MatchDeliveryCareerAutosaveBridge` to persist each canonical accepted delivery, the season performance snapshot and the completed/updated match result through `CareerSaveService`.
 - [ ] Add a complete, validated resumable innings checkpoint (current metadata and season ledger are persisted, but active innings reconstruction is not implemented).
-- [ ] Execute 30 authored EditMode tests, thirteen fielding adapter/animation relay/wicket-break/crease sensor PlayMode tests and the existing PlayMode suite; wire the Unity match scene and validate on Android ARM64 offline.
+- [ ] Execute all authored EditMode and PlayMode tests; wire the Unity match scene and validate on Android ARM64 offline.
 
 See [M33 implementation scope](M33_FIELDING_AND_CREASE_ADJUDICATION.md).
 
