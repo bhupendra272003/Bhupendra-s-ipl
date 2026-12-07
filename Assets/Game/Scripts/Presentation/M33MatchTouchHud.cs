@@ -25,8 +25,11 @@ namespace IPLLegends.Presentation
         private Text selectionLabel;
         private Slider powerSlider;
         private RectTransform pitchPad;
-        private bool battingTurn;
         private bool runHeld;
+        private GameObject nextBatterButton;
+        private GameObject nextBowlerButton;
+        private int replacementBatterNumber = 3;
+        private int replacementBowlerNumber = 2;
 
         private void Awake()
         {
