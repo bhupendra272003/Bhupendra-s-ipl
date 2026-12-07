@@ -247,7 +247,9 @@ namespace IPLLegends.Presentation
                 timestamp = timestamp,
                 groundedBehindCrease = groundedBehindCrease
             });
-            if (batters != null) batters.RecordGrounding(batterId, end, timestamp);
+            // Unsafe/short-of-crease evidence is relevant to run-out adjudication but must not
+            // count as a completed run. Only confirmed safe grounding advances running state.
+            if (groundedBehindCrease && batters != null) batters.RecordGrounding(batterId, end, timestamp);
             return true;
         }
 
