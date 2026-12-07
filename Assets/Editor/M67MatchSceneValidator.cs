@@ -109,7 +109,14 @@ namespace IPLLegends.EditorTools
                 RequireReference(cpuDirector, "batterContactPoint", errors);
                 RequireReference(cpuDirector, "battingContact", errors);
                 RequireReference(cpuDirector, "evidenceAdapter", errors);
-                RequireReference(cpuDirector, "fielders", errors);
+                SerializedObject cpuSerialized = new SerializedObject(cpuDirector);
+                SerializedProperty cpuFielders = cpuSerialized.FindProperty("fielders");
+                if (cpuFielders == null || !cpuFielders.isArray || cpuFielders.arraySize != 11)
+                    errors.Add("OfflineCpuOpponentTurnDirector.fielders must contain exactly 11 entries.");
+                else
+                    for (int i = 0; i < cpuFielders.arraySize; i++)
+                        if (cpuFielders.GetArrayElementAtIndex(i).objectReferenceValue == null)
+                            errors.Add("OfflineCpuOpponentTurnDirector.fielders contains a missing reference at index " + i + ".");
             }
 
             BatterRunningMotionController[] runners = FindAll<BatterRunningMotionController>(scene);
