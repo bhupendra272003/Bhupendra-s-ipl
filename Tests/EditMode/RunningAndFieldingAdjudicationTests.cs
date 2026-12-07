@@ -252,6 +252,23 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void CompletedBoundaryCannotBeOverwrittenByCatchOrRunOutEvidence()
+        {
+            var engine = new InningsScoringEngine(5);
+            var pipeline = new FieldingDeliveryPipeline();
+            var batters = new BatterRunningState("striker", "non-striker");
+            var result = pipeline.ResolveAndRegister("boundary-terminal",
+                new DeliveryAdjudicationInput { strikerId = "striker", bowlerId = "bowler", call = DeliveryCall.Fair, boundary = BoundaryResult.Four },
+                new CatchEvidence { deliveryId = "boundary-terminal", batterId = "striker", fielderId = "fielder", controlled = true, controlTimestamp = 1, groundContactTimestamp = 2 },
+                batters,
+                new WicketBreakEvidence { deliveryId = "boundary-terminal", fielderId = "keeper", attackedEnd = BattingEnd.Striker, timestamp = 3, wicketActuallyBroken = true },
+                null, engine);
+            Assert.IsFalse(result.Outcome.isWicket);
+            Assert.AreEqual(4, result.Snapshot.runs);
+            Assert.AreEqual(0, result.Snapshot.wickets);
+        }
+
+        [Test]
         public void FieldingPipelineRejectsCatchEvidenceForNonStriker()
         {
             var engine = new InningsScoringEngine(5);
