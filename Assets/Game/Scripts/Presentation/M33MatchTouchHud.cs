@@ -79,7 +79,7 @@ namespace IPLLegends.Presentation
                 new Vector2(-24f, -32f), new Vector2(300f, 54f), 22, TextAnchor.MiddleRight);
 
             battingGroup = MakePanel("BattingControls", transform, new Vector2(1f, 0f), new Vector2(1f, 0f),
-                new Vector2(-24f, 24f), new Vector2(560f, 270f));
+                new Vector2(-24f, 24f), new Vector2(560f, 310f));
             AddButton("DEFEND", battingGroup.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(86f, -44f), new Vector2(150f, 70f), () => { battingPanel.SelectDefensive(); UpdateSelection("DEFENSIVE"); });
             AddButton("GROUND", battingGroup.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(250f, -44f), new Vector2(150f, 70f), () => { battingPanel.SelectGround(); UpdateSelection("GROUND"); });
             AddButton("LOFT", battingGroup.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(414f, -44f), new Vector2(150f, 70f), () => { battingPanel.SelectLoft(); UpdateSelection("LOFT"); });
@@ -87,7 +87,7 @@ namespace IPLLegends.Presentation
             AddButton("RUN", battingGroup.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(420f, -130f), new Vector2(120f, 66f), StartRun);
             AddButton("CANCEL", battingGroup.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(420f, -208f), new Vector2(120f, 54f), CancelRun);
             selectionLabel = MakeText("ShotSelection", battingGroup.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(168f, -218f), new Vector2(230f, 40f), 18, TextAnchor.MiddleCenter);
+                new Vector2(280f, -260f), new Vector2(230f, 40f), 18, TextAnchor.MiddleCenter);
             AddDirectionButtons(battingGroup.transform);
 
             bowlingGroup = MakePanel("BowlingControls", transform, new Vector2(0f, 0f), new Vector2(0f, 0f),
