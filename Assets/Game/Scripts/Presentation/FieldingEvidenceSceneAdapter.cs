@@ -117,7 +117,7 @@ namespace IPLLegends.Presentation
             fielderActions.Clear();
             if (ballGroundContact != null) ballGroundContact.ResetGroundContact();
             if (boundaryDetector != null) boundaryDetector.ResetForNextDelivery();
-            if (legalitySensor != null && !legalitySensor.BeginDelivery(id)) return false;
+            if (legalitySensor != null && !legalitySensor.BeginDelivery(id))\n            {\n                deliveryId = null;\n                batters = null;\n                return false;\n            }
             if (wicketBreakSensors != null)
                 foreach (WicketBreakStateSensor sensor in wicketBreakSensors)
                     if (sensor != null) sensor.ResetForNextDelivery();
