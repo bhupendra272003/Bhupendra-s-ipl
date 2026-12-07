@@ -33,6 +33,7 @@ namespace IPLLegends.Presentation
         private const string Preview = "IPLLegends_Match_Blockout";
         private static string selectedCareerId;
         private static int selectedOvers = 20;
+        private string opponentCareerId = "";
         private readonly CareerSaveService saves = new CareerSaveService();
         private CareerSquadService squads;
         private PlayingXISelectionService playingXI;
@@ -272,23 +273,83 @@ namespace IPLLegends.Presentation
         }
         private void MatchSetup()
         {
-            GUILayout.Label("MATCH SETUP"); CareerSave c=SelectedCareer();
-            if(c==null) { GUILayout.Label("Select a saved franchise first."); if(GUILayout.Button("TEAM SELECTION")) SceneNavigator.Load(Teams); return; }
-            GUILayout.Label("Home team: "+c.franchise.branding.franchiseName);
-            GUILayout.Label("INNINGS FORMAT"); GUILayout.BeginHorizontal(); Format(5); Format(10); Format(20); GUILayout.EndHorizontal();
-            MatchRuleset rules=FrontEndMatchSetupPolicy.CreateRuleset(selectedOvers);
-            GUILayout.Label(selectedOvers+" overs per innings  •  "+rules.maxOversPerBowler+" overs maximum per bowler");
-            GUILayout.Label("Quota is read from the shared BowlingRules authority.");
-            GUILayout.Space(12); GUILayout.Label("ROSTER STATUS",GUI.skin.box);
-            List<PlayerRecord> squad=squads.GetSquad(c.careerId);
-            GUILayout.Label("Registered players: "+squad.Count+"/25. A full playing XI, opposition roster and match bootstrap are still required.");
-            if(GUILayout.Button("OPEN STADIUM SCENE PREVIEW",GUILayout.Height(54))) SceneNavigator.Load(Preview);
-            if(GUILayout.Button("BACK TO TEAM SELECTION")) SceneNavigator.Load(Teams);
+            Refresh();
+            GUILayout.Label("MATCH SETUP");
+            CareerSave home = SelectedCareer();
+            if (home == null)
+            {
+                GUILayout.Label("Select a saved franchise first.");
+                if (GUILayout.Button("TEAM SELECTION")) SceneNavigator.Load(Teams);
+                return;
+            }
+            GUILayout.Label("HOME TEAM: " + home.franchise.branding.franchiseName);
+            GUILayout.Label("INNINGS FORMAT");
+            GUILayout.BeginHorizontal(); Format(5); Format(10); Format(20); GUILayout.EndHorizontal();
+            MatchRuleset rules = FrontEndMatchSetupPolicy.CreateRuleset(selectedOvers);
+            GUILayout.Label(selectedOvers + " overs per innings  •  " + rules.maxOversPerBowler +
+                " overs maximum per bowler");
+            GUILayout.Label("Bowling quota: 5 overs = 1, 10 overs = 2, 20 overs = 4 per bowler.");
+
+            GUILayout.Space(12);
+            GUILayout.Label("SELECT LOCAL OPPONENT", GUI.skin.box);
+            int eligibleOpponents = 0;
+            foreach (CareerSave candidate in careers)
+            {
+                if (candidate == null || candidate.franchise == null ||
+                    candidate.careerId == home.careerId ||
+                    candidate.franchise.franchiseId == home.franchise.franchiseId)
+                    continue;
+                PlayingXIValidationResult validation =
+                    PlayingXISelectionPolicy.Validate(candidate, candidate.playingXI);
+                if (!validation.IsValid) continue;
+                eligibleOpponents++;
+                bool selected = opponentCareerId == candidate.careerId;
+                if (GUILayout.Button((selected ? "✓ " : "") +
+                    candidate.franchise.branding.franchiseName + "  •  " + candidate.careerName,
+                    GUILayout.Height(42)))
+                    opponentCareerId = candidate.careerId;
+            }
+            if (eligibleOpponents == 0)
+                GUILayout.Label("No opponent career has a valid saved Playing XI yet. Create another local franchise and register its squad.");
+
+            CareerSave opponent = careers.Find(x => x != null && x.careerId == opponentCareerId);
+            if (opponent != null)
+            {
+                GUILayout.Label("OPPONENT: " + opponent.franchise.branding.franchiseName, GUI.skin.box);
+                GUILayout.Label("Both teams must have 11 valid contracted players and all five starting roles assigned.");
+            }
+            else
+            {
+                GUILayout.Label("Choose a second saved career with a valid Playing XI.");
+            }
+
+            MatchBootstrapResult preview = opponent == null
+                ? null : MatchBootstrapService.Create(home, opponent, selectedOvers, true);
+            if (preview != null && !preview.IsValid)
+                GUILayout.Label(string.Join(" ", preview.Errors), GUI.skin.box);
+
+            if (GUILayout.Button("VALIDATE TEAMS & START OFFLINE MATCH", GUILayout.Height(54)))
+            {
+                MatchBootstrapResult result = MatchBootstrapService.Create(home, opponent, selectedOvers, true);
+                if (!result.IsValid)
+                {
+                    message = string.Join(" ", result.Errors);
+                    return;
+                }
+                MatchBootstrapContext.Set(result.Data);
+                SceneNavigator.Load(Preview);
+            }
+            if (GUILayout.Button("BACK TO TEAM SELECTION")) SceneNavigator.Load(Teams);
         }
         private void StadiumPreview()
         {
-            GUILayout.Label("STADIUM BLOCKOUT PREVIEW");
-            GUILayout.Label("The stadium scene is loaded. Match roster wiring and playable match-session bootstrap remain pending.");
+            GUILayout.Label("STADIUM / OFFLINE MATCH");
+            MatchBootstrapData data = MatchBootstrapContext.Current;
+            GUILayout.Label(data == null
+                ? "No validated match setup is loaded. Return to Match Setup and select two valid teams."
+                : data.firstBattingTeamName + " vs " + data.secondBattingTeamName +
+                  "  •  " + data.oversPerInnings + " overs per innings");
+            GUILayout.Label("The scene bridge initializes the coordinator from both saved Playing XIs.");
             if(GUILayout.Button("RETURN TO MATCH SETUP",GUILayout.Height(48))) SceneNavigator.Load(Setup);
             if(GUILayout.Button("MAIN MENU")) SceneNavigator.Load("IPLLegends_MainMenu");
         }
