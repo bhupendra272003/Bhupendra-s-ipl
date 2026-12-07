@@ -49,6 +49,26 @@ namespace IPLLegends.Tests
             Assert.Contains(player.playerId, result.ExpiredPlayerContracts);
         }
 
+        [Test]
+        public void SeasonAdvanceCannotBeAppliedTwiceToTheSameSeason()
+        {
+            FranchiseRecord franchise = CreateFranchise();
+            CareerSave career = CareerSave.Create("Test Career", GameMode.FranchiseAuction, "S1", franchise);
+            PlayerRecord player = PlayerRecord.Create("Season Player", "IND", "India", 24, PlayerRole.Batter);
+            player.contract = PlayerContract.Create(franchise.franchiseId, 200, 3);
+            career.squad.Add(player);
+
+            CareerSeasonProgressionService.AdvanceSeason(career);
+            Assert.AreEqual(25, player.age);
+            Assert.AreEqual(2, player.contract.seasonsRemaining);
+
+            Assert.Throws<System.InvalidOperationException>(
+                () => CareerSeasonProgressionService.AdvanceSeason(career));
+            Assert.AreEqual(2, career.currentSeasonNumber);
+            Assert.AreEqual(25, player.age);
+            Assert.AreEqual(2, player.contract.seasonsRemaining);
+        }
+
         private static FranchiseRecord CreateFranchise()
         {
             var branding = new FranchiseBranding
