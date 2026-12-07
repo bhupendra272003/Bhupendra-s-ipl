@@ -63,6 +63,7 @@ namespace IPLLegends.Presentation
         private string activeDeliveryId;
         private List<PlayerRecord> activeBattingXI;
         private List<PlayerRecord> activeBowlingXI;
+        private readonly HashSet<string> usedBatters = new HashSet<string>(StringComparer.Ordinal);
 
         public string ActiveDeliveryId => activeDeliveryId;
         public int InningsOvers => inningsOvers;
@@ -139,6 +140,9 @@ namespace IPLLegends.Presentation
 
             activeBattingXI = new List<PlayerRecord>(data.firstBattingXI);
             activeBowlingXI = new List<PlayerRecord>(data.secondBattingXI);
+            usedBatters.Clear();
+            usedBatters.Add(striker.playerId);
+            usedBatters.Add(nonStriker.playerId);
             inningsOvers = data.oversPerInnings;
             matchId = data.matchId;
             battingTeam = data.firstBattingTeamId;
@@ -495,6 +499,9 @@ namespace IPLLegends.Presentation
             strikerId = nextStrikerId;
             strikerName = string.IsNullOrWhiteSpace(nextStrikerName) ? nextStrikerId : nextStrikerName;
             nonStrikerId = nextNonStrikerId;
+            usedBatters.Clear();
+            usedBatters.Add(nextStrikerId);
+            usedBatters.Add(nextNonStrikerId);
             nonStrikerName = string.IsNullOrWhiteSpace(nextNonStrikerName) ? nextNonStrikerId : nextNonStrikerName;
             bowlerId = nextBowlerId;
             bowlerName = string.IsNullOrWhiteSpace(nextBowlerName) ? nextBowlerId : nextBowlerName;
@@ -544,6 +551,38 @@ namespace IPLLegends.Presentation
             return true;
         }
 
+        public bool TryGetNextCpuBatter(out PlayerRecord player)
+        {
+            player = null;
+            if (activeBattingXI == null) return false;
+            foreach (PlayerRecord candidate in activeBattingXI)
+            {
+                if (candidate == null || string.IsNullOrWhiteSpace(candidate.playerId) ||
+                    usedBatters.Contains(candidate.playerId))
+                    continue;
+                player = candidate;
+                return true;
+            }
+            return false;
+        }
+
+        public bool TryGetNextCpuBowler(out PlayerRecord player)
+        {
+            player = null;
+            if (activeBowlingXI == null || matchSession == null) return false;
+            foreach (PlayerRecord candidate in activeBowlingXI)
+            {
+                if (candidate == null || string.IsNullOrWhiteSpace(candidate.playerId) ||
+                    candidate.playerId == bowlerId || !PlayingXISelectionPolicy.CanBowl(candidate))
+                    continue;
+                int oversUsed = matchSession.GetBowlerLegalBalls(candidate.playerId) / 6;
+                if (!BowlingRules.CanStartOver(inningsOvers, oversUsed)) continue;
+                player = candidate;
+                return true;
+            }
+            return false;
+        }
+
         public bool SetNextBatter(string playerId, string displayName)
         {
             if (!pendingBatterChange || string.IsNullOrWhiteSpace(playerId) ||
@@ -557,6 +596,7 @@ namespace IPLLegends.Presentation
             }
             if (strikerSlotEmpty) { strikerId = playerId; strikerName = displayName; }
             else { nonStrikerId = playerId; nonStrikerName = displayName; }
+            usedBatters.Add(playerId);
             matchSession.Performance.RegisterBatterParticipation(playerId, battingTeam);
             matchSession.Performance.RegisterPlayerDisplayName(playerId, battingTeam, displayName);
             ApplyActivePlayerTuning();
