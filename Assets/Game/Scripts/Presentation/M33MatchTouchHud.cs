@@ -113,8 +113,8 @@ namespace IPLLegends.Presentation
 
         private void AddDirectionButtons(Transform parent)
         {
-            ShotDirection[] directions = { ShotDirection.Cover, ShotDirection.Straight, ShotDirection.Leg };
-            string[] labels = { "COVER", "STRAIGHT", "LEG" };
+            ShotDirection[] directions = { ShotDirection.Cover, ShotDirection.Straight, ShotDirection.SquareLeg };
+            string[] labels = { "COVER", "STRAIGHT", "SQUARE LEG" };
             for (int i = 0; i < directions.Length; i++)
             {
                 ShotDirection direction = directions[i];
