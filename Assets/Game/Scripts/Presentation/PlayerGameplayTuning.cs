@@ -43,6 +43,18 @@ namespace IPLLegends.Presentation
             return Lerp(1.3f, 0.7f, Clamp01(attributes.accuracy / 100f));
         }
 
+        public static float FieldingMovementMultiplier(PlayerAttributes attributes)
+        {
+            if (attributes == null) return 1f;
+            return Lerp(0.82f, 1.18f, Clamp01(attributes.fielding / 100f));
+        }
+
+        public static float CatchingControlMultiplier(PlayerAttributes attributes)
+        {
+            if (attributes == null) return 1f;
+            return Lerp(0.75f, 1.25f, Clamp01(attributes.catching / 100f));
+        }
+
         private static float Clamp01(float value) => Math.Max(0f, Math.Min(1f, value));
         private static float Lerp(float a, float b, float t) => a + (b - a) * t;
     }
