@@ -86,6 +86,7 @@ namespace IPLLegends.Tests.PlayMode
             try
             {
                 BatterGroundContactSensor sensor = batter.AddComponent<BatterGroundContactSensor>();
+                SetPrivateField(sensor, "groundLayers", (LayerMask)(1 << 0));
                 BoxCollider a = groundA.AddComponent<BoxCollider>();
                 BoxCollider b = groundB.AddComponent<BoxCollider>();
                 BoxCollider wall = nonGround.AddComponent<BoxCollider>();
