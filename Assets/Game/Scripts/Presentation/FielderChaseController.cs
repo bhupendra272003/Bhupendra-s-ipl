@@ -31,6 +31,7 @@ namespace IPLLegends.Presentation
         [SerializeField, Min(1f)] private float physicalDiveSpeedMultiplier = 2.15f;
         [SerializeField, Min(0.1f)] private float maximumDiveBallHeight = 1.25f;
         [SerializeField, Min(0.5f)] private float maximumDiveBallDistance = 4.5f;
+        [SerializeField, Min(0.1f)] private float maximumDiveBallSpeed = 24f;
         private double physicalDiveEndsAt;
         private double physicalDiveRecoveryEndsAt;
         private Vector3 physicalDiveDirection;
