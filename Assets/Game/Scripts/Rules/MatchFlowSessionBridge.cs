@@ -43,7 +43,7 @@ namespace IPLLegends.Rules
             FieldingDeliveryResult result = fielding.ResolveAndRegister(deliveryId, input,
                 catchEvidence, batters, wicketBreak, groundingEvidence, session, activeNonStrikerId);
 
-            bool overComplete = result.Snapshot.legalBalls > 0 &&
+            bool overComplete = !result.Snapshot.isComplete && result.Snapshot.legalBalls > 0 &&
                                 result.Snapshot.legalBalls % 6 == 0;
 
             if (batters != null)
