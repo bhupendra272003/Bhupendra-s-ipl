@@ -249,6 +249,11 @@ namespace IPLLegends.EditorTools
             matchObject.transform.SetParent(systems.transform, false);
             MatchFlowCoordinator matchFlow = matchObject.AddComponent<MatchFlowCoordinator>();
             systems.gameObject.AddComponent<MatchBootstrapSceneBridge>();
+            MatchRosterIdentityBinder rosterBinder = matchObject.AddComponent<MatchRosterIdentityBinder>();
+            SetObject(rosterBinder, "strikerEndIdentity", striker.GetComponent<BatterGroundingIdentity>());
+            SetObject(rosterBinder, "nonStrikerEndIdentity", nonStriker.GetComponent<BatterGroundingIdentity>());
+            SetObject(rosterBinder, "strikerEndRelay", strikerRelay);
+            SetObject(rosterBinder, "nonStrikerEndRelay", nonStrikerRelay);
             SetObject(matchFlow, "bowlingLauncher", launcher);
             SetObject(matchFlow, "battingContact", battingContact);
             SetObject(matchFlow, "inputRouter", inputRouter);
