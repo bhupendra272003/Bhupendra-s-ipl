@@ -298,6 +298,20 @@ namespace IPLLegends.EditorTools
             SetObject(cpuDirector, "battingContact", battingContact);
             SetObject(cpuDirector, "evidenceAdapter", adapter);
             SetArray(cpuDirector, "fielders", fieldingControllerObjects);
+            FielderBallControlController[] fielderControls = new FielderBallControlController[fieldingControllers.Length];
+            Object[] fielderControlObjects = new Object[fieldingControllers.Length];
+            for (int i = 0; i < fieldingControllers.Length; i++)
+            {
+                fielderControls[i] = fieldingControllers[i] != null
+                    ? fieldingControllers[i].GetComponent<FielderBallControlController>() : null;
+                fielderControlObjects[i] = fielderControls[i];
+            }
+            OfflineFielderActionDirector fielderDirector = matchObject.AddComponent<OfflineFielderActionDirector>();
+            SetObject(fielderDirector, "evidenceAdapter", adapter);
+            SetArray(fielderDirector, "fielders", fielderControlObjects);
+            SetObject(fielderDirector, "strikerWicket", strikerWicket);
+            SetObject(fielderDirector, "nonStrikerWicket", nonStrikerWicket);
+            SetObject(fielderDirector, "returnTarget", release);
             systems.gameObject.AddComponent<MatchBootstrapSceneBridge>();
             MatchRosterIdentityBinder rosterBinder = matchObject.AddComponent<MatchRosterIdentityBinder>();
             SetObject(rosterBinder, "strikerEndIdentity", striker.GetComponent<BatterGroundingIdentity>());
