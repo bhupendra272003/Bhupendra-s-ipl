@@ -355,7 +355,7 @@ namespace IPLLegends.Rules
             FieldingDeliveryResult result = ResolveOutcome(deliveryId, input, catchEvidence,
                 batters, wicketBreak, groundingEvidence);
             bool committed = terminalGuard.TryExecuteOnce(deliveryId,
-                () => result.Snapshot = matchSession.RegisterDelivery(result.Outcome, nonStrikerId));
+                () => result.Snapshot = matchSession.RegisterDelivery(result.Outcome, nonStrikerId, deliveryId));
             if (!committed)
                 throw new InvalidOperationException("This delivery already has a terminal result.");
             result.MatchPhase = matchSession.Phase;
