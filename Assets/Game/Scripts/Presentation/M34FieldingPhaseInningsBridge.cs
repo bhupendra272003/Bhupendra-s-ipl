@@ -20,6 +20,11 @@ namespace IPLLegends.Presentation
         private int legalBalls;
         private bool inningsOpen;
 
+        private void Awake()
+        {
+            if (phaseRules == null) phaseRules = GetComponent<M33FieldingPhaseRuleProvider>();
+        }
+
         public int ActiveInnings => activeInnings;
         public int LegalBalls => legalBalls;
         public bool IsConfigured => seasonProfile != null && phaseRules != null;
@@ -105,6 +110,12 @@ namespace IPLLegends.Presentation
             // Include innings identity so downstream evidence/debugging can distinguish
             // identical powerplay phases in the two separate innings.
             return phaseRules.SetActivePhase(phaseId + "/innings-" + activeInnings, allowedOutside);
+        }
+
+        private void OnEnable()
+        {
+            if (phaseRules == null) phaseRules = GetComponent<M33FieldingPhaseRuleProvider>();
+            if (inningsOpen && IsConfigured) ApplyPhase();
         }
 
         private void OnDisable()
