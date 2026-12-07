@@ -119,3 +119,8 @@ The M33 branch now includes an evidence-based legality resolver for front-foot f
 
 ### M33 calibrated delivery-legality scene sensors
 The match graybox now wires a delivery-scoped ball-plane sensor, batter waist/head reference markers, configured bat/batter collision targets, and a grounded bowler-front-foot landing trigger. The sensor interpolates the ball's batter-plane crossing, measures full-toss height against the configured batter references, and evaluates lateral wide-guideline position separately from calibrated normal-stroke reach. It feeds the active delivery ID into the existing legality resolver and umpire controller. The scene builder also adds a movable bowler-foot proxy for calibration. The sensor accepts a per-delivery completion signal plus illegal-action, bouncer-limit and fielding-restriction evidence from the authoritative rules subsystem; it refuses to call a delivery complete until that subsystem confirms every enabled rule check. See [M33 Delivery Legality](Documentation/M33_DELIVERY_LEGALITY.md). Unity compilation, trigger/physics calibration and test execution remain pending.
+
+
+### M33 competition legality
+M33 includes a configurable per-over competition-rule evidence tracker and a delivery-identity-checked scene bridge for bouncer limits, illegal bowling actions and fielding restrictions. The active match/over controller must supply the real observations and lifecycle calls; these checks are not inferred from ball coordinates. See Documentation/M33_DELIVERY_LEGALITY.md.
+

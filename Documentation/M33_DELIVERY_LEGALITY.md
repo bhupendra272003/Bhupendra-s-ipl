@@ -34,3 +34,20 @@ This is not camera-based AI umpiring. The front-foot result depends on correct t
 Do not set `checksComplete` unless those additional rules are either disabled by the active game rules profile or confirmed elsewhere for the current delivery. Otherwise the evidence remains incomplete and manual adjudication must not be bypassed.
 
 Unity compilation, actual scene execution, EditMode/PlayMode execution, physical calibration, Android build, offline-device testing and profiling remain pending.
+
+
+## Authoritative competition-rule tracker (M33 follow-up)
+
+M33CompetitionRuleEvidenceTracker now provides a deterministic per-over/per-delivery authority for the additional checks that the scene sensor intentionally does not infer:
+
+- BeginOver(overId) starts a new over and resets the confirmed short-pitched-delivery count.
+- BeginDelivery(deliveryId) opens one delivery within that over.
+- ReportDeliveryFacts(...) records the completed bowling-action, short-pitched-delivery and fielding-position checks for that exact delivery. A false value means that check completed and found no breach; omitting the report means the checks are not complete.
+- TryCompleteDelivery(...) rejects missing, stale and duplicate completion. It emits a delivery-scoped result and increments the short-pitched count once.
+- The maximum short-pitched deliveries per over is profile-configurable. The default profile value is two, but the active competition ruleset must explicitly choose the correct value for its competition/season.
+- Illegal action and fielding-restriction checks can be disabled only when the active rules profile does not use them. Disabled checks are never reported as breaches.
+
+M33CompetitionRuleEvidenceSceneBridge forwards the tracker result to M33DeliveryLegalitySceneSensor.ReportAdditionalRuleEvidence(...) only when the sensor is tracking the same delivery ID. The match/over controller must call the bridge BeginOver, BeginDelivery, ReportDeliveryFacts and CompleteDeliveryChecks methods in the correct lifecycle order. The generated graybox does not invent over IDs, bouncer observations or fielder-position verdicts.
+
+This is now a reusable authoritative rules-state service and sensor bridge, not a fully automatic fielding-position detector. The current match coordinator/over lifecycle still needs to own and invoke the bridge; Unity scene wiring and execution remain pending.
+

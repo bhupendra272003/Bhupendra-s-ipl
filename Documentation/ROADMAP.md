@@ -121,3 +121,12 @@ See [M33 implementation scope](M33_FIELDING_AND_CREASE_ADJUDICATION.md).
 - [ ] Complete a resumable live-innings checkpoint only after full scoring/session state export and restore is implemented.
 
 - [ ] Verify generated scene hierarchy, trigger routing and physics in Unity Editor; no scene-generation or Unity test run has been performed in the current environment.
+
+
+### M33 competition-rule evidence follow-up
+- [x] Add a configurable per-over short-pitched-delivery counter with explicit over/delivery identity, duplicate/stale rejection and deterministic limit-breach evidence.
+- [x] Add authoritative per-delivery inputs for illegal bowling action and fielding-restriction breach; missing enabled checks remain incomplete rather than defaulting to fair.
+- [x] Add a scene bridge that forwards completed rule evidence to the ball legality sensor only for the matching active delivery.
+- [ ] Connect the bridge to the live match/over lifecycle and the real bowler-action/fielding-position systems; choose the bouncer limit from the active competition/season ruleset.
+- [ ] Execute the new EditMode tests and validate the bridge in the generated Unity scene.
+
