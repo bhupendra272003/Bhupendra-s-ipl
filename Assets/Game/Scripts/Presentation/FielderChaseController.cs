@@ -17,6 +17,14 @@ namespace IPLLegends.Presentation
         [SerializeField, Min(0.1f)] private float stoppingDistance = 0.75f;
         [SerializeField] private bool useRigidbodyMovement = true;
         [SerializeField] private string fielderPlayerId;
+        [Header("Dive / Slide Approach")]
+        [SerializeField] private bool automaticDiveBurstEnabled = true;
+        [SerializeField, Min(0.5f)] private float diveTriggerDistance = 3.2f;
+        [SerializeField, Min(1f)] private float diveBurstSpeedMultiplier = 1.8f;
+        [SerializeField, Min(0.05f)] private float diveBurstDuration = 0.42f;
+        [SerializeField, Min(0.25f)] private float diveRecoveryCooldown = 2.2f;
+        private double diveBurstEndsAt;
+        private double nextDiveAllowedAt;
         private float fieldingMovementMultiplier = 1f;
         private float catchingControlMultiplier = 1f;
         private Vector3 positionTarget;
@@ -27,6 +35,12 @@ namespace IPLLegends.Presentation
         public float CatchingControlMultiplier => catchingControlMultiplier;
         public bool HasPositionTarget => hasPositionTarget;
         public Vector3 CurrentTargetPosition => ballTarget != null ? ballTarget.position : positionTarget;
+        public bool IsDiveBurstActive => Time.timeAsDouble < diveBurstEndsAt;
+        public bool AutomaticDiveBurstEnabled
+        {
+            get => automaticDiveBurstEnabled;
+            set => automaticDiveBurstEnabled = value;
+        }
 
         public void SetFielderIdentity(string playerId)
         {
@@ -96,17 +110,27 @@ namespace IPLLegends.Presentation
                 return;
             }
 
+            double now = Time.timeAsDouble;
+            if (automaticDiveBurstEnabled && FieldingBallControlPolicy.CanStartDiveBurst(
+                true, distance, diveTriggerDistance, now, nextDiveAllowedAt))
+            {
+                diveBurstEndsAt = now + Mathf.Max(0.05f, diveBurstDuration);
+                nextDiveAllowedAt = now + Mathf.Max(diveBurstDuration, diveRecoveryCooldown);
+            }
+            float burstMultiplier = now < diveBurstEndsAt
+                ? Mathf.Max(1f, diveBurstSpeedMultiplier) : 1f;
+
             Vector3 direction = offset / distance;
             Quaternion targetRotation = Quaternion.LookRotation(direction, Vector3.up);
             if (useRigidbodyMovement && body != null && !body.isKinematic)
             {
                 body.MoveRotation(Quaternion.Slerp(body.rotation, targetRotation, turnSpeed * fieldingMovementMultiplier * Time.fixedDeltaTime));
-                body.MovePosition(body.position + direction * moveSpeed * fieldingMovementMultiplier * Time.fixedDeltaTime);
+                body.MovePosition(body.position + direction * moveSpeed * fieldingMovementMultiplier * burstMultiplier * Time.fixedDeltaTime);
             }
             else
             {
                 transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, turnSpeed * fieldingMovementMultiplier * Time.fixedDeltaTime);
-                transform.position += direction * moveSpeed * fieldingMovementMultiplier * Time.fixedDeltaTime;
+                transform.position += direction * moveSpeed * fieldingMovementMultiplier * burstMultiplier * Time.fixedDeltaTime;
             }
         }
     }
