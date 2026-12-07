@@ -46,6 +46,7 @@ Physical evidence is not overridden by the selected score:
 - The boundary sensor’s four/six classification replaces a conflicting manual run selection.
 - Clean catch evidence can produce a caught dismissal.
 - Confirmed wicket-break plus same-delivery crease timestamps can produce a run-out.
+- Unsafe/short-of-crease contact is retained as run-out evidence but does not count as a completed run; only safe grounding advances the two-batter running state.
 - The adapter only accepts submission after the ball has settled, and its delivery-scoped terminal guard prevents duplicate commits.
 
 The panel is deliberately a **manual umpire/scorekeeper interface**, not a claim that the AI can infer every cricket outcome from the current graybox physics. Wide/no-ball detection, full ball-flight/run-count inference and non-fielding dismissals such as bowled/LBW/stumped are still future work. A scorekeeper can record these supported run/call outcomes; no score is inferred from proximity or animation alone.
