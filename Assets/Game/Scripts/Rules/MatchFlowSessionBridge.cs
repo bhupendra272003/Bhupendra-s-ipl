@@ -39,7 +39,7 @@ namespace IPLLegends.Rules
             if (flow.State != MatchFlowState.AwaitingAdjudication)
                 throw new InvalidOperationException("The ball must settle before its delivery can be registered.");
 
-            string activeNonStrikerId = batters == null ? nonStrikerId : batters.NonStrikerId;
+            string activeNonStrikerId = batters == null ? nonStrikerId : batters.NonStrikerAtDeliveryStart;
             FieldingDeliveryResult result = fielding.ResolveAndRegister(deliveryId, input,
                 catchEvidence, batters, wicketBreak, groundingEvidence, session, activeNonStrikerId);
 
