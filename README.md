@@ -92,6 +92,7 @@ Adjudicated match outcomes now feed player batting, bowling and fielding records
 ## M33 — Fielding, running and crease adjudication
 - Added deterministic two-batter running, timestamped crease/run-out evidence, clean-catch validation and boundary precedence.
 - Added `FieldingDeliveryPipeline` and `MatchFlowSessionBridge` to route one adjudicated outcome through the existing `DeliveryAdjudicator`, `MatchFlowStateMachine` and `MatchSessionCoordinator`.
+- Added `MatchFlowCoordinator.SubmitFieldingAdjudication` to feed fielding evidence into the live Unity HUD, commentary, player-ledger and batter/bowler-change flow.
 - Match deliveries now publish a canonical `MatchDeliveryEvent` after authoritative innings scoring and `PlayerPerformanceLedger` updates.
 - Added completed-run strike rotation, over-end strike rotation and dismissed-batter replacement at the batter-change gate.
 - Authored 24 EditMode tests covering domain decisions, scoring, ledger events, flow transitions, duplicate delivery rejection and end-of-over wicket handling.
