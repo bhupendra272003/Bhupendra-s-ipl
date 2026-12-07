@@ -95,6 +95,7 @@ Adjudicated match outcomes now feed player batting, bowling and fielding records
 - Added `MatchFlowCoordinator.SubmitFieldingAdjudication` to feed fielding evidence into the live Unity HUD, commentary, player-ledger and batter/bowler-change flow.
 - Match deliveries now publish a canonical `MatchDeliveryEvent` after authoritative innings scoring and `PlayerPerformanceLedger` updates.
 - Added completed-run strike rotation, over-end strike rotation and dismissed-batter replacement at the batter-change gate.
-- Authored 24 EditMode tests covering domain decisions, scoring, ledger events, flow transitions, duplicate delivery rejection and end-of-over wicket handling.
-- Scorecard/commentary/save subscribers, Unity scene wiring, test execution and Android device validation remain pending.
+- Authored 28 EditMode tests covering domain decisions, scoring, ledger events, flow transitions, duplicate delivery rejection and end-of-over wicket handling.
+- Added `FieldingEvidenceSceneAdapter` as a scene-facing evidence collector, timestamped ball-ground-contact publication, and three PlayMode adapter tests (authored, not executed).
+- Scene Inspector wiring, physical fielder-hand/crease/wicket-break sensor relays, persistence subscribers, Unity test execution and Android device validation remain pending.
 - See [M33 Fielding and Crease Adjudication](Documentation/M33_FIELDING_AND_CREASE_ADJUDICATION.md).
