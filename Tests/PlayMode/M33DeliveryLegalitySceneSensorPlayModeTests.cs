@@ -74,6 +74,34 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void UnconfirmedAdditionalRulesKeepEvidenceIncomplete()
+        {
+            GameObject ball = new GameObject("TestBall");
+            ball.AddComponent<SphereCollider>();
+            ball.AddComponent<Rigidbody>();
+            M33DeliveryLegalitySceneSensor sensor = ball.AddComponent<M33DeliveryLegalitySceneSensor>();
+            GameObject plane = new GameObject("Plane");
+            GameObject waist = new GameObject("Waist");
+            GameObject head = new GameObject("Head");
+            BallGroundContactTracker ground = ball.AddComponent<BallGroundContactTracker>();
+            Set(sensor, "ball", ball.transform);
+            Set(sensor, "batterPlane", plane.transform);
+            Set(sensor, "batterWaistReference", waist.transform);
+            Set(sensor, "batterHeadReference", head.transform);
+            Set(sensor, "groundContact", ground);
+            Assert.IsTrue(sensor.BeginDelivery("sensor-test-03"));
+            Assert.IsTrue(sensor.ReportFrontFootObservation("sensor-test-03", true, false));
+            M33DeliveryLegalityEvidence evidence;
+            Assert.IsTrue(sensor.TryBuildEvidence(out evidence));
+            Assert.IsFalse(evidence.evidenceComplete);
+            Assert.IsFalse(sensor.ReportFrontFootObservation("stale-delivery", true, true));
+            Object.DestroyImmediate(ball);
+            Object.DestroyImmediate(plane);
+            Object.DestroyImmediate(waist);
+            Object.DestroyImmediate(head);
+        }
+
+        [Test]
         public void AirborneFrontFootCannotProduceAFrontFootVerdict()
         {
             GameObject ball = new GameObject("TestBall");
