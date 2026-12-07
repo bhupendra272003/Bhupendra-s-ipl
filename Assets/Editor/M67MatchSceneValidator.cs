@@ -69,6 +69,9 @@ namespace IPLLegends.EditorTools
             FielderChaseController[] fielders = FindAll<FielderChaseController>(scene);
             if (fielders.Length != 11)
                 errors.Add("Expected exactly 11 generated fielder controllers; found " + fielders.Length + ".");
+            int controlledFielders = FindAll<FielderBallControlController>(scene).Length;
+            if (controlledFielders != 11)
+                errors.Add("Expected exactly 11 controlled fielding components; found " + controlledFielders + ".");
 
             WicketBreakStateSensor[] wickets = FindAll<WicketBreakStateSensor>(scene);
             if (wickets.Length != 2)
