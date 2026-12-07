@@ -236,6 +236,15 @@ namespace IPLLegends.EditorTools
             BatterCreaseGroundingSensor nonStrikerCrease = CreateCreaseSensor("NonStrikerEnd_CreaseEvidence",
                 pitch.transform, new Vector3(0f, 0.5f, -9.0f), BattingEnd.NonStriker, adapter);
 
+            BatterRunningMotionController strikerRunner = striker.AddComponent<BatterRunningMotionController>();
+            SetObject(strikerRunner, "evidenceAdapter", adapter);
+            SetObject(strikerRunner, "strikerSafeZone", strikerCrease.SafeCreaseZone);
+            SetObject(strikerRunner, "nonStrikerSafeZone", nonStrikerCrease.SafeCreaseZone);
+            BatterRunningMotionController nonStrikerRunner = nonStriker.AddComponent<BatterRunningMotionController>();
+            SetObject(nonStrikerRunner, "evidenceAdapter", adapter);
+            SetObject(nonStrikerRunner, "strikerSafeZone", strikerCrease.SafeCreaseZone);
+            SetObject(nonStrikerRunner, "nonStrikerSafeZone", nonStrikerCrease.SafeCreaseZone);
+
             FieldingEvidenceAnimationRelay strikerRelay = AddRelay(striker, adapter, null, "batter_01");
             FieldingEvidenceAnimationRelay nonStrikerRelay = AddRelay(nonStriker, adapter, null, "batter_02");
             for (int i = 0; i < fielderRelays.Length; i++)
@@ -260,6 +269,9 @@ namespace IPLLegends.EditorTools
             SetObject(cpuDirector, "inputRouter", inputRouter);
             SetObject(cpuDirector, "bowlingLauncher", launcher);
             SetObject(cpuDirector, "batterContactPoint", battingContact.transform);
+            SetObject(cpuDirector, "battingContact", battingContact);
+            SetObject(cpuDirector, "evidenceAdapter", adapter);
+            SetArray(cpuDirector, "fielders", fieldingControllerObjects);
             systems.gameObject.AddComponent<MatchBootstrapSceneBridge>();
             MatchRosterIdentityBinder rosterBinder = matchObject.AddComponent<MatchRosterIdentityBinder>();
             SetObject(rosterBinder, "strikerEndIdentity", striker.GetComponent<BatterGroundingIdentity>());
