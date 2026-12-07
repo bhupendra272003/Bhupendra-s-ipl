@@ -12,7 +12,7 @@ The repository currently has no committed Match scene or prefab hierarchy. The E
 6. Commit the generated `.unity` scene and Unity-created `.meta` files only after reviewing them.
 
 ## Generated hierarchy
-- `Environment/Ground` and `Pitch/PitchSurface`: simple collision surfaces on the default Ground layer.
+- `Environment/Ground` and `Pitch/PitchSurface`: simple collision surfaces on a dedicated `Ground` user layer. The builder creates that layer in `ProjectSettings/TagManager.asset` if it does not already exist; ball and batter ground-contact masks use only this layer, so batters, wickets and other objects are not mistaken for ground.
 - `Physics/CricketBall`: Rigidbody, SphereCollider, CricketBallPhysics and BallGroundContactTracker.
 - `Physics/BowlerReleasePoint`, `YorkerLandingReference`, `ShortLandingReference`, `PitchRightReference`: bowling launch references.
 - `BoundaryEvidence`: one shared BoundaryLineDetector with four child trigger segments. Confirm in Play Mode that trigger callbacks reach the parent Rigidbody/component on the target Unity version.
@@ -27,6 +27,6 @@ The repository currently has no committed Match scene or prefab hierarchy. The E
 - Animation relay methods are present, but actual Animation Events and hand/crease/stump physical interactions must be authored and validated on the relevant clips/prefabs.
 - The fielder's arrival/chase is not proof of ball possession. Explicit collection and throw-release events must call the relay methods.
 - The boundary trigger segments are a graybox perimeter. Validate that child trigger callbacks reach the shared detector; if not, put a detector on each boundary trigger and extend the adapter to aggregate multiple detectors before production use.
-- Grounding layer masks use Unity's default layer in this graybox. Replace with a dedicated Ground layer and update masks when the project layer table is finalized.
+- The builder reserves a free user layer named `Ground` and assigns the ground plane/pitch to it. Ball and batter sensors use that dedicated mask; review the generated `TagManager.asset` change and collision matrix.
 - Wicket bail/stump thresholds and crease safe-zone dimensions are placeholders and require calibration against the final models and physics scale.
 - This tool has been committed as source only. The generated `.unity` scene has not been created or tested here because a Unity Editor is not available in the current environment.

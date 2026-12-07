@@ -17,7 +17,7 @@ namespace IPLLegends.EditorTools
     {
         private const string SceneFolder = "Assets/Scenes";
         private const string ScenePath = SceneFolder + "/M33_MatchScene.unity";
-        private const int GroundLayer = 0;
+        private const int DefaultLayer = 0;
 
         [MenuItem("IPLLegends/M33/Build Match Scene Graybox")]
         public static void BuildMatchScene()
@@ -26,6 +26,14 @@ namespace IPLLegends.EditorTools
                 !EditorUtility.DisplayDialog("Replace M33 Match Scene?",
                     "The generated scene already exists. Replace it with a fresh graybox?", "Replace", "Cancel"))
                 return;
+
+            int groundLayer = EnsureGroundLayer();
+            if (groundLayer < 0)
+            {
+                EditorUtility.DisplayDialog("Ground layer unavailable",
+                    "No free user layer was available for the dedicated Ground layer. Free a user layer and try again.", "OK");
+                return;
+            }
 
             if (!AssetDatabase.IsValidFolder(SceneFolder))
                 AssetDatabase.CreateFolder("Assets", "Scenes");
@@ -40,15 +48,15 @@ namespace IPLLegends.EditorTools
             GameObject systems = Child(root, "MatchSystems");
 
             CreatePrimitive("Ground", PrimitiveType.Cube, environment.transform,
-                new Vector3(0f, -0.2f, 0f), new Vector3(90f, 0.4f, 90f), GroundLayer);
+                new Vector3(0f, -0.2f, 0f), new Vector3(90f, 0.4f, 90f), groundLayer);
             CreatePrimitive("PitchSurface", PrimitiveType.Cube, pitch.transform,
-                new Vector3(0f, 0.015f, 0f), new Vector3(3.05f, 0.03f, 20.12f), GroundLayer);
+                new Vector3(0f, 0.015f, 0f), new Vector3(3.05f, 0.03f, 20.12f), groundLayer);
 
             Transform strikerWicket = CreateWicket("StrikerEnd_Wicket", wickets.transform, new Vector3(0f, 0f, 9.0f));
             Transform nonStrikerWicket = CreateWicket("NonStrikerEnd_Wicket", wickets.transform, new Vector3(0f, 0f, -9.0f));
 
             GameObject ballObject = CreatePrimitive("CricketBall", PrimitiveType.Sphere, physics.transform,
-                new Vector3(0f, 1.8f, -8.3f), Vector3.one, GroundLayer);
+                new Vector3(0f, 1.8f, -8.3f), Vector3.one, DefaultLayer);
             SphereCollider ballCollider = ballObject.GetComponent<SphereCollider>();
             ballCollider.radius = 0.5f;
             Rigidbody ballBody = ballObject.AddComponent<Rigidbody>();
@@ -56,7 +64,7 @@ namespace IPLLegends.EditorTools
             ballBody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             CricketBallPhysics ball = ballObject.AddComponent<CricketBallPhysics>();
             BallGroundContactTracker groundTracker = ballObject.AddComponent<BallGroundContactTracker>();
-            SetLayerMask(groundTracker, "groundLayers", 1 << GroundLayer);
+            SetLayerMask(groundTracker, "groundLayers", 1 << groundLayer);
 
             GameObject boundary = Child(root, "BoundaryEvidence");
             BoxCollider boundaryRootCollider = boundary.AddComponent<BoxCollider>();
@@ -90,9 +98,9 @@ namespace IPLLegends.EditorTools
             BattingContactController battingContact = CreateBat(players.transform, inputRouter);
 
             GameObject striker = CreateBatter("Striker", "batter_01", players.transform,
-                new Vector3(0f, 0f, 8.15f), GroundLayer);
+                new Vector3(0f, 0f, 8.15f), groundLayer);
             GameObject nonStriker = CreateBatter("NonStriker", "batter_02", players.transform,
-                new Vector3(0f, 0f, -8.15f), GroundLayer);
+                new Vector3(0f, 0f, -8.15f), groundLayer);
 
             GameObject fielder = new GameObject("Fielder_01");
             fielder.transform.SetParent(players.transform, false);
@@ -175,7 +183,7 @@ namespace IPLLegends.EditorTools
             BatterGroundContactSensor ground = root.AddComponent<BatterGroundContactSensor>();
             SetLayerMask(ground, "groundLayers", 1 << groundLayer);
             GameObject foot = CreatePrimitive(label + "_GroundingFoot", PrimitiveType.Cube, root.transform,
-                new Vector3(0f, 0.08f, 0f), new Vector3(0.28f, 0.16f, 0.42f), groundLayer);
+                new Vector3(0f, 0.08f, 0f), new Vector3(0.28f, 0.16f, 0.42f), DefaultLayer);
             BatterGroundingIdentity identity = root.AddComponent<BatterGroundingIdentity>();
             SetPrivateString(identity, "batterId", id);
             SetObject(identity, "groundContact", ground);
@@ -186,7 +194,7 @@ namespace IPLLegends.EditorTools
         private static BattingContactController CreateBat(Transform parent, MatchInputRouter inputRouter)
         {
             GameObject bat = CreatePrimitive("Bat_ContactProxy", PrimitiveType.Cube, parent,
-                new Vector3(0.45f, 0.9f, 8.0f), new Vector3(0.12f, 0.8f, 0.08f), GroundLayer);
+                new Vector3(0.45f, 0.9f, 8.0f), new Vector3(0.12f, 0.8f, 0.08f), DefaultLayer);
             BattingContactController contact = bat.AddComponent<BattingContactController>();
             SetObject(contact, "inputRouter", inputRouter);
             return contact;
@@ -234,12 +242,12 @@ namespace IPLLegends.EditorTools
             for (int i = 0; i < 3; i++)
             {
                 GameObject stump = CreatePrimitive("Stump_" + (i + 1), PrimitiveType.Cylinder, stumps.transform,
-                    new Vector3((i - 1) * 0.11f, 0.36f, 0f), new Vector3(0.035f, 0.36f, 0.035f), GroundLayer);
+                    new Vector3((i - 1) * 0.11f, 0.36f, 0f), new Vector3(0.035f, 0.36f, 0.035f), DefaultLayer);
             }
             Transform bailA = CreatePrimitive("Bail_A", PrimitiveType.Cube, root.transform,
-                new Vector3(-0.055f, 0.75f, 0f), new Vector3(0.13f, 0.025f, 0.035f), GroundLayer).transform;
+                new Vector3(-0.055f, 0.75f, 0f), new Vector3(0.13f, 0.025f, 0.035f), DefaultLayer).transform;
             Transform bailB = CreatePrimitive("Bail_B", PrimitiveType.Cube, root.transform,
-                new Vector3(0.055f, 0.75f, 0f), new Vector3(0.13f, 0.025f, 0.035f), GroundLayer).transform;
+                new Vector3(0.055f, 0.75f, 0f), new Vector3(0.13f, 0.025f, 0.035f), DefaultLayer).transform;
             Rigidbody a = bailA.gameObject.AddComponent<Rigidbody>();
             Rigidbody b = bailB.gameObject.AddComponent<Rigidbody>();
             a.mass = 0.02f; b.mass = 0.02f;
@@ -290,6 +298,37 @@ namespace IPLLegends.EditorTools
             camera.transform.position = new Vector3(0f, 24f, -29f);
             camera.transform.rotation = Quaternion.Euler(34f, 0f, 0f);
             camera.fieldOfView = 55f;
+        }
+
+        private static int EnsureGroundLayer()
+        {
+            int existing = LayerMask.NameToLayer("Ground");
+            if (existing >= 0) return existing;
+
+            Object[] settings = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset");
+            if (settings == null || settings.Length == 0)
+            {
+                Debug.LogError("Could not load ProjectSettings/TagManager.asset.");
+                return -1;
+            }
+
+            SerializedObject tagManager = new SerializedObject(settings[0]);
+            SerializedProperty layers = tagManager.FindProperty("layers");
+            if (layers == null) return -1;
+
+            for (int i = 8; i < layers.arraySize; i++)
+            {
+                SerializedProperty layer = layers.GetArrayElementAtIndex(i);
+                if (string.IsNullOrEmpty(layer.stringValue))
+                {
+                    layer.stringValue = "Ground";
+                    tagManager.ApplyModifiedProperties();
+                    return i;
+                }
+            }
+
+            Debug.LogError("No free user layer is available for the Ground layer.");
+            return -1;
         }
 
         private static void SetObject(Object target, string property, Object value)
