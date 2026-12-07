@@ -579,7 +579,11 @@ namespace IPLLegends.Presentation
         {
             if (fielders != null)
                 foreach (FielderChaseController fielder in fielders)
-                    if (fielder != null) return fielder.transform.position.y;
+                    if (fielder != null)
+                    {
+                        Collider collider = fielder.GetComponent<Collider>();
+                        return collider != null ? collider.bounds.min.y : fielder.transform.position.y;
+                    }
             return 0f;
         }
 
