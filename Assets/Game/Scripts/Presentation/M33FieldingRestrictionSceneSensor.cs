@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -70,7 +69,7 @@ namespace IPLLegends.Presentation
                 return false;
 
             bool breached = outsideCount > maxOutsideCircle;
-            if (!observationRelay.ReportFieldingRestriction(breached))
+            if (!observationRelay.ReportFieldingRestriction(deliveryId, breached))
                 return false;
 
             evaluatedDeliveries.Add(deliveryId);
