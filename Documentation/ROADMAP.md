@@ -83,9 +83,11 @@ Milestones are gated by tests and playable acceptance criteria. No complete-game
 ## M33 — Fielding, running and crease adjudication
 - [x] Define deterministic domain boundaries for running, crease evidence, fielding evidence and catch/run-out adjudication.
 - [x] Define EditMode acceptance tests and Unity/Android validation gates.
-- [ ] Inspect and extend existing M32 match-flow/domain services without creating duplicate scoring or event systems.
-- [ ] Implement two-batter running state, completed-run accounting and crease-aware run-out resolution.
-- [ ] Integrate catch and fielding evidence with one terminal outcome per delivery.
-- [ ] Add EditMode/PlayMode tests, wire the Unity match scene and validate on Android ARM64 offline.
+- [x] Inspect existing M32 delivery adjudication, innings scoring and match-flow services; keep the existing scoring pipeline authoritative.
+- [x] Add two-batter running state, completed-run accounting, end-specific crease evidence and timestamped run-out resolution.
+- [x] Add clean-catch evidence adjudication and a delivery-scoped terminal-result guard as domain foundations.
+- [x] Author EditMode tests for completed/cancelled runs, crease safety, stale/duplicate run-out evidence, catches and terminal-result idempotency.
+- [ ] Connect these services to the live match session, scorecard, commentary and fielding/crease scene adapters.
+- [ ] Run EditMode/PlayMode tests, wire the Unity match scene and validate on Android ARM64 offline.
 
 See [M33 implementation scope](M33_FIELDING_AND_CREASE_ADJUDICATION.md).
