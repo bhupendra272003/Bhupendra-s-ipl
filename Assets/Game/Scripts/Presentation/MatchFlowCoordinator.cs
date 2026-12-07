@@ -34,7 +34,11 @@ namespace IPLLegends.Presentation
         [SerializeField] private MatchCommentaryPresenter commentaryPresenter;
         [SerializeField] private Transform ballTarget;
         [SerializeField] private FielderChaseController[] fielders;
+        [Header("Season fielding rules")]
+        [SerializeField] private IPLSeasonRuleProfile seasonRuleProfile;
+        [SerializeField] private M34FieldingPhaseInningsBridge fieldingPhaseBridge;
 
+        private int activeInningsNumber = 1;
         private InningsScoringEngine scoring;
         private readonly FieldingDeliveryPipeline fieldingPipeline = new FieldingDeliveryPipeline();
         private BatterRunningState activeFieldingBatters;
@@ -56,7 +60,9 @@ namespace IPLLegends.Presentation
 
         public string ActiveDeliveryId => activeDeliveryId;
         public int InningsOvers => inningsOvers;
-        public string ActiveOverId => matchId + "|I1|O" + ((scoring != null ? scoring.Snapshot.legalBalls : 0) / 6 + 1);
+        public int ActiveInningsNumber => activeInningsNumber;
+        public int TargetRuns => scoring != null ? scoring.Snapshot.target : 0;
+        public string ActiveOverId => matchId + "|I" + activeInningsNumber + "|O" + ((scoring != null ? scoring.Snapshot.legalBalls : 0) / 6 + 1);
 
         public MatchFlowState State => flow.State;
         public string ActiveStrikerId => strikerId;
@@ -82,6 +88,10 @@ namespace IPLLegends.Presentation
             performanceLedger.RegisterPlayerDisplayName(bowlerId, bowlingTeam, bowlerName);
             scoring.ScoreChanged += HandleScoreChanged;
             scoring.InningsCompleted += HandleInningsCompleted;
+            if (fieldingPhaseBridge == null) fieldingPhaseBridge = GetComponent<M34FieldingPhaseInningsBridge>();
+            if (fieldingPhaseBridge != null && seasonRuleProfile != null &&
+                fieldingPhaseBridge.Configure(seasonRuleProfile, inningsOvers))
+                fieldingPhaseBridge.BeginInnings(activeInningsNumber);
             RenderHud();
         }
 
@@ -410,8 +420,21 @@ namespace IPLLegends.Presentation
         }
 
         private void HandleRunIntent(bool running) => runIntent = running;
-        private void HandleScoreChanged(InningsSnapshot snapshot) { ScoreUpdated?.Invoke(snapshot); RenderHud(); }
-        private void HandleInningsCompleted(InningsSnapshot snapshot) { lastStatus = snapshot.completionReason; RenderHud(); }
+        private void HandleScoreChanged(InningsSnapshot snapshot)
+        {
+            if (fieldingPhaseBridge != null && fieldingPhaseBridge.IsInningsOpen)
+                fieldingPhaseBridge.UpdateLegalBalls(activeInningsNumber, snapshot.legalBalls);
+            ScoreUpdated?.Invoke(snapshot);
+            RenderHud();
+        }
+
+        private void HandleInningsCompleted(InningsSnapshot snapshot)
+        {
+            lastStatus = snapshot.completionReason;
+            if (fieldingPhaseBridge != null && fieldingPhaseBridge.IsInningsOpen)
+                fieldingPhaseBridge.CompleteInnings(activeInningsNumber);
+            RenderHud();
+        }
 
         private static int GetStrikeChangingRuns(DeliveryAdjudicationInput evidence, DeliveryOutcome outcome)
         {
