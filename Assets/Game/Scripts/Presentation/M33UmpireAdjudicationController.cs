@@ -40,8 +40,9 @@ namespace IPLLegends.Presentation
             if (resolution.status != M33LegalityResolutionStatus.Wide &&
                 resolution.status != M33LegalityResolutionStatus.NoBall)
                 return Reject("Unsupported delivery-legality result.");
-            if (string.IsNullOrWhiteSpace(resolution.deliveryId))
-                return Reject("Delivery-legality result has no delivery identity.");
+            if (string.IsNullOrWhiteSpace(resolution.deliveryId) || evidenceAdapter == null ||
+                !string.Equals(resolution.deliveryId, evidenceAdapter.ActiveDeliveryId, StringComparison.Ordinal))
+                return Reject("Delivery-legality evidence does not match the active delivery.");
             return Submit(resolution.call, BoundaryResult.None, 0, ExtraType.None, 0);
         }
 
