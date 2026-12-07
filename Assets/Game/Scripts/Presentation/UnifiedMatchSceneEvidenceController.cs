@@ -149,8 +149,14 @@ namespace IPLLegends.Presentation
 
         private void HandleMatchFlowStateChanged(MatchFlowState state)
         {
-            if (state == MatchFlowState.AwaitingAdjudication)
-                DeliveryReadyForUmpireInput?.Invoke();
+            if (state != MatchFlowState.AwaitingAdjudication) return;
+            Action handlers = DeliveryReadyForUmpireInput;
+            if (handlers == null) return;
+            foreach (Action handler in handlers.GetInvocationList())
+            {
+                try { handler(); }
+                catch { /* External umpire/UI observers cannot interrupt adjudication. */ }
+            }
         }
 
         /// <summary>
