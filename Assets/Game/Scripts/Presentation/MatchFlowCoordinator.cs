@@ -90,6 +90,70 @@ namespace IPLLegends.Presentation
             return fieldingPhaseBridge.BeginInnings(activeInningsNumber);
         }
 
+        /// <summary>
+        /// Replaces the scene's placeholder setup with two validated, locally saved team XIs.
+        /// Must be called before the first delivery.
+        /// </summary>
+        public bool ConfigureMatchBootstrap(MatchBootstrapData data)
+        {
+            if (data == null || data.firstBattingXI == null || data.secondBattingXI == null ||
+                data.firstBattingXI.Count != 11 || data.secondBattingXI.Count != 11 ||
+                string.IsNullOrWhiteSpace(data.matchId) ||
+                string.IsNullOrWhiteSpace(data.firstBattingTeamId) ||
+                string.IsNullOrWhiteSpace(data.secondBattingTeamId) ||
+                data.firstBattingTeamId == data.secondBattingTeamId ||
+                (data.oversPerInnings != 5 && data.oversPerInnings != 10 && data.oversPerInnings != 20) ||
+                flow.State != MatchFlowState.ReadyForDelivery || matchSession == null ||
+                matchSession.CurrentScore.legalBalls != 0 || activeInningsNumber != 1 ||
+                string.IsNullOrWhiteSpace(data.openingStrikerId) ||
+                string.IsNullOrWhiteSpace(data.openingNonStrikerId) ||
+                string.IsNullOrWhiteSpace(data.openingBowlerId) ||
+                data.openingStrikerId == data.openingNonStrikerId)
+                return false;
+
+            PlayerRecord striker = data.firstBattingXI.Find(p => p != null && p.playerId == data.openingStrikerId);
+            PlayerRecord nonStriker = data.firstBattingXI.Find(p => p != null && p.playerId == data.openingNonStrikerId);
+            PlayerRecord bowler = data.secondBattingXI.Find(p => p != null && p.playerId == data.openingBowlerId);
+            if (striker == null || nonStriker == null || bowler == null || !PlayingXISelectionPolicy.CanBowl(bowler))
+                return false;
+
+            inningsOvers = data.oversPerInnings;
+            matchId = data.matchId;
+            battingTeam = data.firstBattingTeamId;
+            bowlingTeam = data.secondBattingTeamId;
+            strikerId = striker.playerId;
+            strikerName = striker.displayName;
+            nonStrikerId = nonStriker.playerId;
+            nonStrikerName = nonStriker.displayName;
+            bowlerId = bowler.playerId;
+            bowlerName = bowler.displayName;
+            targetRuns = 0;
+
+            matchSession = new MatchSessionCoordinator(matchId, battingTeam, bowlingTeam,
+                battingTeam, inningsOvers, 10, performanceLedger);
+            matchSession.Start();
+            sessionBridge = new MatchFlowSessionBridge(flow, matchSession, fieldingPipeline);
+            performanceLedger.RegisterBatterParticipation(strikerId, battingTeam);
+            performanceLedger.RegisterBatterParticipation(nonStrikerId, battingTeam);
+            performanceLedger.RegisterPlayerDisplayName(strikerId, battingTeam, strikerName);
+            performanceLedger.RegisterPlayerDisplayName(nonStrikerId, battingTeam, nonStrikerName);
+            performanceLedger.RegisterPlayerDisplayName(bowlerId, bowlingTeam, bowlerName);
+            activeInningsNumber = 1;
+            pendingBatterChange = false;
+            pendingBowlerChange = false;
+            strikerSlotEmpty = false;
+            activeFieldingBatters = null;
+            pendingFieldingDismissedId = null;
+            partnershipRuns = partnershipLegalBalls = 0;
+            currentOverRuns = currentOverWickets = currentOverLegalBalls = 0;
+            activeDeliveryId = null;
+            runIntent = false;
+            lastStatus = "Match ready — " + data.firstBattingTeamName + " batting first";
+            RenderHud();
+            SetState(flow.State);
+            return true;
+        }
+
         public event Action<MatchFlowState> StateChanged;
         public event Action<InningsSnapshot> ScoreUpdated;
         public event Action<DeliveryOutcome> DeliveryScored;
