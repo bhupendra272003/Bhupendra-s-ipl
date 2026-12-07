@@ -128,6 +128,26 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void CancelledPartialObservationDoesNotLeakIntoNextDelivery()
+        {
+            var tracker = Create();
+            Assert.IsTrue(tracker.BeginOver("over-1"));
+            Assert.IsTrue(tracker.BeginDelivery("d1"));
+            Assert.IsTrue(tracker.ReportIllegalDeliveryAction("d1", true));
+            Assert.IsTrue(tracker.CancelDelivery("d1"));
+
+            Assert.IsTrue(tracker.BeginDelivery("d2"));
+            M33AdditionalRuleEvidence evidence;
+            Assert.IsFalse(tracker.TryCompleteDelivery("d2", out evidence),
+                "The next delivery must not inherit any provider result from a cancelled delivery.");
+
+            Assert.IsTrue(tracker.ReportIllegalDeliveryAction("d2", false));
+            Assert.IsTrue(tracker.ReportShortPitchedDelivery("d2", false));
+            Assert.IsTrue(tracker.ReportFieldingRestriction("d2", false));
+            Assert.IsTrue(tracker.TryCompleteDelivery("d2", out evidence));
+        }
+
+        [Test]
         public void DisabledRuleChecksDoNotFabricateBreaches()
         {
             var tracker = new M33CompetitionRuleEvidenceTracker(new M33CompetitionRuleProfile

@@ -49,7 +49,7 @@ M33CompetitionRuleEvidenceTracker now provides a deterministic per-over/per-deli
 
 M33CompetitionRuleEvidenceSceneBridge forwards the tracker result to M33DeliveryLegalitySceneSensor.ReportAdditionalRuleEvidence(...) only when the sensor is tracking the same delivery ID. The graybox builder adds an M33CompetitionRuleObservationRelay to the MatchSystems root and connects it to the shared adapter. Bowling-action, bouncer-classification and fielding-position providers can report independently through that relay; each must report once for the active delivery before CompleteChecks can succeed. The generated graybox does not invent over IDs, bouncer observations or fielder-position verdicts.
 
-This is now a reusable authoritative rules-state service and sensor bridge, not a fully automatic fielding-position detector. The current match coordinator/over lifecycle still needs to own and invoke the bridge; Unity scene wiring and execution remain pending.
+This is a reusable authoritative rules-state service and sensor bridge, not a fully automatic fielding-position detector. The generated graybox builder wires the bridge and observation relay into MatchSystems; runtime execution and physical provider integration remain pending.
 
 
 
