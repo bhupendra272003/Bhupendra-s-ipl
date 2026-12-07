@@ -94,6 +94,19 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void SimultaneousCreaseAndWicketBreakEvidenceDoesNotProveRunOut()
+        {
+            var state = new BatterRunningState("striker", "non");
+            var service = new RunOutAdjudicationService();
+            var decision = service.Resolve("d-simultaneous", state,
+                new WicketBreakEvidence { deliveryId = "d-simultaneous", fielderId = "keeper", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
+                new List<CreaseGroundingEvidence> {
+                    new CreaseGroundingEvidence { deliveryId = "d-simultaneous", batterId = "striker", end = BattingEnd.Striker, timestamp = 4, groundedBehindCrease = false }
+                });
+            Assert.IsFalse(decision.IsOut);
+        }
+
+        [Test]
         public void LatestPreBreakCreaseStateOverridesEarlierGrounding()
         {
             var state = new BatterRunningState("striker", "non");
