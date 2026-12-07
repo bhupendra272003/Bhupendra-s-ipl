@@ -38,6 +38,7 @@ namespace IPLLegends.Presentation
         private bool physicalDiveActive;
         private Vector3 trackedBallPosition;
         private Vector3 trackedBallVelocity;
+        private float trackedBallGroundY;
         private bool hasBallInterceptionContext;
         private double diveBurstEndsAt;
         private double nextDiveAllowedAt;
@@ -85,10 +86,11 @@ namespace IPLLegends.Presentation
             if (animationBridge == null) animationBridge = GetComponent<FielderAnimationBridge>();
         }
 
-        public void SetBallInterceptionContext(Vector3 ballPosition, Vector3 ballVelocity)
+        public void SetBallInterceptionContext(Vector3 ballPosition, Vector3 ballVelocity, float groundY)
         {
             trackedBallPosition = ballPosition;
             trackedBallVelocity = ballVelocity;
+            trackedBallGroundY = groundY;
             hasBallInterceptionContext = true;
         }
 
@@ -182,12 +184,13 @@ namespace IPLLegends.Presentation
             }
 
             float ballHeight = hasBallInterceptionContext
-                ? trackedBallPosition.y : float.PositiveInfinity;
+                ? trackedBallPosition.y - trackedBallGroundY : float.PositiveInfinity;
             float ballDistance = hasBallInterceptionContext
                 ? Vector3.Distance(transform.position, trackedBallPosition) : float.PositiveInfinity;
             bool lowBallOpportunity = FieldingBallControlPolicy.CanAttemptLowBallDive(
                 hasBallInterceptionContext, ballHeight, maximumDiveBallHeight,
-                ballDistance, maximumDiveBallDistance);
+                ballDistance, maximumDiveBallDistance,
+                trackedBallVelocity.magnitude, maximumDiveBallSpeed);
             if (automaticDiveBurstEnabled && body != null && !body.isKinematic &&
                 IsGrounded() && lowBallOpportunity && FieldingBallControlPolicy.CanStartPhysicalDive(
                     true, true, true, true, distance, diveTriggerDistance, now, nextDiveAllowedAt))
