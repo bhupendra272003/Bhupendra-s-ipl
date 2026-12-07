@@ -19,6 +19,8 @@ namespace IPLLegends.Presentation
         [SerializeField] private string fielderPlayerId;
         private float fieldingMovementMultiplier = 1f;
         private float catchingControlMultiplier = 1f;
+        private Vector3 positionTarget;
+        private bool hasPositionTarget;
 
         public string FielderPlayerId => fielderPlayerId;
         public float FieldingMovementMultiplier => fieldingMovementMultiplier;
@@ -53,20 +55,33 @@ namespace IPLLegends.Presentation
         public void SetTarget(Transform target)
         {
             ballTarget = target;
-            chasing = target != null;
+            hasPositionTarget = target != null;
+            if (target != null) positionTarget = target.position;
+            chasing = hasPositionTarget;
             arrivalRaised = false;
         }
 
         public void SetChasing(bool value)
         {
-            chasing = value && ballTarget != null;
+            chasing = value && (ballTarget != null || hasPositionTarget);
             if (!chasing) arrivalRaised = false;
+        }
+
+        public void SetTargetPosition(Vector3 targetPosition)
+        {
+            if (!hasPositionTarget || (positionTarget - targetPosition).sqrMagnitude > 0.0225f)
+                arrivalRaised = false;
+            ballTarget = null;
+            positionTarget = targetPosition;
+            hasPositionTarget = true;
+            chasing = true;
         }
 
         private void FixedUpdate()
         {
-            if (!chasing || ballTarget == null) return;
-            Vector3 offset = ballTarget.position - transform.position;
+            if (!chasing || (ballTarget == null && !hasPositionTarget)) return;
+            Vector3 targetPosition = ballTarget != null ? ballTarget.position : positionTarget;
+            Vector3 offset = targetPosition - transform.position;
             offset.y = 0f;
             float distance = offset.magnitude;
             if (distance <= stoppingDistance)
@@ -74,7 +89,7 @@ namespace IPLLegends.Presentation
                 if (!arrivalRaised)
                 {
                     arrivalRaised = true;
-                    ReachedBallArea?.Invoke(ballTarget.position);
+                    ReachedBallArea?.Invoke(targetPosition);
                 }
                 return;
             }
@@ -88,8 +103,8 @@ namespace IPLLegends.Presentation
             }
             else
             {
-                transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, turnSpeed * Time.fixedDeltaTime);
-                transform.position += direction * moveSpeed * Time.fixedDeltaTime;
+                transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, turnSpeed * fieldingMovementMultiplier * Time.fixedDeltaTime);
+                transform.position += direction * moveSpeed * fieldingMovementMultiplier * Time.fixedDeltaTime;
             }
         }
     }
