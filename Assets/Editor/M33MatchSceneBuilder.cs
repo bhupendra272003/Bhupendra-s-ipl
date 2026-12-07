@@ -248,6 +248,7 @@ namespace IPLLegends.EditorTools
             GameObject matchObject = new GameObject("MatchFlowCoordinator");
             matchObject.transform.SetParent(systems.transform, false);
             MatchFlowCoordinator matchFlow = matchObject.AddComponent<MatchFlowCoordinator>();
+            systems.gameObject.AddComponent<MatchBootstrapSceneBridge>();
             SetObject(matchFlow, "bowlingLauncher", launcher);
             SetObject(matchFlow, "battingContact", battingContact);
             SetObject(matchFlow, "inputRouter", inputRouter);
