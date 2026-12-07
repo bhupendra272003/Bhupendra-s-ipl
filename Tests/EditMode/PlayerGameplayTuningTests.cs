@@ -56,6 +56,24 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void ThrowAccuracyAndWicketkeepingAttributesMapToBoundedGameplayValues()
+        {
+            var low = new PlayerAttributes { accuracy = 0, wicketKeeping = 0 };
+            var neutral = new PlayerAttributes { accuracy = 50, wicketKeeping = 50 };
+            var high = new PlayerAttributes { accuracy = 100, wicketKeeping = 100 };
+            Assert.AreEqual(0f, PlayerGameplayTuning.ThrowAccuracyRating(low));
+            Assert.AreEqual(50f, PlayerGameplayTuning.ThrowAccuracyRating(neutral));
+            Assert.AreEqual(100f, PlayerGameplayTuning.ThrowAccuracyRating(high));
+            Assert.AreEqual(0.9f, PlayerGameplayTuning.WicketkeepingCollectionRadiusMultiplier(low), 0.0001f);
+            Assert.AreEqual(1f, PlayerGameplayTuning.WicketkeepingCollectionRadiusMultiplier(neutral), 0.0001f);
+            Assert.AreEqual(1.3f, PlayerGameplayTuning.WicketkeepingCollectionRadiusMultiplier(high), 0.0001f);
+            Assert.AreEqual(0.85f, PlayerGameplayTuning.WicketkeepingCollectionSpeedMultiplier(low), 0.0001f);
+            Assert.AreEqual(1.25f, PlayerGameplayTuning.WicketkeepingCollectionSpeedMultiplier(high), 0.0001f);
+            Assert.AreEqual(0.9f, PlayerGameplayTuning.WicketkeepingThrowSpeedMultiplier(low), 0.0001f);
+            Assert.AreEqual(1.15f, PlayerGameplayTuning.WicketkeepingThrowSpeedMultiplier(high), 0.0001f);
+        }
+
+        [Test]
         public void MissingAttributesUseNeutralTuning()
         {
             Assert.AreEqual(1f, PlayerGameplayTuning.BattingPowerMultiplier(null), 0.0001f);
@@ -66,6 +84,10 @@ namespace IPLLegends.Tests
             Assert.AreEqual(1f, PlayerGameplayTuning.AccuracySpreadMultiplier(null), 0.0001f);
             Assert.AreEqual(1f, PlayerGameplayTuning.FieldingMovementMultiplier(null), 0.0001f);
             Assert.AreEqual(1f, PlayerGameplayTuning.CatchingControlMultiplier(null), 0.0001f);
+            Assert.AreEqual(50f, PlayerGameplayTuning.ThrowAccuracyRating(null), 0.0001f);
+            Assert.AreEqual(1f, PlayerGameplayTuning.WicketkeepingCollectionRadiusMultiplier(null), 0.0001f);
+            Assert.AreEqual(1f, PlayerGameplayTuning.WicketkeepingCollectionSpeedMultiplier(null), 0.0001f);
+            Assert.AreEqual(1f, PlayerGameplayTuning.WicketkeepingThrowSpeedMultiplier(null), 0.0001f);
         }
     }
 }
