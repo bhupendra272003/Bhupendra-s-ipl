@@ -34,6 +34,7 @@ namespace IPLLegends.Tests
             career.squad = players;
             saves.SaveCareer(career);
             career = saves.LoadCareer(career.careerId);
+            players = career.squad;
             service = new PlayingXISelectionService(saves);
         }
         [TearDown]
