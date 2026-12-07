@@ -56,7 +56,7 @@ namespace IPLLegends.Tests
             var state = new BatterRunningState("striker", "non");
             var service = new RunOutAdjudicationService();
             var decision = service.Resolve("d1", state,
-                new WicketBreakEvidence { deliveryId = "d1", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
+                new WicketBreakEvidence { deliveryId = "d1", fielderId = "keeper", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
                 new List<CreaseGroundingEvidence> {
                     new CreaseGroundingEvidence { deliveryId = "d1", batterId = "striker", end = BattingEnd.Striker, timestamp = 3.9, groundedBehindCrease = true }
                 });
@@ -84,7 +84,7 @@ namespace IPLLegends.Tests
             var state = new BatterRunningState("striker", "non");
             var service = new RunOutAdjudicationService();
             var decision = service.Resolve("d1", state,
-                new WicketBreakEvidence { deliveryId = "d1", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
+                new WicketBreakEvidence { deliveryId = "d1", fielderId = "keeper", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
                 new List<CreaseGroundingEvidence> {
                     new CreaseGroundingEvidence { deliveryId = "d1", batterId = "non", end = BattingEnd.NonStriker, timestamp = 2, groundedBehindCrease = true },
                     new CreaseGroundingEvidence { deliveryId = "d1", batterId = "striker", end = BattingEnd.Striker, timestamp = 3, groundedBehindCrease = false }
@@ -99,7 +99,7 @@ namespace IPLLegends.Tests
             var state = new BatterRunningState("striker", "non");
             var service = new RunOutAdjudicationService();
             var decision = service.Resolve("d1", state,
-                new WicketBreakEvidence { deliveryId = "d1", attackedEnd = BattingEnd.Striker, timestamp = 5, wicketActuallyBroken = true },
+                new WicketBreakEvidence { deliveryId = "d1", fielderId = "keeper", attackedEnd = BattingEnd.Striker, timestamp = 5, wicketActuallyBroken = true },
                 new List<CreaseGroundingEvidence> {
                     new CreaseGroundingEvidence { deliveryId = "d1", batterId = "striker", end = BattingEnd.Striker, timestamp = 2, groundedBehindCrease = true },
                     new CreaseGroundingEvidence { deliveryId = "d1", batterId = "striker", end = BattingEnd.Striker, timestamp = 4.5, groundedBehindCrease = false }
@@ -114,7 +114,7 @@ namespace IPLLegends.Tests
             var state = new BatterRunningState("striker", "non");
             var service = new RunOutAdjudicationService();
             var decision = service.Resolve("d2", state,
-                new WicketBreakEvidence { deliveryId = "d2", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
+                new WicketBreakEvidence { deliveryId = "d2", fielderId = "keeper", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
                 new List<CreaseGroundingEvidence> {
                     new CreaseGroundingEvidence { deliveryId = "d1", batterId = "non", end = BattingEnd.Striker, timestamp = 2, groundedBehindCrease = true }
                 });
@@ -129,7 +129,7 @@ namespace IPLLegends.Tests
             var pending = service.Resolve("d1", state, null, null);
             Assert.IsFalse(pending.IsOut);
             var resolved = service.Resolve("d1", state,
-                new WicketBreakEvidence { deliveryId = "d1", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
+                new WicketBreakEvidence { deliveryId = "d1", fielderId = "keeper", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
                 new List<CreaseGroundingEvidence> {
                     new CreaseGroundingEvidence { deliveryId = "d1", batterId = "striker", end = BattingEnd.Striker, timestamp = 3, groundedBehindCrease = false }
                 });
@@ -142,7 +142,7 @@ namespace IPLLegends.Tests
             var state = new BatterRunningState("striker", "non");
             var service = new RunOutAdjudicationService();
             var first = service.Resolve("d1", state,
-                new WicketBreakEvidence { deliveryId = "d1", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
+                new WicketBreakEvidence { deliveryId = "d1", fielderId = "keeper", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
                 new List<CreaseGroundingEvidence> {
                     new CreaseGroundingEvidence { deliveryId = "d1", batterId = "striker", end = BattingEnd.Striker, timestamp = 3, groundedBehindCrease = false }
                 });
