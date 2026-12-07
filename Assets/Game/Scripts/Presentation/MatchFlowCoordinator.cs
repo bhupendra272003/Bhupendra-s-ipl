@@ -421,6 +421,20 @@ namespace IPLLegends.Presentation
             return true;
         }
 
+        /// <summary>Closes a completed second innings and publishes the final match result.</summary>
+        public bool FinalizeMatch()
+        {
+            if (matchSession == null || sessionBridge == null ||
+                matchSession.Phase != MatchSessionPhase.SecondInningsAwaitingClose ||
+                flow.State != MatchFlowState.InningsComplete)
+                return false;
+            if (!sessionBridge.CloseCompletedInnings(strikerId, nonStrikerId)) return false;
+            lastStatus = matchSession.Result != null ? matchSession.Result.summary : "Match completed";
+            RenderHud();
+            SetState(flow.State);
+            return true;
+        }
+
         public bool SetNextBatter(string playerId, string displayName)
         {
             if (!pendingBatterChange || string.IsNullOrWhiteSpace(playerId) ||
