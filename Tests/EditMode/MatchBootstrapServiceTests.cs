@@ -49,8 +49,8 @@ namespace IPLLegends.Tests
             Assert.AreEqual(away.franchise.franchiseId, result.Data.secondBattingTeamId);
             Assert.AreEqual(11, result.Data.firstBattingXI.Count);
             Assert.AreEqual(11, result.Data.secondBattingXI.Count);
-            Assert.AreEqual(home.playingXI.openingStrikerId, result.Data.openingStrikerId);
-            Assert.AreEqual(away.playingXI.openingBowlerId, result.Data.openingBowlerId);
+            Assert.AreEqual(saves.LoadCareer(home.careerId).playingXI.openingStrikerId, result.Data.openingStrikerId);
+            Assert.AreEqual(saves.LoadCareer(away.careerId).playingXI.openingBowlerId, result.Data.openingBowlerId);
         }
 
 
@@ -68,8 +68,8 @@ namespace IPLLegends.Tests
             Assert.IsTrue(result.IsValid, string.Join(" ", result.Errors));
             Assert.AreEqual(away.franchise.franchiseId, result.Data.firstBattingTeamId);
             Assert.AreEqual(home.franchise.franchiseId, result.Data.secondBattingTeamId);
-            Assert.AreEqual(away.playingXI.openingStrikerId, result.Data.openingStrikerId);
-            Assert.AreEqual(home.playingXI.openingBowlerId, result.Data.openingBowlerId);
+            Assert.AreEqual(saves.LoadCareer(away.careerId).playingXI.openingStrikerId, result.Data.openingStrikerId);
+            Assert.AreEqual(saves.LoadCareer(home.careerId).playingXI.openingBowlerId, result.Data.openingBowlerId);
         }
 
         [Test]
