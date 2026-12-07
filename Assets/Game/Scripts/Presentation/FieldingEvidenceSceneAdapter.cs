@@ -97,6 +97,7 @@ namespace IPLLegends.Presentation
             grounding.Clear();
             fielderActions.Clear();
             if (ballGroundContact != null) ballGroundContact.ResetGroundContact();
+            if (boundaryDetector != null) boundaryDetector.ResetForNextDelivery();
             return true;
         }
 
