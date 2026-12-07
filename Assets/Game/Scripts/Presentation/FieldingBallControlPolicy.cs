@@ -17,6 +17,18 @@ namespace IPLLegends.Presentation
                    currentTime >= nextAttemptTime;
         }
 
+        public static bool CanStartDiveBurst(bool hasActiveChase, float distanceToTarget,
+            float triggerDistance, double currentTime, double nextAllowedTime)
+        {
+            if (!IsFinite(distanceToTarget) || !IsFinite(triggerDistance) ||
+                double.IsNaN(currentTime) || double.IsInfinity(currentTime) ||
+                double.IsNaN(nextAllowedTime) || double.IsInfinity(nextAllowedTime) ||
+                distanceToTarget < 0f || triggerDistance <= 0f)
+                return false;
+            return hasActiveChase && distanceToTarget > 0f &&
+                   distanceToTarget <= triggerDistance && currentTime >= nextAllowedTime;
+        }
+
         public static bool CanCollect(Vector3 fielderPosition, Vector3 ballPosition,
             Vector3 ballVelocity, float collectionRadius, float maximumCollectionSpeed)
         {
