@@ -48,6 +48,7 @@ namespace IPLLegends.Tests
                     Assert.IsNotNull(chase);
                     Assert.AreEqual("fielder-" + (i + 1).ToString("00"), chase.FielderPlayerId);
                     Assert.IsNotNull(chase.GetComponent<FielderBallControlController>());
+                    Assert.IsNotNull(chase.GetComponent<FielderAnimationBridge>());
                     Assert.IsNotNull(chase.transform.Find("Ball Hand Anchor"));
                 }
                 Assert.AreSame(strikerWicket, integration.SelectNearestWicket(Vector3.zero));
@@ -70,6 +71,28 @@ namespace IPLLegends.Tests
                 Object.DestroyImmediate(root);
                 Object.DestroyImmediate(adapterObject);
                 Object.DestroyImmediate(ballObject);
+            }
+        }
+
+        [Test]
+        public void AnimationBridgeSafelyNoOpsWithoutAnimatorOrController()
+        {
+            GameObject root = new GameObject("AnimationBridgeWithoutAnimator");
+            try
+            {
+                FielderAnimationBridge bridge = root.AddComponent<FielderAnimationBridge>();
+                Assert.IsFalse(bridge.HasAnimator);
+                bridge.SetMovement(4f, true);
+                bridge.SetPossession(true);
+                bridge.PlaySprintBurst();
+                bridge.PlayDive();
+                bridge.PlayCollection();
+                bridge.PlayThrow();
+                Assert.IsFalse(bridge.HasAnimator);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
             }
         }
 
