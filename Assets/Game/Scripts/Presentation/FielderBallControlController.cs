@@ -18,11 +18,35 @@ namespace IPLLegends.Presentation
         [SerializeField, Min(1f)] private float throwReleaseSpeed = 22f;
         [SerializeField, Range(0f, 1f)] private float throwLoft = 0.12f;
         [SerializeField, Range(0f, 100f)] private float throwAccuracy = 82f;
+        [SerializeField] private bool automaticCollectionEnabled = true;
+        [SerializeField, Min(0.05f)] private float automaticCollectionRetryInterval = 0.12f;
+        private double nextAutomaticCollectionTime;
         private bool isWicketkeeper;
 
         public bool HasPossession { get; private set; }
         public float ThrowAccuracy => throwAccuracy;
         public bool IsWicketkeeper => isWicketkeeper;
+        public bool AutomaticCollectionEnabled
+        {
+            get => automaticCollectionEnabled;
+            set => automaticCollectionEnabled = value;
+        }
+
+        private void FixedUpdate()
+        {
+            if (!automaticCollectionEnabled) return;
+            double now = Time.timeAsDouble;
+            bool ready = FieldingBallControlPolicy.ShouldAttemptAutomaticCollection(
+                HasPossession, evidenceAdapter != null && evidenceAdapter.HasActiveDelivery,
+                ball != null && ball.Body != null, fielder != null, handAnchor != null,
+                now, nextAutomaticCollectionTime);
+            if (!ready) return;
+
+            nextAutomaticCollectionTime = now + Mathf.Max(0.05f, automaticCollectionRetryInterval);
+            // A failed attempt is retried on the next interval as the fielder closes in
+            // or the ball slows. TryCollectBall remains the single evidence/possession gate.
+            TryCollectBall();
+        }
 
         public void Configure(CricketBallPhysics matchBall, FieldingEvidenceSceneAdapter adapter,
             FielderChaseController owner, Transform hand)
