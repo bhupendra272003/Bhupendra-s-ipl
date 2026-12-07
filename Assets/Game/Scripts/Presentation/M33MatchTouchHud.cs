@@ -112,6 +112,10 @@ namespace IPLLegends.Presentation
             padHint.text = "DRAG TO SET LINE  /  LENGTH";
             AddButton("BOWL", bowlingGroup.transform, new Vector2(1f, 0f), new Vector2(1f, 0f),
                 new Vector2(-76f, 70f), new Vector2(130f, 62f), bowlingPanel.ReleaseDelivery);
+            nextBatterButton = AddButton("NEXT BATTER", transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-145f, -10f), new Vector2(250f, 76f), SelectNextBatter).gameObject;
+            nextBowlerButton = AddButton("NEXT BOWLER", transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(145f, -10f), new Vector2(250f, 76f), SelectNextBowler).gameObject;
         }
 
         private void AddDirectionButtons(Transform parent)
@@ -165,12 +169,34 @@ namespace IPLLegends.Presentation
 
         private void HandleState(MatchFlowState state)
         {
-            // ReadyForDelivery is the bowling turn; the ball-in-flight phase switches to batting.
             bool isReady = state == MatchFlowState.ReadyForDelivery;
-            battingTurn = !isReady;
-            battingGroup.SetActive(battingTurn);
+            bool isLiveDelivery = state == MatchFlowState.BallInFlight;
+            battingGroup.SetActive(isLiveDelivery);
             bowlingGroup.SetActive(isReady);
-            if (isReady) CancelRun();
+            nextBatterButton.SetActive(state == MatchFlowState.AwaitingBatterChange ||
+                                       state == MatchFlowState.AwaitingBatterAndBowlerChange);
+            nextBowlerButton.SetActive(state == MatchFlowState.AwaitingBowlerChange ||
+                                       state == MatchFlowState.AwaitingBatterAndBowlerChange);
+            phaseLabel.text = state == MatchFlowState.ReadyForDelivery ? "BOWLING  •  SET YOUR DELIVERY" :
+                state == MatchFlowState.BallInFlight ? "BATTING  •  TIME YOUR SHOT" :
+                state == MatchFlowState.AwaitingAdjudication ? "BALL SETTLED  •  ADJUDICATION INPUT NOT YET WIRED" :
+                state == MatchFlowState.AwaitingBatterChange || state == MatchFlowState.AwaitingBatterAndBowlerChange ? "SQUAD CHANGE REQUIRED" :
+                state == MatchFlowState.AwaitingBowlerChange ? "OVER COMPLETE  •  CHANGE BOWLER" : "INNINGS COMPLETE";
+            if (!isLiveDelivery) CancelRun();
+        }
+
+        private void SelectNextBatter()
+        {
+            string id = "batter_" + replacementBatterNumber.ToString("00");
+            if (matchFlow.SetNextBatter(id, "Batter " + replacementBatterNumber))
+                replacementBatterNumber++;
+        }
+
+        private void SelectNextBowler()
+        {
+            string id = "bowler_" + replacementBowlerNumber.ToString("00");
+            if (matchFlow.SetNextBowler(id, "Bowler " + replacementBowlerNumber))
+                replacementBowlerNumber++;
         }
 
         private void RefreshScore(InningsSnapshot score)
