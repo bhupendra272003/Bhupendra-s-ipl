@@ -91,6 +91,21 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void LatestPreBreakCreaseStateOverridesEarlierGrounding()
+        {
+            var state = new BatterRunningState("striker", "non");
+            var service = new RunOutAdjudicationService();
+            var decision = service.Resolve("d1", state,
+                new WicketBreakEvidence { deliveryId = "d1", attackedEnd = BattingEnd.Striker, timestamp = 5, wicketActuallyBroken = true },
+                new List<CreaseGroundingEvidence> {
+                    new CreaseGroundingEvidence { deliveryId = "d1", batterId = "striker", end = BattingEnd.Striker, timestamp = 2, groundedBehindCrease = true },
+                    new CreaseGroundingEvidence { deliveryId = "d1", batterId = "striker", end = BattingEnd.Striker, timestamp = 4.5, groundedBehindCrease = false }
+                });
+            Assert.IsTrue(decision.IsOut);
+            Assert.AreEqual("striker", decision.DismissedBatterId);
+        }
+
+        [Test]
         public void StaleEvidenceFromPreviousDeliveryIsIgnored()
         {
             var state = new BatterRunningState("striker", "non");
@@ -143,6 +158,15 @@ namespace IPLLegends.Tests
         {
             var decision = CatchAdjudicationService.Resolve("d1",
                 new CatchEvidence { deliveryId = "d1", controlled = true, controlTimestamp = 3, groundContactTimestamp = 2 },
+                DeliveryCall.Fair);
+            Assert.IsFalse(decision.IsOut);
+        }
+
+        [Test]
+        public void CatchWithoutIdentifiedFielderIsInvalid()
+        {
+            var decision = CatchAdjudicationService.Resolve("d1",
+                new CatchEvidence { deliveryId = "d1", controlled = true, controlTimestamp = 1, groundContactTimestamp = 2 },
                 DeliveryCall.Fair);
             Assert.IsFalse(decision.IsOut);
         }
