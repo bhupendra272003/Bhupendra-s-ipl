@@ -19,11 +19,11 @@ namespace IPLLegends.Presentation
         [SerializeField] private Transform batterHeadReference;
         [SerializeField] private BallGroundContactTracker groundContact;
         [SerializeField, Min(0.01f)] private float wideGuidelineHalfWidth = 0.9f;
-        [SerializeField, Min(0.01f)] private float normalStrokeReachHalfWidth = 0.72f;
+        [SerializeField, Min(0.01f)] private float normalStrokeReachHalfWidth = 1.1f;
         [SerializeField] private Collider[] batAndBatterColliders = new Collider[0];
 
         [Header("Rule profile")]
-        [Tooltip("Enable only after the current match rules and all other configured legality checks are represented by authoritative rule state.")]
+        [Tooltip("Enable only after all additional no-ball conditions enabled by the active rules profile are confirmed elsewhere or explicitly disabled.")]
         [SerializeField] private bool otherConfiguredRuleChecksConfirmed;
 
         private string activeDeliveryId;
@@ -76,4 +76,92 @@ namespace IPLLegends.Presentation
             return true;
         }
 
+        private void FixedUpdate()
+        {
+            if (!IsCurrent(activeDeliveryId) || batterPlaneCrossed || ball == null || batterPlane == null)
+                return;
 
+            Vector3 current = ball.position;
+            if (!hasPreviousPosition)
+            {
+                previousBallPosition = current;
+                hasPreviousPosition = true;
+                return;
+            }
+
+            Vector3 normal = batterPlane.forward.normalized;
+            float before = Vector3.Dot(previousBallPosition - batterPlane.position, normal);
+            float after = Vector3.Dot(current - batterPlane.position, normal);
+            if (before <= 0f && after > 0f && Mathf.Abs(before - after) > 0.0001f)
+            {
+                float t = Mathf.Clamp01(before / (before - after));
+                Vector3 crossing = Vector3.Lerp(previousBallPosition, current, t);
+                Vector3 local = batterPlane.InverseTransformPoint(crossing);
+                float lateral = Mathf.Abs(local.x);
+                wideGuidelineCrossed = lateral > wideGuidelineHalfWidth;
+                batterCouldReach = lateral <= normalStrokeReachHalfWidth;
+
+                bool isFullToss = groundContact != null && !groundContact.HasTouchedGround;
+                if (isFullToss)
+                {
+                    waistHighFullToss = crossing.y >= batterWaistReference.position.y;
+                    aboveHeadFullToss = crossing.y >= batterHeadReference.position.y;
+                }
+                batterPlaneCrossed = true;
+            }
+
+            previousBallPosition = current;
+        }
+
+        private void OnCollisionEnter(Collision collision) => RecordContact(collision);
+        private void OnCollisionStay(Collision collision) => RecordContact(collision);
+
+        private void RecordContact(Collision collision)
+        {
+            if (!IsCurrent(activeDeliveryId) || collision == null || collision.collider == null ||
+                batAndBatterColliders == null) return;
+            foreach (Collider configured in batAndBatterColliders)
+            {
+                if (configured != null && (collision.collider == configured ||
+                    collision.collider.transform.IsChildOf(configured.transform) ||
+                    configured.transform.IsChildOf(collision.collider.transform)))
+                {
+                    contactedBatOrBatter = true;
+                    return;
+                }
+            }
+        }
+
+        public bool TryBuildEvidence(out M33DeliveryLegalityEvidence evidence)
+        {
+            evidence = null;
+            if (!IsCurrent(activeDeliveryId)) return false;
+            evidence = new M33DeliveryLegalityEvidence
+            {
+                deliveryId = activeDeliveryId,
+                hasDeliveryIdentity = true,
+                crossedFrontFootNoBallLine = frontFootOverstep,
+                waistHighFullTossConfirmed = waistHighFullToss,
+                aboveHeadFullTossConfirmed = aboveHeadFullToss,
+                crossedWideGuidelineAtBatterPlane = wideGuidelineCrossed,
+                batterCouldReachBallWithNormalStroke = batterCouldReach,
+                contactedBatOrBatter = contactedBatOrBatter,
+                // Do not resolve legal/illegal calls from a partial sensor stack.
+                evidenceComplete = frontFootObserved && batterPlaneCrossed &&
+                    otherConfiguredRuleChecksConfirmed
+            };
+            return true;
+        }
+
+        public void EndDelivery(string deliveryId)
+        {
+            if (!IsCurrent(deliveryId)) return;
+            activeDeliveryId = null;
+            hasPreviousPosition = false;
+        }
+
+        private bool IsCurrent(string deliveryId) =>
+            !string.IsNullOrWhiteSpace(activeDeliveryId) &&
+            string.Equals(activeDeliveryId, deliveryId, StringComparison.Ordinal);
+    }
+}
