@@ -8,9 +8,10 @@ namespace IPLLegends.Presentation
     /// Tracks physical ground contact for the batter's bat/foot Rigidbody hierarchy.
     /// Put the Rigidbody on the batter root and use the configured ground layer mask.
     /// </summary>
+    [RequireComponent(typeof(Rigidbody))]
     public sealed class BatterGroundContactSensor : MonoBehaviour
     {
-        [SerializeField] private LayerMask groundLayers = ~0;
+        [SerializeField] private LayerMask groundLayers;
         private readonly Dictionary<Collider, int> contacts = new Dictionary<Collider, int>();
 
         public bool IsGrounded => contacts.Count > 0;
