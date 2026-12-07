@@ -50,6 +50,24 @@ namespace IPLLegends.Presentation
             return tracker != null && tracker.CancelDelivery(deliveryId);
         }
 
+        public bool ReportIllegalDeliveryAction(string deliveryId, bool confirmed)
+        {
+            EnsureTracker();
+            return tracker != null && tracker.ReportIllegalDeliveryAction(deliveryId, confirmed);
+        }
+
+        public bool ReportShortPitchedDelivery(string deliveryId, bool confirmed)
+        {
+            EnsureTracker();
+            return tracker != null && tracker.ReportShortPitchedDelivery(deliveryId, confirmed);
+        }
+
+        public bool ReportFieldingRestriction(string deliveryId, bool breached)
+        {
+            EnsureTracker();
+            return tracker != null && tracker.ReportFieldingRestriction(deliveryId, breached);
+        }
+
         public bool ReportDeliveryFacts(string deliveryId, bool illegalDeliveryAction,
             bool wasShortPitchedDelivery, bool fieldingRestrictionWasBreached)
         {

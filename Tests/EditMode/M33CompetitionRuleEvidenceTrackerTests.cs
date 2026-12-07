@@ -94,6 +94,40 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void IndependentRuleProvidersMustAllReportBeforeCompletion()
+        {
+            var tracker = Create();
+            Start(tracker, "d-independent");
+            Assert.IsTrue(tracker.ReportIllegalDeliveryAction("d-independent", false));
+            Assert.IsTrue(tracker.ReportShortPitchedDelivery("d-independent", true));
+
+            M33AdditionalRuleEvidence evidence;
+            Assert.IsFalse(tracker.TryCompleteDelivery("d-independent", out evidence),
+                "Fielding restriction provider has not reported for this delivery.");
+
+            Assert.IsTrue(tracker.ReportFieldingRestriction("d-independent", false));
+            Assert.IsTrue(tracker.TryCompleteDelivery("d-independent", out evidence));
+            Assert.IsTrue(evidence.checksComplete);
+            Assert.AreEqual(1, evidence.shortPitchedDeliveriesInOver);
+            Assert.IsFalse(evidence.bouncerLimitExceeded);
+        }
+
+        [Test]
+        public void IndependentRuleProviderReportsRejectDuplicateAndStaleDeliveryIds()
+        {
+            var tracker = Create();
+            Start(tracker, "d-current");
+            Assert.IsFalse(tracker.ReportIllegalDeliveryAction("d-stale", true));
+            Assert.IsTrue(tracker.ReportIllegalDeliveryAction("d-current", false));
+            Assert.IsFalse(tracker.ReportIllegalDeliveryAction("d-current", true));
+            Assert.IsTrue(tracker.ReportShortPitchedDelivery("d-current", false));
+            Assert.IsFalse(tracker.ReportShortPitchedDelivery("d-current", true));
+            Assert.IsTrue(tracker.ReportFieldingRestriction("d-current", false));
+            M33AdditionalRuleEvidence evidence;
+            Assert.IsTrue(tracker.TryCompleteDelivery("d-current", out evidence));
+        }
+
+        [Test]
         public void DisabledRuleChecksDoNotFabricateBreaches()
         {
             var tracker = new M33CompetitionRuleEvidenceTracker(new M33CompetitionRuleProfile
@@ -110,6 +144,8 @@ namespace IPLLegends.Tests
             Assert.IsFalse(evidence.illegalDeliveryActionConfirmed);
             Assert.IsFalse(evidence.bouncerLimitExceeded);
             Assert.IsFalse(evidence.fieldingRestrictionBreachConfirmed);
+            Assert.AreEqual(0, evidence.shortPitchedDeliveriesInOver,
+                "Disabled bouncer tracking must not accumulate hidden counts.");
         }
 
         [Test]

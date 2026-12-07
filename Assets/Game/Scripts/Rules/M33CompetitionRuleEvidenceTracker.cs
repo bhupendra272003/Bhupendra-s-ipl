@@ -33,7 +33,9 @@ namespace IPLLegends.Rules
         private string activeOverId;
         private string activeDeliveryId;
         private int shortPitchedDeliveriesInOver;
-        private bool factsReported;
+        private bool illegalActionReported;
+        private bool shortPitchedReported;
+        private bool fieldingRestrictionReported;
         private bool illegalAction;
         private bool shortPitched;
         private bool fieldingRestrictionBreach;
@@ -73,7 +75,9 @@ namespace IPLLegends.Rules
                 string.IsNullOrWhiteSpace(deliveryId))
                 return false;
             activeDeliveryId = deliveryId;
-            factsReported = false;
+            illegalActionReported = false;
+            shortPitchedReported = false;
+            fieldingRestrictionReported = false;
             illegalAction = false;
             shortPitched = false;
             fieldingRestrictionBreach = false;
@@ -85,22 +89,52 @@ namespace IPLLegends.Rules
         {
             if (!IsCurrentDelivery(deliveryId)) return false;
             activeDeliveryId = null;
-            factsReported = false;
+            illegalActionReported = false;
+            shortPitchedReported = false;
+            fieldingRestrictionReported = false;
             illegalAction = false;
             shortPitched = false;
             fieldingRestrictionBreach = false;
             return true;
         }
 
+        public bool ReportIllegalDeliveryAction(string deliveryId, bool confirmed)
+        {
+            if (!IsCurrentDelivery(deliveryId) || illegalActionReported) return false;
+            illegalAction = confirmed;
+            illegalActionReported = true;
+            return true;
+        }
+
+        public bool ReportShortPitchedDelivery(string deliveryId, bool confirmed)
+        {
+            if (!IsCurrentDelivery(deliveryId) || shortPitchedReported) return false;
+            shortPitched = confirmed;
+            shortPitchedReported = true;
+            return true;
+        }
+
+        public bool ReportFieldingRestriction(string deliveryId, bool breached)
+        {
+            if (!IsCurrentDelivery(deliveryId) || fieldingRestrictionReported) return false;
+            fieldingRestrictionBreach = breached;
+            fieldingRestrictionReported = true;
+            return true;
+        }
+
+        /// <summary>Compatibility helper for providers that authoritatively evaluate all checks together.</summary>
         public bool ReportDeliveryFacts(string deliveryId, bool illegalDeliveryAction,
             bool wasShortPitchedDelivery, bool fieldingRestrictionWasBreached)
         {
-            if (!IsCurrentDelivery(deliveryId) || factsReported)
+            if (!IsCurrentDelivery(deliveryId) || illegalActionReported ||
+                shortPitchedReported || fieldingRestrictionReported)
                 return false;
             illegalAction = illegalDeliveryAction;
             shortPitched = wasShortPitchedDelivery;
             fieldingRestrictionBreach = fieldingRestrictionWasBreached;
-            factsReported = true;
+            illegalActionReported = true;
+            shortPitchedReported = true;
+            fieldingRestrictionReported = true;
             return true;
         }
 
@@ -110,15 +144,14 @@ namespace IPLLegends.Rules
             if (!IsCurrentDelivery(deliveryId))
                 return false;
 
-            bool anyCheckEnabled = profile.enforceBouncerLimit ||
-                                   profile.enforceIllegalDeliveryAction ||
-                                   profile.enforceFieldingRestrictions;
-            if (anyCheckEnabled && !factsReported)
+            if ((profile.enforceIllegalDeliveryAction && !illegalActionReported) ||
+                (profile.enforceBouncerLimit && !shortPitchedReported) ||
+                (profile.enforceFieldingRestrictions && !fieldingRestrictionReported))
                 return false;
 
             bool bouncerExceeded = profile.enforceBouncerLimit && shortPitched &&
                 shortPitchedDeliveriesInOver >= profile.maxShortPitchedDeliveriesPerOver;
-            if (shortPitched)
+            if (profile.enforceBouncerLimit && shortPitched)
                 shortPitchedDeliveriesInOver++;
 
             evidence = new M33AdditionalRuleEvidence
@@ -132,7 +165,9 @@ namespace IPLLegends.Rules
             };
 
             activeDeliveryId = null;
-            factsReported = false;
+            illegalActionReported = false;
+            shortPitchedReported = false;
+            fieldingRestrictionReported = false;
             illegalAction = false;
             shortPitched = false;
             fieldingRestrictionBreach = false;

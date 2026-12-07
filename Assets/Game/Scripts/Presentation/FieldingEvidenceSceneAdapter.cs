@@ -168,6 +168,24 @@ namespace IPLLegends.Presentation
                     wasShortPitchedDelivery, fieldingRestrictionWasBreached);
         }
 
+        public bool ReportIllegalDeliveryAction(bool confirmed)
+        {
+            return HasActiveDelivery && competitionRuleBridge != null &&
+                competitionRuleBridge.ReportIllegalDeliveryAction(deliveryId, confirmed);
+        }
+
+        public bool ReportShortPitchedDelivery(bool confirmed)
+        {
+            return HasActiveDelivery && competitionRuleBridge != null &&
+                competitionRuleBridge.ReportShortPitchedDelivery(deliveryId, confirmed);
+        }
+
+        public bool ReportFieldingRestriction(bool breached)
+        {
+            return HasActiveDelivery && competitionRuleBridge != null &&
+                competitionRuleBridge.ReportFieldingRestriction(deliveryId, breached);
+        }
+
         /// <summary>Commit all enabled additional rule checks for this delivery to the legality sensor.</summary>
         public bool CompleteCompetitionRuleChecks()
         {

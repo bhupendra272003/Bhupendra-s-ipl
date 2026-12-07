@@ -151,3 +151,12 @@ See [M33 implementation scope](M33_FIELDING_AND_CREASE_ADJUDICATION.md).
 - Unity compilation and test execution remain pending.
 
 - [x] Prevent non-fielding dismissal controls from overriding a delivery that already has physical catch/run-out evidence; add regression coverage.
+
+
+### M33 independent competition-rule provider integration
+- [x] Split illegal-action, short-pitched-delivery and fielding-restriction observations into independent delivery-scoped reports.
+- [x] Require every enabled provider to report before rule completion; stale and duplicate provider reports are rejected.
+- [x] Add a scene observation relay and wire it into the generated graybox MatchSystems root.
+- [x] Keep disabled rule checks from accumulating hidden bouncer counts.
+- [ ] Connect calibrated bowling-action, bouncer classification and fielding-position sensors to the relay.
+- [ ] Execute EditMode/PlayMode tests and validate provider callbacks in Unity.

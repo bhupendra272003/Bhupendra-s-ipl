@@ -184,6 +184,9 @@ namespace IPLLegends.EditorTools
             M33CompetitionRuleEvidenceSceneBridge competitionRuleBridge =
                 systems.gameObject.AddComponent<M33CompetitionRuleEvidenceSceneBridge>();
             SetObject(competitionRuleBridge, "legalitySensor", legalitySensor);
+            M33CompetitionRuleObservationRelay ruleObservationRelay =
+                systems.gameObject.AddComponent<M33CompetitionRuleObservationRelay>();
+            SetObject(ruleObservationRelay, "evidenceAdapter", adapter);
             SetObject(adapter, "competitionRuleBridge", competitionRuleBridge);
             SetObject(adapter, "ballGroundContact", groundTracker);
             SetObject(adapter, "legalitySensor", legalitySensor);
