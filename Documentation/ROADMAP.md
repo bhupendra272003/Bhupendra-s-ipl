@@ -113,7 +113,8 @@ See [M33 implementation scope](M33_FIELDING_AND_CREASE_ADJUDICATION.md).
 - [x] Add generated batting/bowling touch HUD and connect its command path to the existing match flow.
 - [x] Add a scorekeeper/umpire decision builder and touch controls for dot, 1–6, wide, no-ball, bye and leg-bye results.
 - [x] Route settled-delivery decisions through the existing FieldingEvidenceSceneAdapter and FieldingDeliveryPipeline; physical boundary, clean-catch and run-out evidence retains precedence and is not bypassed by the score buttons.
-- [ ] Add automatic wide/no-ball detection, richer shot/ball-flight outcome inference and supported non-fielding dismissal controls.
+- [x] Add a deterministic delivery-legality evidence resolver with no-ball-over-wide precedence, incomplete-evidence rejection, and active-delivery identity checks when routing wide/no-ball calls into the umpire controller.
+- [ ] Implement and calibrate the physical sensors/rule state that produce front-foot, height, bouncer-count, fielding-restriction, batter-reachability and wide-guideline observations; richer ball-flight inference and supported non-fielding dismissal controls remain pending.
 - [ ] Run the builder in Unity, inspect and commit the generated scene/prefabs; wire animation events and physical fielding interactions; calibrate crease geometry, ground layers and wicket thresholds.
 - [ ] Execute Unity EditMode/PlayMode tests and Android ARM64 airplane-mode validation.
 - [ ] Complete a resumable live-innings checkpoint only after full scoring/session state export and restore is implemented.
