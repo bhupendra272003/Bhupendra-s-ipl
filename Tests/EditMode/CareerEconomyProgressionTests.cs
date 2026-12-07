@@ -67,6 +67,11 @@ namespace IPLLegends.Tests
             Assert.AreEqual(2, career.currentSeasonNumber);
             Assert.AreEqual(25, player.age);
             Assert.AreEqual(2, player.contract.seasonsRemaining);
+
+            CareerSeasonProgressionService.AdvanceSeason(career, 2);
+            Assert.AreEqual(3, career.currentSeasonNumber);
+            Assert.AreEqual(26, player.age);
+            Assert.AreEqual(1, player.contract.seasonsRemaining);
         }
 
         private static FranchiseRecord CreateFranchise()
