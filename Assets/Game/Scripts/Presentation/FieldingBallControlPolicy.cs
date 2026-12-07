@@ -29,6 +29,51 @@ namespace IPLLegends.Presentation
                    distanceToTarget <= triggerDistance && currentTime >= nextAllowedTime;
         }
 
+        /// <summary>
+        /// Selects a forward relay fielder inside the ball-to-wicket corridor. Lowest lateral
+        /// deviation wins; array order is the deterministic tie-break.
+        /// </summary>
+        public static bool TrySelectRelayTarget(Vector3 ballPosition, Vector3 wicketPosition,
+            Vector3[] candidatePositions, bool[] eligible, float maximumPassDistance,
+            float corridorHalfWidth, out int selectedIndex)
+        {
+            selectedIndex = -1;
+            if (!IsFinite(ballPosition) || !IsFinite(wicketPosition) ||
+                !IsFinite(maximumPassDistance) || !IsFinite(corridorHalfWidth) ||
+                maximumPassDistance <= 0f || corridorHalfWidth < 0f ||
+                candidatePositions == null || eligible == null ||
+                candidatePositions.Length != eligible.Length)
+                return false;
+
+            Vector3 route = wicketPosition - ballPosition;
+            float routeLength = route.magnitude;
+            if (!IsFinite(routeLength) || routeLength < 0.01f) return false;
+            Vector3 direction = route / routeLength;
+            float bestScore = float.PositiveInfinity;
+            float maxPassSqr = maximumPassDistance * maximumPassDistance;
+            float corridorSqr = corridorHalfWidth * corridorHalfWidth;
+
+            for (int i = 0; i < candidatePositions.Length; i++)
+            {
+                if (!eligible[i] || !IsFinite(candidatePositions[i])) continue;
+                Vector3 offset = candidatePositions[i] - ballPosition;
+                float passSqr = offset.sqrMagnitude;
+                if (passSqr < 0.01f || passSqr > maxPassSqr) continue;
+                float progress = Vector3.Dot(offset, direction);
+                if (progress <= 0f || progress >= routeLength) continue;
+                float lateralSqr = (offset - direction * progress).sqrMagnitude;
+                if (lateralSqr > corridorSqr) continue;
+
+                float score = lateralSqr + passSqr * 0.05f;
+                if (score < bestScore)
+                {
+                    bestScore = score;
+                    selectedIndex = i;
+                }
+            }
+            return selectedIndex >= 0;
+        }
+
         public static bool CanCollect(Vector3 fielderPosition, Vector3 ballPosition,
             Vector3 ballVelocity, float collectionRadius, float maximumCollectionSpeed)
         {
@@ -49,8 +94,7 @@ namespace IPLLegends.Presentation
 
         /// <summary>
         /// Accuracy 100 is a direct throw; lower ratings introduce a bounded lateral error.
-        /// signedError is a deterministic per-fielder value in [-1, 1], avoiding frame-dependent
-        /// randomness and keeping offline match replays reproducible.
+        /// signedError is deterministic per fielder for reproducible offline match replays.
         /// </summary>
         public static bool TryCalculateThrowVelocity(Vector3 origin, Vector3 target,
             float releaseSpeed, float loft, float accuracy, float signedError, out Vector3 velocity)

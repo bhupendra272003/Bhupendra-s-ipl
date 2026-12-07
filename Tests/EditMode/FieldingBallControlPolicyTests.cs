@@ -39,6 +39,72 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void RelaySelectionChoosesForwardCandidateClosestToThrowCorridor()
+        {
+            Vector3[] positions =
+            {
+                new Vector3(5f, 0f, 3f),
+                new Vector3(8f, 0f, 0.5f),
+                new Vector3(12f, 0f, 0f)
+            };
+            bool[] eligible = { true, true, true };
+
+            bool selected = FieldingBallControlPolicy.TrySelectRelayTarget(
+                Vector3.zero, new Vector3(20f, 0f, 0f), positions, eligible,
+                18f, 4f, out int index);
+
+            Assert.IsTrue(selected);
+            Assert.AreEqual(1, index);
+        }
+
+        [Test]
+        public void RelaySelectionRejectsIneligibleBehindOrOutOfCorridorCandidates()
+        {
+            Vector3[] positions =
+            {
+                new Vector3(-2f, 0f, 0f),
+                new Vector3(5f, 0f, 8f),
+                new Vector3(19f, 0f, 0f)
+            };
+            bool[] eligible = { true, true, false };
+
+            Assert.IsFalse(FieldingBallControlPolicy.TrySelectRelayTarget(
+                Vector3.zero, new Vector3(20f, 0f, 0f), positions, eligible,
+                18f, 4f, out int index));
+            Assert.AreEqual(-1, index);
+        }
+
+        [Test]
+        public void RelaySelectionUsesStableArrayOrderForExactTies()
+        {
+            Vector3[] positions =
+            {
+                new Vector3(6f, 0f, 1f),
+                new Vector3(6f, 0f, -1f)
+            };
+            bool[] eligible = { true, true };
+
+            Assert.IsTrue(FieldingBallControlPolicy.TrySelectRelayTarget(
+                Vector3.zero, new Vector3(20f, 0f, 0f), positions, eligible,
+                18f, 2f, out int index));
+            Assert.AreEqual(0, index);
+        }
+
+        [Test]
+        public void RelaySelectionRejectsMismatchedOrInvalidInputs()
+        {
+            Assert.IsFalse(FieldingBallControlPolicy.TrySelectRelayTarget(
+                Vector3.zero, Vector3.right * 10f, new[] { Vector3.right },
+                new bool[0], 18f, 4f, out _));
+            Assert.IsFalse(FieldingBallControlPolicy.TrySelectRelayTarget(
+                Vector3.zero, Vector3.zero, new[] { Vector3.right },
+                new[] { true }, 18f, 4f, out _));
+            Assert.IsFalse(FieldingBallControlPolicy.TrySelectRelayTarget(
+                Vector3.zero, Vector3.right * 10f, new[] { Vector3.right },
+                new[] { true }, 0f, 4f, out _));
+        }
+
+        [Test]
         public void AllowsCollectionInsideRadiusAtControlledSpeed()
         {
             Assert.IsTrue(FieldingBallControlPolicy.CanCollect(
