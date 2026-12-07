@@ -1,0 +1,183 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using IPLLegends.Rules;
+
+namespace IPLLegends.Presentation
+{
+    /// <summary>
+    /// Scene-facing evidence adapter for M33. Animation events and crease/wicket trigger
+    /// relays report physical facts here; this component never changes the score directly.
+    /// Submit is accepted only after MatchFlowCoordinator reports a settled delivery.
+    /// </summary>
+    public sealed class FieldingEvidenceSceneAdapter : MonoBehaviour
+    {
+        [SerializeField] private MatchFlowCoordinator matchFlow;
+        [SerializeField] private BallGroundContactTracker ballGroundContact;
+
+        private readonly List<CreaseGroundingEvidence> grounding = new List<CreaseGroundingEvidence>();
+        private string deliveryId;
+        private BatterRunningState batters;
+        private CatchEvidence catchEvidence;
+        private WicketBreakEvidence wicketBreak;
+        private bool boundaryReached;
+
+        public bool HasActiveDelivery => !string.IsNullOrWhiteSpace(deliveryId);
+        public string ActiveDeliveryId => deliveryId;
+        public BatterRunningState RunningState => batters;
+        public int GroundingEvidenceCount => grounding.Count;
+
+        private void OnEnable()
+        {
+            if (ballGroundContact != null)
+                ballGroundContact.GroundContactRecorded += HandleBallGroundContact;
+        }
+
+        private void OnDisable()
+        {
+            if (ballGroundContact != null)
+                ballGroundContact.GroundContactRecorded -= HandleBallGroundContact;
+        }
+
+        /// <summary>Call once after the match coordinator successfully launches a delivery.</summary>
+        public bool BeginDelivery(string id, string strikerId, string nonStrikerId)
+        {
+            if (matchFlow == null || matchFlow.State != MatchFlowState.BallInFlight ||
+                string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(strikerId) ||
+                string.IsNullOrWhiteSpace(nonStrikerId) || strikerId == nonStrikerId)
+                return false;
+
+            deliveryId = id;
+            batters = new BatterRunningState(strikerId, nonStrikerId);
+            catchEvidence = null;
+            wicketBreak = null;
+            boundaryReached = false;
+            grounding.Clear();
+            if (ballGroundContact != null) ballGroundContact.ResetGroundContact();
+            return true;
+        }
+
+        /// <summary>Called by the RUN input/animation relay when the batters commit to a run.</summary>
+        public bool ReportRunStarted()
+        {
+            return HasActiveDelivery && batters != null && batters.StartRun(Time.timeAsDouble);
+        }
+
+        /// <summary>
+        /// Called by the fielder-hand trigger or catch animation event only after the ball is
+        /// demonstrably secured. Reaching the ball area alone is not sufficient.
+        /// </summary>
+        public bool ReportCatchControl(string batterId, string fielderId, bool controlled)
+        {
+            if (!HasActiveDelivery || !controlled || string.IsNullOrWhiteSpace(batterId) ||
+                string.IsNullOrWhiteSpace(fielderId) || boundaryReached)
+                return false;
+
+            catchEvidence = new CatchEvidence
+            {
+                deliveryId = deliveryId,
+                batterId = batterId,
+                fielderId = fielderId,
+                controlTimestamp = Time.timeAsDouble,
+                groundContactTimestamp = ballGroundContact != null && ballGroundContact.HasTouchedGround
+                    ? Time.timeAsDouble : double.PositiveInfinity,
+                controlled = true,
+                boundaryAlreadyReached = false
+            };
+            return true;
+        }
+
+        /// <summary>Called by the boundary sensor when the ball has crossed the rope.</summary>
+        public void ReportBoundaryReached()
+        {
+            if (!HasActiveDelivery) return;
+            boundaryReached = true;
+            if (catchEvidence != null) catchEvidence.boundaryAlreadyReached = true;
+        }
+
+        /// <summary>
+        /// Called by a wicket-break animation/physics relay only after stump/bail separation
+        /// has been confirmed. A ball impact event by itself must never call this method.
+        /// </summary>
+        public bool ReportWicketActuallyBroken(string fielderId, BattingEnd attackedEnd, bool actuallyBroken)
+        {
+            if (!HasActiveDelivery || !actuallyBroken || string.IsNullOrWhiteSpace(fielderId) ||
+                !Enum.IsDefined(typeof(BattingEnd), attackedEnd))
+                return false;
+
+            wicketBreak = new WicketBreakEvidence
+            {
+                deliveryId = deliveryId,
+                fielderId = fielderId,
+                attackedEnd = attackedEnd,
+                timestamp = Time.timeAsDouble,
+                wicketActuallyBroken = true
+            };
+            return true;
+        }
+
+        /// <summary>
+        /// Called by a batter-foot/crease trigger relay. The trigger must distinguish the
+        /// correct end and whether the batter's grounded bat/body is behind the crease.
+        /// </summary>
+        public bool ReportCreaseGrounding(string batterId, BattingEnd end, bool groundedBehindCrease)
+        {
+            if (!HasActiveDelivery || string.IsNullOrWhiteSpace(batterId) ||
+                !Enum.IsDefined(typeof(BattingEnd), end))
+                return false;
+
+            double timestamp = Time.timeAsDouble;
+            grounding.Add(new CreaseGroundingEvidence
+            {
+                deliveryId = deliveryId,
+                batterId = batterId,
+                end = end,
+                timestamp = timestamp,
+                groundedBehindCrease = groundedBehindCrease
+            });
+            if (batters != null) batters.RecordGrounding(batterId, end, timestamp);
+            return true;
+        }
+
+        /// <summary>
+        /// Submit the collected scene evidence through the existing authoritative match-flow
+        /// coordinator. Evidence is retained if validation fails so the caller can diagnose it.
+        /// </summary>
+        public InningsSnapshot SubmitAfterBallSettled(DeliveryAdjudicationInput input)
+        {
+            if (!HasActiveDelivery || matchFlow == null || matchFlow.State != MatchFlowState.AwaitingAdjudication)
+                throw new InvalidOperationException("A fielding delivery can only be submitted after the ball has settled.");
+            if (input == null) throw new ArgumentNullException(nameof(input));
+
+            if (boundaryReached && input.boundary == BoundaryResult.None)
+                throw new InvalidOperationException("Boundary sensor evidence must be adjudicated as a boundary before submission.");
+
+            InningsSnapshot snapshot = matchFlow.SubmitFieldingAdjudication(
+                deliveryId, input, catchEvidence, batters, wicketBreak, grounding);
+            ClearDelivery();
+            return snapshot;
+        }
+
+        public void CancelUnresolvedDelivery()
+        {
+            if (matchFlow != null && matchFlow.State == MatchFlowState.BallInFlight)
+                ClearDelivery();
+        }
+
+        private void HandleBallGroundContact(double timestamp)
+        {
+            if (catchEvidence != null && double.IsPositiveInfinity(catchEvidence.groundContactTimestamp))
+                catchEvidence.groundContactTimestamp = timestamp;
+        }
+
+        private void ClearDelivery()
+        {
+            deliveryId = null;
+            batters = null;
+            catchEvidence = null;
+            wicketBreak = null;
+            boundaryReached = false;
+            grounding.Clear();
+        }
+    }
+}
