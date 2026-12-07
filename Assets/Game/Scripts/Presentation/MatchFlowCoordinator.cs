@@ -328,7 +328,7 @@ namespace IPLLegends.Presentation
                     completionReason = snapshot.completionReason,
                     previousTeamRuns = before.runs,
                     previousBatterRuns = previousBatterRuns,
-                    batterRuns = scoring.GetBatterRuns(commentaryStrikerId),
+                    batterRuns = matchSession.GetBatterRuns(commentaryStrikerId),
                     batterBalls = matchSession.GetBatterBalls(commentaryStrikerId),
                     previousPartnershipRuns = previousPartnershipRuns,
                     partnershipRuns = partnershipRuns,
