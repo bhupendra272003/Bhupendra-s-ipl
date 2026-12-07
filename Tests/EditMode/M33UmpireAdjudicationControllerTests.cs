@@ -59,7 +59,8 @@ namespace IPLLegends.Tests
         {
             Assert.IsTrue(adapter.ReportCatchControl("batter_01", "fielder_01", true));
             SettleBall();
-            Assert.IsTrue(controller.SubmitDot(), controller.LastMessage);
+            Assert.IsTrue(controller.SubmitRuns(2), controller.LastMessage);
+            Assert.AreEqual(0, match.Score.runs, "A clean catch must not be combined with manually selected batter runs.");
             Assert.AreEqual(1, match.Score.wickets);
             Assert.AreEqual(MatchFlowState.AwaitingBatterChange, match.State);
         }
@@ -80,6 +81,17 @@ namespace IPLLegends.Tests
             Assert.IsFalse(controller.SubmitDot());
             Assert.AreEqual(0, match.Score.runs);
             Assert.IsTrue(controller.LastMessage.StartsWith("Not recorded:"));
+        }
+
+        [Test]
+        public void ControllerRejectsAnUnresolvedRunningAttempt()
+        {
+            Assert.IsTrue(adapter.ReportRunStarted());
+            SettleBall();
+            Assert.IsFalse(controller.SubmitDot());
+            Assert.AreEqual(0, match.Score.runs);
+            Assert.AreEqual(0, match.Score.legalBalls);
+            StringAssert.Contains("Resolve or cancel", controller.LastMessage);
         }
 
         private void SettleBall()
