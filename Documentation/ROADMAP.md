@@ -110,7 +110,11 @@ See [M33 implementation scope](M33_FIELDING_AND_CREASE_ADJUDICATION.md).
 - [x] Unified Match Scene Evidence Controller validates shared adapter wiring, both batting ends, duplicate/missing sensors and animation relay references; signals when a settled delivery is ready for umpire/AI input.
 - [x] Authored targeted EditMode and PlayMode coverage for domain, scene evidence and configuration validation.
 - [x] Add an Editor-only graybox builder that generates a Match scene with ball/launcher, batter grounding proxies, both crease and wicket sensor ends, four boundary trigger segments and the shared evidence controller.
-- [x] Add generated batting/bowling touch HUD and connect its command path to the existing match flow.\n- [ ] Run the builder in Unity, inspect and commit the generated scene/prefabs; wire umpire/AI adjudication, animation events and physical fielding interactions; calibrate crease geometry, ground layers and wicket thresholds.
+- [x] Add generated batting/bowling touch HUD and connect its command path to the existing match flow.
+- [x] Add a scorekeeper/umpire decision builder and touch controls for dot, 1–6, wide, no-ball, bye and leg-bye results.
+- [x] Route settled-delivery decisions through the existing FieldingEvidenceSceneAdapter and FieldingDeliveryPipeline; physical boundary, clean-catch and run-out evidence retains precedence and is not bypassed by the score buttons.
+- [ ] Add automatic wide/no-ball detection, richer shot/ball-flight outcome inference and supported non-fielding dismissal controls.
+- [ ] Run the builder in Unity, inspect and commit the generated scene/prefabs; wire animation events and physical fielding interactions; calibrate crease geometry, ground layers and wicket thresholds.
 - [ ] Execute Unity EditMode/PlayMode tests and Android ARM64 airplane-mode validation.
 - [ ] Complete a resumable live-innings checkpoint only after full scoring/session state export and restore is implemented.
 
