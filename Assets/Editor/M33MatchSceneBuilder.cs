@@ -94,6 +94,10 @@ namespace IPLLegends.EditorTools
             GameObject inputObject = new GameObject("MatchInputRouter");
             inputObject.transform.SetParent(systems.transform, false);
             MatchInputRouter inputRouter = inputObject.AddComponent<MatchInputRouter>();
+            BattingControlPanel battingPanel = inputObject.AddComponent<BattingControlPanel>();
+            BowlingControlPanel bowlingPanel = inputObject.AddComponent<BowlingControlPanel>();
+            SetObject(inputRouter, "battingPanel", battingPanel);
+            SetObject(inputRouter, "bowlingPanel", bowlingPanel);
 
             BattingContactController battingContact = CreateBat(players.transform, inputRouter);
 
@@ -150,6 +154,13 @@ namespace IPLLegends.EditorTools
             SetObject(matchFlow, "inputRouter", inputRouter);
             SetObject(matchFlow, "ballTarget", ball.transform);
             SetArray(matchFlow, "fielders", new Object[] { chase });
+
+            GameObject touchHudObject = new GameObject("M33_TouchHUD");
+            M33MatchTouchHud touchHud = touchHudObject.AddComponent<M33MatchTouchHud>();
+            SetObject(touchHud, "matchFlow", matchFlow);
+            SetObject(touchHud, "inputRouter", inputRouter);
+            SetObject(touchHud, "battingPanel", battingPanel);
+            SetObject(touchHud, "bowlingPanel", bowlingPanel);
 
             SetObject(adapter, "matchFlow", matchFlow);
 
