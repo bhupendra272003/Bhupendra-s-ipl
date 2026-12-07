@@ -15,7 +15,12 @@ namespace IPLLegends.Presentation
         [SerializeField, Min(0.5f)] private float supportRadius = 5f;
         [SerializeField, Min(0.1f)] private float supportAngleDegrees = 42f;
         [SerializeField] private bool positionFieldersOnlyWhileBallMoves = true;
+        [SerializeField, Min(1f)] private float wicketkeeperEngagementRadius = 8f;
+        private FielderChaseController wicketkeeper;
+        private Vector3 wicketkeeperHomePosition;
+        private bool hasWicketkeeperHome;
 
+        public bool WicketkeeperEngaged { get; private set; }
         public int PrimaryFielderIndex { get; private set; } = -1;
         public Vector3 PredictedIntercept { get; private set; }
         public bool HasPredictedIntercept { get; private set; }
@@ -27,6 +32,16 @@ namespace IPLLegends.Presentation
             groundY = fieldGroundY;
             HasPredictedIntercept = false;
             PrimaryFielderIndex = -1;
+        }
+
+        /// <summary>Assigns the specialist keeper a home position behind the striker's stumps.</summary>
+        public void ConfigureWicketkeeper(FielderChaseController keeper, Vector3 homePosition, float engagementRadius = 8f)
+        {
+            wicketkeeper = keeper;
+            wicketkeeperHomePosition = homePosition;
+            hasWicketkeeperHome = keeper != null;
+            wicketkeeperEngagementRadius = Mathf.Max(1f, engagementRadius);
+            WicketkeeperEngaged = false;
         }
 
         private void FixedUpdate()
@@ -49,7 +64,7 @@ namespace IPLLegends.Presentation
             for (int i = 0; i < fielders.Length; i++)
             {
                 FielderChaseController fielder = fielders[i];
-                if (fielder == null) continue;
+                if (fielder == null || fielder == wicketkeeper) continue;
                 float distance = (fielder.transform.position - landing).sqrMagnitude;
                 if (distance < nearestDistance)
                 {
@@ -59,11 +74,24 @@ namespace IPLLegends.Presentation
             }
 
             PrimaryFielderIndex = nearest;
-            if (nearest < 0) return;
+            if (hasWicketkeeperHome && wicketkeeper != null)
+            {
+                bool landingNearKeeper = (landing - wicketkeeperHomePosition).sqrMagnitude <=
+                    wicketkeeperEngagementRadius * wicketkeeperEngagementRadius;
+                WicketkeeperEngaged = landingNearKeeper;
+                wicketkeeper.SetTargetPosition(landingNearKeeper ? landing : wicketkeeperHomePosition);
+            }
+            if (nearest < 0)
+            {
+                if (wicketkeeper == null) return;
+                PrimaryFielderIndex = System.Array.IndexOf(fielders, wicketkeeper);
+                wicketkeeper.SetTargetPosition(landing);
+                return;
+            }
             for (int i = 0; i < fielders.Length; i++)
             {
                 FielderChaseController fielder = fielders[i];
-                if (fielder == null) continue;
+                if (fielder == null || fielder == wicketkeeper) continue;
                 if (i == nearest)
                 {
                     fielder.SetTargetPosition(landing);
@@ -84,6 +112,7 @@ namespace IPLLegends.Presentation
                 if (fielder != null) fielder.SetChasing(false);
             PrimaryFielderIndex = -1;
             HasPredictedIntercept = false;
+            WicketkeeperEngaged = false;
         }
     }
 }
