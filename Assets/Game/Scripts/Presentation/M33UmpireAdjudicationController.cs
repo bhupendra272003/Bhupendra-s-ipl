@@ -46,6 +46,23 @@ namespace IPLLegends.Presentation
             return Submit(resolution.call, BoundaryResult.None, 0, ExtraType.None, 0);
         }
 
+        /// <summary>
+        /// Builds legality from the active scene sensor after the ball settles, then submits
+        /// only a resolved wide/no-ball. Incomplete sensor evidence is safely rejected.
+        /// </summary>
+        public bool SubmitObservedLegality()
+        {
+            if (evidenceAdapter == null || evidenceAdapter.LegalitySensor == null)
+                return Reject("The delivery-legality scene sensor is not connected.");
+            if (matchFlow == null || matchFlow.State != MatchFlowState.AwaitingAdjudication)
+                return Reject("Wait until the ball has settled before resolving delivery legality.");
+            M33DeliveryLegalityEvidence evidence;
+            if (!evidenceAdapter.LegalitySensor.TryBuildEvidence(out evidence))
+                return Reject("No active delivery-legality evidence is available.");
+            M33LegalityResolution resolution = M33DeliveryLegalityResolver.Resolve(evidence);
+            return SubmitResolvedLegality(resolution);
+        }
+
         private bool Submit(DeliveryCall call, BoundaryResult boundary, int batterRuns,
             ExtraType extraType, int defaultExtraRuns)
         {
