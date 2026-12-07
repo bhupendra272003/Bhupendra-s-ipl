@@ -6,9 +6,6 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/IPLLegends_Match_Blockout.unity
-    guid: d17e8e1d7b4a4f73b9e0c8a8c6f2a101
-  - enabled: 1
     path: Assets/Scenes/IPLLegends_MainMenu.unity
     guid: d6f103a2b4c54e9a8f0b1c2d3e4f5061
   - enabled: 1
