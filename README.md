@@ -132,3 +132,7 @@ The match-flow coordinator now creates a stable delivery ID and derives over ide
 
 ### M33 umpire dismissal controls
 The generated scorekeeper panel includes Bowled, LBW, Stumped and Hit Wicket controls. They are enabled only for an eligible settled delivery with no unresolved running attempt, completed runs, boundary evidence or a physical catch/run-out decision is present. Caught and run-out remain evidence-only dismissals. The authoritative delivery adjudicator validates dismissal legality.
+
+
+### M33 fielding-restriction scene sensor
+A calibrated `M33FieldingRestrictionSceneSensor` now counts the unique fielder transforms outside the inner circle at delivery release. The active competition/phase controller supplies the permitted outside-circle count; the sensor does not hardcode a powerplay rule. Missing or duplicate player transforms and stale/duplicate delivery reports remain unresolved. The current graybox has only one placeholder fielder, so the sensor is not wired there yet. See [M33 Delivery Legality](Documentation/M33_DELIVERY_LEGALITY.md). Unity compilation and test execution remain pending.
