@@ -45,10 +45,10 @@ namespace IPLLegends.Presentation
             direction.Normalize();
 
             float errorDegrees = (1f - accuracy / 100f) * MaximumThrowErrorDegrees * signedError;
-            Vector3 rotationAxis = Vector3.Cross(direction, Vector3.up);
-            if (rotationAxis.sqrMagnitude < 0.0001f)
-                rotationAxis = Vector3.Cross(direction, Vector3.right);
-            direction = Quaternion.AngleAxis(errorDegrees, rotationAxis.normalized) * direction;
+            Vector3 rotationAxis = Vector3.up;
+            if (Mathf.Abs(Vector3.Dot(direction.normalized, rotationAxis)) > 0.999f)
+                rotationAxis = Vector3.right;
+            direction = Quaternion.AngleAxis(errorDegrees, rotationAxis) * direction;
 
             Vector3 launchDirection = (direction + Vector3.up * loft).normalized;
             velocity = launchDirection * releaseSpeed;
