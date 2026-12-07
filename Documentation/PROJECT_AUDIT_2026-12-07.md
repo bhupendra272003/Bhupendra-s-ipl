@@ -85,3 +85,16 @@ This is a fresh GitHub static audit of source, branch history, pull requests, sc
 8. Build Android ARM64 and validate on real devices, then create a release candidate.
 
 **Release rule:** Do not label IPL LEGENDS finished or fully playable until the generated scene, live CPU gameplay, Unity tests, complete match regressions and Android device validation pass.
+
+
+## Recheck addendum — M69 source integration
+- Added `OfflineCpuOpponentTurnDirector` and wired it into the generated match-scene builder.
+- Match bootstrap now marks the away franchise as the CPU opponent, independent of which team bats first.
+- CPU bowling submits the M66-selected delivery through `MatchFlowCoordinator.TryStartDelivery`.
+- CPU batting submits the M65-selected shot through `MatchInputRouter.SubmitShotCommand`; a projected contact-window estimate gates command timing.
+- CPU batter and bowler substitutions now select an unused batter and a quota-eligible bowler from the active XI, then call the existing authoritative match-flow methods.
+- M67 scene validation now requires the CPU director and its four serialized references.
+- Added one EditMode test for CPU replacement selection and an assertion that bootstrap preserves the away/CPU franchise identity.
+- Implementation details and boundaries: `Documentation/M69_OFFLINE_CPU_OPPONENT_TURN_DIRECTOR.md`.
+
+**Still not verified:** the Unity-generated scene has not been rebuilt; the scene validator and tests have not been run; CPU running intent is not implemented; innings-break selection, actual ball/bat timing, Play Mode, full match regression and Android device validation remain outstanding. M69 is source-level integration, not proof of a complete playable match.
