@@ -24,6 +24,15 @@ namespace IPLLegends.Presentation
         [SerializeField, Min(1f)] private float diveBurstSpeedMultiplier = 1.8f;
         [SerializeField, Min(0.05f)] private float diveBurstDuration = 0.42f;
         [SerializeField, Min(0.25f)] private float diveRecoveryCooldown = 2.2f;
+        [SerializeField, Min(0.05f)] private float physicalDiveDuration = 0.48f;
+        [SerializeField, Min(0.05f)] private float physicalDiveRecoveryDuration = 0.85f;
+        [SerializeField, Min(0.05f)] private float groundProbeDistance = 0.35f;
+        [SerializeField] private LayerMask groundLayers = ~0;
+        [SerializeField, Min(1f)] private float physicalDiveSpeedMultiplier = 2.15f;
+        private double physicalDiveEndsAt;
+        private double physicalDiveRecoveryEndsAt;
+        private Vector3 physicalDiveDirection;
+        private bool physicalDiveActive;
         private double diveBurstEndsAt;
         private double nextDiveAllowedAt;
         private float fieldingMovementMultiplier = 1f;
@@ -36,7 +45,7 @@ namespace IPLLegends.Presentation
         public float CatchingControlMultiplier => catchingControlMultiplier;
         public bool HasPositionTarget => hasPositionTarget;
         public Vector3 CurrentTargetPosition => ballTarget != null ? ballTarget.position : positionTarget;
-        public bool IsDiveBurstActive => Time.timeAsDouble < diveBurstEndsAt;
+        public bool IsDiveBurstActive => Time.timeAsDouble < diveBurstEndsAt;\n        public bool IsPhysicalDiveActive => physicalDiveActive;\n        public bool IsDiveRecovering => Time.timeAsDouble < physicalDiveRecoveryEndsAt;
         public bool AutomaticDiveBurstEnabled
         {
             get => automaticDiveBurstEnabled;
@@ -96,6 +105,13 @@ namespace IPLLegends.Presentation
             chasing = true;
         }
 
+        private bool IsGrounded()
+        {
+            Vector3 origin = transform.position + Vector3.up * 0.15f;
+            return Physics.Raycast(origin, Vector3.down, groundProbeDistance + 0.15f,
+                groundLayers, QueryTriggerInteraction.Ignore);
+        }
+
         private void FixedUpdate()
         {
             if (!chasing || (ballTarget == null && !hasPositionTarget)) return;
@@ -114,14 +130,19 @@ namespace IPLLegends.Presentation
                 return;
             }
 
-            double now = Time.timeAsDouble;
-            if (automaticDiveBurstEnabled && FieldingBallControlPolicy.CanStartDiveBurst(
-                true, distance, diveTriggerDistance, now, nextDiveAllowedAt))
+            if (automaticDiveBurstEnabled && body != null && !body.isKinematic &&
+                IsGrounded() && FieldingBallControlPolicy.CanStartPhysicalDive(
+                    true, true, true, true, distance, diveTriggerDistance, now, nextDiveAllowedAt))
             {
-                diveBurstEndsAt = now + Mathf.Max(0.05f, diveBurstDuration);
-                if (animationBridge != null) animationBridge.PlaySprintBurst();
-                nextDiveAllowedAt = now + Mathf.Max(diveBurstDuration, diveRecoveryCooldown);
+                physicalDiveDirection = offset / distance;
+                physicalDiveActive = true;
+                physicalDiveEndsAt = now + Mathf.Max(0.05f, physicalDiveDuration);
+                nextDiveAllowedAt = now + Mathf.Max(diveRecoveryCooldown,
+                    physicalDiveDuration + physicalDiveRecoveryDuration);
+                if (animationBridge != null) animationBridge.PlayDive();
+                return;
             }
+
             float burstMultiplier = now < diveBurstEndsAt
                 ? Mathf.Max(1f, diveBurstSpeedMultiplier) : 1f;
             if (animationBridge != null)
