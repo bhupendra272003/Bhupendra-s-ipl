@@ -16,8 +16,10 @@ namespace IPLLegends.Presentation
         [SerializeField, Min(0f)] private float maximumCollectionSpeed = 8f;
         [SerializeField, Min(1f)] private float throwReleaseSpeed = 22f;
         [SerializeField, Range(0f, 1f)] private float throwLoft = 0.12f;
+        [SerializeField, Range(0f, 100f)] private float throwAccuracy = 82f;
 
         public bool HasPossession { get; private set; }
+        public float ThrowAccuracy => throwAccuracy;
 
         public void Configure(CricketBallPhysics matchBall, FieldingEvidenceSceneAdapter adapter,
             FielderChaseController owner, Transform hand)
@@ -26,6 +28,11 @@ namespace IPLLegends.Presentation
             evidenceAdapter = adapter;
             fielder = owner;
             handAnchor = hand;
+        }
+
+        public void SetThrowAccuracy(float accuracy)
+        {
+            throwAccuracy = Mathf.Clamp(accuracy, 0f, 100f);
         }
 
         public bool TryCollectBall()
@@ -63,9 +70,10 @@ namespace IPLLegends.Presentation
                 return false;
 
             Vector3 releasePosition = ball.transform.position;
+            float error = FieldingBallControlPolicy.StableFielderError(fielder.FielderPlayerId);
             if (!FieldingBallControlPolicy.TryCalculateThrowVelocity(
                 releasePosition, target.position, throwReleaseSpeed, throwLoft,
-                out Vector3 releaseVelocity))
+                throwAccuracy, error, out Vector3 releaseVelocity))
                 return false;
 
             if (!evidenceAdapter.ReportFielderThrow(
