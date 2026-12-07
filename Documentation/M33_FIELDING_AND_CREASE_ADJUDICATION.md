@@ -56,6 +56,8 @@ Use the existing repository namespaces and naming conventions after inspecting t
 - A run is counted only after both batters complete the exchange.
 - An attempted run cancelled before completion adds no run.
 - An odd number of completed runs changes strike exactly once.
+- An over-end change rotates strike after any required incoming batter is installed.
+- A wicket on the final ball of an over transitions through batter and bowler change gates without losing the incoming batter's end.
 - A batter grounded behind the relevant crease is safe when the wicket is broken.
 - A batter short of the relevant crease can be run out when all dismissal conditions are met.
 - A wicket-break event for the wrong end cannot dismiss the other batter.
@@ -68,7 +70,7 @@ Use the existing repository namespaces and naming conventions after inspecting t
 
 ## Current implementation boundary
 
-The feature branch now contains the deterministic running/crease/catch domain, a delivery-scoped terminal guard, and a FieldingDeliveryPipeline that sends catch/run-out outcomes through the existing DeliveryAdjudicator and InningsScoringEngine. The pipeline has authored EditMode tests for scoring integration and duplicate-delivery rejection. This is not yet connected to MatchFlowStateMachine/MatchSessionCoordinator, canonical scorecard/commentary/statistics/save events, or Unity scene evidence adapters. Test execution and Android validation are still pending.
+The feature branch now contains the deterministic running/crease/catch domain, a delivery-scoped terminal guard, and a FieldingDeliveryPipeline that sends catch/run-out outcomes through the existing DeliveryAdjudicator. MatchFlowSessionBridge connects the pipeline to MatchFlowStateMachine and MatchSessionCoordinator, so accepted deliveries update the authoritative innings and PlayerPerformanceLedger once. MatchSessionCoordinator publishes MatchDeliveryEvent after score and ledger updates, with observer failures isolated from committed scoring. BatterRunningState supplies the striker and completed runs, tracks strike changes, and supports dismissed-batter replacement plus over-end rotation. Twenty-four EditMode tests are authored for domain decisions, scoring, ledger events, match-flow gates, duplicate delivery rejection and over-end wicket handling. Scorecard/commentary/save subscribers, Unity scene evidence adapters, test execution and Android validation are still pending.
 
 ## Unity and Android acceptance gates
 
