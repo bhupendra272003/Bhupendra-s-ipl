@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using IPLLegends.Application;
+using IPLLegends.Core;
 using IPLLegends.Franchise;
 using IPLLegends.Persistence;
 using IPLLegends.Players;
@@ -33,7 +34,7 @@ namespace IPLLegends.Tests
         public void SeasonAdvanceExpiresContractsAndRestoresCondition()
         {
             FranchiseRecord franchise = CreateFranchise();
-            CareerSave career = CareerSave.Create("Test Career", Core.GameMode.Franchise, "S1", franchise);
+            CareerSave career = CareerSave.Create("Test Career", GameMode.FranchiseAuction, "S1", franchise);
             PlayerRecord player = PlayerRecord.Create("Season Player", "IND", "India", 24, PlayerRole.Batter);
             player.contract = PlayerContract.Create(franchise.franchiseId, 200, 1);
             player.condition.fitness = 60;
