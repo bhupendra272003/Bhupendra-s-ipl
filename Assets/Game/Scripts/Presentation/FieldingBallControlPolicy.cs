@@ -7,6 +7,16 @@ namespace IPLLegends.Presentation
     {
         private const float MaximumThrowErrorDegrees = 15f;
 
+        public static bool ShouldAttemptAutomaticCollection(bool hasPossession, bool hasActiveDelivery,
+            bool hasBall, bool hasFielder, bool hasHandAnchor, double currentTime, double nextAttemptTime)
+        {
+            if (double.IsNaN(currentTime) || double.IsInfinity(currentTime) ||
+                double.IsNaN(nextAttemptTime) || double.IsInfinity(nextAttemptTime))
+                return false;
+            return !hasPossession && hasActiveDelivery && hasBall && hasFielder && hasHandAnchor &&
+                   currentTime >= nextAttemptTime;
+        }
+
         public static bool CanCollect(Vector3 fielderPosition, Vector3 ballPosition,
             Vector3 ballVelocity, float collectionRadius, float maximumCollectionSpeed)
         {
