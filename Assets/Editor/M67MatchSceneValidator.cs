@@ -51,6 +51,8 @@ namespace IPLLegends.EditorTools
             var warnings = new List<string>();
 
             Require<MatchFlowCoordinator>(scene, errors);
+            Require<MatchCommentaryPresenter>(scene, errors);
+            Require<CommentarySpeechController>(scene, errors);
             Require<IPLLegends.Persistence.CareerMatchAutosaveController>(scene, errors);
             Require<OfflineCpuOpponentTurnDirector>(scene, errors);
             Require<MatchBootstrapSceneBridge>(scene, errors);
@@ -86,6 +88,7 @@ namespace IPLLegends.EditorTools
                 RequireReference(flow, "inputRouter", errors);
                 RequireReference(flow, "ballTarget", errors);
                 RequireReference(flow, "fieldingPositioning", errors);
+                RequireReference(flow, "commentaryPresenter", errors);
                 SerializedObject serialized = new SerializedObject(flow);
                 SerializedProperty array = serialized.FindProperty("fielders");
                 if (array == null || !array.isArray || array.arraySize != 11)
