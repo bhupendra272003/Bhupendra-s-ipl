@@ -27,5 +27,7 @@ matchFlowCoordinator.StartSecondInnings(
 
 The call returns false unless the first innings is complete, the session is awaiting innings close, and all three player IDs are valid and distinct where required. The first-innings close and second-innings start are performed synchronously by the coordinator/bridge. The caller remains responsible for presenting the selection UI and supplying roster-valid player IDs.
 
+When the chase ends, the scene should call `matchFlowCoordinator.FinalizeMatch()`. It closes the second innings in the session and exposes the completed `MatchResult` through `MatchFlowCoordinator.MatchResult`.
+
 ## Validation and remaining work
 Two EditMode tests have been authored but not executed in Unity. This environment has not run Unity compilation, EditMode/PlayMode suites, Android ARM64 build, airplane-mode/device validation, or performance profiling. The innings-break selection UI still needs to be built and wired to this public method in the actual scene. No APK is produced by this milestone.
