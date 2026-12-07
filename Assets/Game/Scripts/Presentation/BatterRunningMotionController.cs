@@ -21,7 +21,12 @@ namespace IPLLegends.Presentation
         private void Awake()
         {
             body = GetComponent<Rigidbody>();
-            if (body != null) body.isKinematic = true;
+            if (body != null)
+            {
+                body.isKinematic = false;
+                body.useGravity = false;
+                body.constraints = RigidbodyConstraints.FreezePositionY | RigidbodyConstraints.FreezeRotation;
+            }
         }
 
         private void FixedUpdate()
