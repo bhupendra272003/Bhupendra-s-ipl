@@ -1,84 +1,87 @@
-# IPL LEGENDS — Complete Project Static Audit (2026-12-07)
+# IPL LEGENDS — Complete Project Recheck (2026-12-07)
 
-## Scope and confidence
-This is a GitHub source/tree/scene/PR inspection. It is not a Unity compilation, automated test run, playable match test, or Android device QA report. The audit inspected the current M66 feature branch, its predecessor PRs, build settings, scene YAML, gameplay policy/controller references, project packages, asset inventory and milestone documentation.
+## Audit scope and confidence
+This is a fresh GitHub static audit of source, branch history, pull requests, scenes, build settings, assets and tests. It is not a Unity Editor compile, Unity Test Runner result, Play Mode session, Android build or physical-device test. Those require the Unity project/editor environment.
 
-## Repository state and integration blocker
+## Current repository state
 - Repository: `bhupendra272003/bcr-vyron-ipl`
 - Default branch: `main`
-- `main` currently contains only the small M1 foundation tree (48 entries in the recursive tree response) and no committed Unity scenes.
-- The M66 feature branch contains the larger accumulated implementation (340 tree entries at audit time), including 183 C# source files, 5 committed scenes and 72 EditMode/PlayMode test source files.
-- M65 PR #56 is an open draft targeting `feature/m64-runout-decision-ai`.
-- M66 PR #57 is an open draft targeting `feature/m65-batting-shot-selection-ai`.
-- M64 and M51–M63 are feature branches, not a completed merge into `main`. The stack must be reviewed and integrated in dependency order. Do not merge M65/M66 directly to `main` without reconciling the full branch history.
-- No GitHub Actions workflow files or CI runs were found for the feature branch. The latest M66 commit has no reported status checks.
+- Working branch: `feature/m66-combined-gameplay-ai`
+- Latest audited commit before this report: M68 scene validator commit.
+- GitHub compare currently reports the working branch as **834 commits ahead and 7 behind main**. This is a large divergent history, not a simple seven-commit feature branch. Do not merge this branch directly to main or rebase/force-push without inspecting the full commit graph and preserving all feature work.
+- PR #56 (M65) and PR #57 (M66) remain draft PRs in a stacked feature-branch chain. PR #57 targets the M65 feature branch, not main.
+- Feature branch tree: 353 entries, 186 C# source files, 5 Unity scenes, 73 authored test source files.
+- Asset inventory currently has 0 FBX/OBJ/Blend models, 0 animation clips/controllers, 0 audio files, 0 prefabs and 0 material assets.
+- No GitHub Actions workflow files were found. There are no automated CI results proving compilation or tests.
 
-## Repairs committed during this audit
-1. Added the missing `BowlingLinePlan.Body` enum value referenced by the short-ball recommendation. Without it, the M66 source does not compile.
-2. Added `optionalUnityReferences: [TestAssemblies]` to the EditMode test assembly definition so NUnit test references are configured as a Unity test assembly.
-3. Copied the exact approved root-level `bcr logo.png` into `Assets/Resources/BCRGroupLogo.png` and added Unity texture metadata. The branding overlay uses `Resources.Load<Texture2D>("BCRGroupLogo")`; the old root-only asset did not satisfy that path.
+## Work completed in the audit/development batch
+1. Fixed missing `BowlingLinePlan.Body` enum member used by the M66 short-ball branch.
+2. Configured the EditMode assembly definition with `optionalUnityReferences: ["TestAssemblies"]`.
+3. Copied the exact approved root `bcr logo.png` to `Assets/Resources/BCRGroupLogo.png` with Unity texture metadata. This matches the BCR branding overlay's Resources.Load path.
+4. M67: added `OfflineOpponentDecisionService`, a deterministic adapter that converts existing M65 batting and M66 bowling recommendations into the existing `BattingShotCommand` and `BowlingDeliveryCommand` types. It maps delivery, line and length and rejects invalid input/exhausted bowler quota.
+5. M67: added four EditMode test cases for batting command creation, bowling mapping, quota rejection and invalid input.
+6. M68: added an Editor menu workflow to build and statically validate the registered match scene, plus a separate additive validation command. It checks required components, fielder/wicket counts, critical serialized references and Build Settings. It reports errors without inventing missing references.
+7. Updated the M66 PR description and audit documentation to record these changes and outstanding gates.
 
-## Implemented source foundations (not equivalent to release-ready gameplay)
-- Core rulesets and centralized bowler quotas: 5 overs = 1 over per bowler; 10 = 2; 20 = 4.
-- Innings scoring, delivery adjudication, match session/two-innings domain lifecycle, result calculation and season performance ledger.
-- Franchise/career persistence, local squad registration, Playing XI validation and offline opponent match-bootstrap services.
-- Tournament/standings/playoff/Super Over domain services.
-- Batting contact, bowling launch/physics, fielding chase/collection/throw/relay/run-out/keeper evidence controllers.
-- Text commentary and optional Android text-to-speech bridge.
-- Touch-friendly front-end navigation and a BCR branding overlay.
-- M65 batting shot-selection and M66 bowling decision policies.
+## Implemented foundations (not proof of complete playable game)
+- 5/10/20-over ruleset support and bowler quotas: 1/2/4 overs per bowler respectively.
+- Delivery adjudication, innings scoring, two-innings session lifecycle, match result and performance ledger.
+- Career/franchise persistence, squad registration, Playing XI selection and offline match-bootstrap data services.
+- Tournament, standings, playoff and Super Over domain services.
+- Batting contact, bowling launch/physics and fielding chase/collection/throw/relay/run-out/keeper evidence code.
+- Commentary text and optional Android TTS bridge.
+- Front-end navigation, touch HUD components and BCR branding overlay.
+- M65 batting recommendation and M66 bowling recommendation policies.
+- M67 policy-to-command adapter and M68 static match-scene validator.
 
-These systems still require Unity import/compile, scene execution and full integration testing.
+## Confirmed remaining blockers
 
-## Confirmed integration gaps / blockers
-### P0 — Project branch integration
-- The feature implementation is not in `main`. The M65/M66 draft PR chain currently starts at M64 rather than main.
-- Establish a clean integration branch and reconcile the 7-commit divergence from main before any production merge. Preserve the current main branch until the integration is validated.
+### P0 — Branch integration and release history
+- The complete feature stack is not in main. PR #56/#57 are stacked draft PRs.
+- The working branch is 834 commits ahead and 7 behind main. First map the commit graph and identify the intended release base. Build a dedicated integration branch, preserve main, and reconcile history in dependency order. Do not merge the 834-commit feature history into main blindly.
 
-### P0 — Match scene generation
-- `Assets/Scenes/IPLLegends_Match_Blockout.unity` in the repository is still a simple blockout scene. Its YAML contains none of the expected runtime components (MatchFlowCoordinator, MatchBootstrapSceneBridge, MatchLifecycleScreenPresenter, MatchRosterIdentityBinder, fielding integration, batting or bowling controllers).
-- `Assets/Editor/M33MatchSceneBuilder.cs` contains the builder that creates and wires these components and writes to the same registered scene path. Run the editor menu item **IPLLegends → M46 → Rebuild Registered Match Blockout Scene**, inspect the generated hierarchy/references, save and commit the generated scene.
-- Until that editor-generated scene is committed and play-tested, the front-end's match launch path cannot be considered verified.
+### P0 — Generated match scene is not committed
+- The committed `Assets/Scenes/IPLLegends_Match_Blockout.unity` is still the small graybox scene. Its current YAML does not contain the expected `MatchFlowCoordinator`, bootstrap bridge, lifecycle presenter, touch HUD or batting/bowling controllers.
+- `Assets/Editor/M33MatchSceneBuilder.cs` contains the scene builder that creates and wires these components.
+- Run Unity Editor menu **IPLLegends → M67 → Build And Validate Match Scene**. Inspect the Console output and hierarchy. Fix every validation error, run Play Mode, then commit the generated scene and its metadata.
+- The new M68 validator is authored but has not been executed in Unity here.
 
-### P0 — M66 AI policies are not called by gameplay
-- Static reference checks found no use of `BattingShotSelectionPolicy` or `BowlingDecisionPolicy` in `MatchFlowCoordinator`, `BattingContactController`, or `BowlingDeliveryLaunchController`.
-- M65/M66 currently provide recommendation policies, not a complete opponent batting/bowling AI. Add a CPU decision/controller layer and connect recommendations to existing input/physics commands without bypassing timing, delivery legality or scoring authority.
+### P0 — CPU opponent is not yet live gameplay
+- M65/M66 policies previously were not called by the live controllers. M67 now converts recommendations into existing command types, but it deliberately does not decide when to issue them.
+- Still required: a scene-level CPU opponent director, human/CPU side selection, CPU bowling on bowling turns, CPU batting timing during ball flight, batter/bowler attribute inputs, run intent/runner AI, over/batter change handling and robust state-machine scheduling.
+- CPU actions must use the same command pipeline as human input and must never bypass delivery legality, ball physics, evidence capture or authoritative scoring.
 
-### P1 — Gameplay and presentation completion
-- The current scene and player/fielder objects are graybox/proxy geometry. The repository has no FBX/OBJ/Blend models, animation clips/controllers, prefabs, materials or audio assets.
-- Add original/licensed player rigs, batting/bowling/fielding/keeper animations, stadium/stands/pitch/lighting/crowd, ball/bat/wicket assets, UI art, sound effects and commentary audio. No official IPL/team/player likeness should be shipped without the necessary rights.
-- Verify the touch HUD and mobile safe-area behavior on multiple Android aspect ratios.
-- Calibrate ball/bat collision, bounce, swing/spin, catches, run timing, throws and fielding movement in real-time play.
+### P0 — Runtime rules and fielding integration
+- Generated match scene must be verified for 11-player identities, selected keeper, fielding controller wiring, possession, catches, throws, relay, run-out/stumping evidence and adjudication.
+- Run complete 5/10/20-over matches and verify extras, no-balls, wides, byes/leg-byes, boundaries, strike rotation, wickets, all-out, chase completion, innings break, tie/Super Over and bowler quotas.
+- Verify every dismissal and run is adjudicated once only; check duplicate collision/evidence events and missing-reference fallbacks.
 
 ### P1 — Franchise and tournament completeness
-- Player data is entered manually into local careers; there is no bundled, verified, licensed IPL player catalogue.
-- Complete the auction flow: player pool/lots, purse deduction, AI bidding, squad composition, replacement/transfer/retention rules and transaction history.
-- Complete season operations: fixture generation, scheduling, match-result persistence, points/NRR consistency, playoffs, awards and season rollover. Domain services exist but must be proven end-to-end with saved careers.
+- Add a bundled, verified and appropriately licensed player catalogue; current career/player registration foundations do not equal a complete shipped IPL database.
+- Complete auction player pool/lots, AI bidding, purse deduction, squad limits, retention, releases, replacement and transaction history.
+- Prove fixture generation, schedule, results persistence, points/NRR, playoffs, awards and season rollover end-to-end using saved careers.
 
-### P1 — Match rules and match loop
-- Run the generated scene through both innings for 5/10/20-over formats, all-out, chase completion, tie/Super Over, extras, boundaries, catches, run-outs, stumpings, strike rotation, bowler changes and quota enforcement.
-- Confirm the scene bootstrap supplies only the selected team's 11 players and correct opening identities; validate batter replacement and innings-break UI.
-- Expand edge-case adjudication and verify current custom rules against the intended release-season rules. DRS/reviews, DLS, rain/abandonment, full dead-ball/overthrow/short-run handling and broadcast/replay polish are not release-verified.
+### P1 — 3D art and presentation
+- No player/stadium 3D model, animation, prefab, material or audio assets are currently present in the audited branch.
+- Create/import original or properly licensed player rigs, batting/bowling/fielding/keeper animations, stadiums, crowd, pitch, ball/bat/wickets, UI art, sound and commentary audio.
+- Existing graybox/proxy geometry is not final realistic 3D presentation. No official IPL/team/player likeness should ship without the necessary rights.
+- Tune mobile camera, touch controls, safe areas, frame pacing, lighting and stadium visibility on Android aspect ratios.
 
-### P0 — Build and quality validation
-- No Unity compile, package import, EditMode/PlayMode execution, Android APK/AAB build or physical-device test has been run in this environment.
-- Add CI for Unity batchmode compilation and test execution when a licensed Unity CI runner is available.
-- Validate Android ARM64 build, offline/airplane-mode operation, storage permissions/save recovery, audio/TTS offline availability, memory, thermal behavior, frame time, battery and low/mid-range devices.
-- Produce signed release APK/AAB, versioning, privacy/attribution/licensing notices and a repeatable build guide.
+### P0 — Unity and Android validation
+- The 73 test files are authored tests, not passing test results.
+- Unity compilation, package import, EditMode/PlayMode runs, scene validator, full-match regression, Android ARM64 build and physical-device tests remain unexecuted.
+- Add a licensed Unity CI runner for batchmode compilation/tests where available.
+- Test offline/airplane mode, saves and recovery, storage, TTS availability, memory, thermal behavior, frame time, battery and low/mid-range devices.
+- Produce a signed APK/AAB, repeatable build instructions, versioning and privacy/licensing/attribution notices.
 
-## Validation evidence
-- The repository contains 72 test source files, but they are authored tests, not passing test results.
-- No GitHub Actions workflow files/status checks were found for the M66 branch.
-- The Android manifest only declares package visibility for the Android TTS service; this does not prove the game has been built or run offline.
-- The approved BCR logo now exists at the exact Unity Resources path required by the branding overlay.
+## Next implementation order
+1. Complete the branch graph review and create a safe integration branch.
+2. Generate and validate the real match scene in Unity Editor; commit the generated scene.
+3. Implement the live CPU opponent director and connect it to the M67 command adapter.
+4. Complete running AI, fielding/keeper scene wiring and match state transitions.
+5. Run Unity compile and all tests; execute 5/10/20-over end-to-end regressions and fix failures.
+6. Complete auction, season flow and save/load integration.
+7. Add original/licensed 3D assets, animations, audio and UI polish.
+8. Build Android ARM64 and validate on real devices, then create a release candidate.
 
-## Recommended next sequence
-1. Reconcile the M51–M66 feature branch stack with main on a dedicated integration branch.
-2. Generate, inspect and commit the real match scene from the Unity editor builder.
-3. Complete CPU batting/bowling decision controllers and wire them into gameplay.
-4. Run Unity compile, all EditMode/PlayMode tests and full 5/10/20-over match regressions; fix every failure.
-5. Finish original/licensed art, animation, audio, UI and performance work.
-6. Complete auction and end-to-end season persistence.
-7. Build and test Android ARM64 on physical devices, then package a release candidate.
-
-Do not label IPL LEGENDS finished or fully playable until these gates pass.
+**Release rule:** Do not label IPL LEGENDS finished or fully playable until the generated scene, live CPU gameplay, Unity tests, complete match regressions and Android device validation pass.
