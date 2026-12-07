@@ -24,6 +24,16 @@ namespace IPLLegends.Presentation
         [SerializeField, Range(0f, 1f)] private float pitchGrip01 = 0.5f;
 
         private float nextBowlingDecisionTime;
+
+        public bool ConfigureCpuTeam(string teamId)
+        {
+            if (coordinator == null || string.IsNullOrWhiteSpace(teamId) ||
+                (teamId != coordinator.CurrentBattingTeamId && teamId != coordinator.CurrentBowlingTeamId))
+                return false;
+            cpuTeamId = teamId.Trim();
+            ScheduleBowlingTurn();
+            return true;
+        }
         private bool attemptedBowlingThisTurn;
         private bool shotQueuedForDelivery;
 
