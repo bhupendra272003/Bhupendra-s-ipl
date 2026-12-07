@@ -12,6 +12,7 @@ namespace IPLLegends.Presentation
         [SerializeField] private CricketBallPhysics ball;
         [SerializeField] private FieldingEvidenceSceneAdapter evidenceAdapter;
         [SerializeField] private FielderChaseController fielder;
+        [SerializeField] private FielderAnimationBridge animationBridge;
         [SerializeField] private Transform handAnchor;
         [SerializeField, Min(0.1f)] private float collectionRadius = 1.15f;
         [SerializeField, Min(0f)] private float maximumCollectionSpeed = 8f;
@@ -59,6 +60,7 @@ namespace IPLLegends.Presentation
             evidenceAdapter = adapter;
             fielder = owner;
             handAnchor = hand;
+            if (animationBridge == null) animationBridge = GetComponent<FielderAnimationBridge>();
         }
 
         public void SetThrowAccuracy(float accuracy)
@@ -113,6 +115,11 @@ namespace IPLLegends.Presentation
             ball.transform.localPosition = Vector3.zero;
             ball.transform.localRotation = Quaternion.identity;
             HasPossession = true;
+            if (animationBridge != null)
+            {
+                animationBridge.SetPossession(true);
+                animationBridge.PlayCollection();
+            }
             return true;
         }
 
@@ -139,6 +146,11 @@ namespace IPLLegends.Presentation
             body.isKinematic = false;
             ball.Launch(releaseVelocity, Vector3.zero);
             HasPossession = false;
+            if (animationBridge != null)
+            {
+                animationBridge.SetPossession(false);
+                animationBridge.PlayThrow();
+            }
             return true;
         }
 
@@ -154,6 +166,7 @@ namespace IPLLegends.Presentation
                 body.isKinematic = false;
             }
             HasPossession = false;
+            if (animationBridge != null) animationBridge.SetPossession(false);
         }
 
         private void OnDisable()
