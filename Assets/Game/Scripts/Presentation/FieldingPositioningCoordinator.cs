@@ -48,6 +48,9 @@ namespace IPLLegends.Presentation
         {
             if (ballBody == null || fielders == null || fielders.Length == 0) return;
             Vector3 velocity = ballBody.velocity;
+            for (int i = 0; i < fielders.Length; i++)
+                if (fielders[i] != null)
+                    fielders[i].SetBallInterceptionContext(ballBody.position, velocity, groundY);
             if (positionFieldersOnlyWhileBallMoves && velocity.sqrMagnitude < 0.04f) return;
 
             if (!FieldingTrajectoryPredictor.TryPredictGroundIntercept(ballBody.position, velocity,
