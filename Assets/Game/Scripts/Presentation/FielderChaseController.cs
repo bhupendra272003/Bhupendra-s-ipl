@@ -26,7 +26,7 @@ namespace IPLLegends.Presentation
         [SerializeField, Min(0.25f)] private float diveRecoveryCooldown = 2.2f;
         [SerializeField, Min(0.05f)] private float physicalDiveDuration = 0.48f;
         [SerializeField, Min(0.05f)] private float physicalDiveRecoveryDuration = 0.85f;
-        [SerializeField, Min(0.05f)] private float groundProbeDistance = 0.35f;
+        [SerializeField, Min(0.05f)] private float groundProbeDistance = 1.2f;
         [SerializeField] private LayerMask groundLayers = ~0;
         [SerializeField, Min(1f)] private float physicalDiveSpeedMultiplier = 2.15f;
         private double physicalDiveEndsAt;
