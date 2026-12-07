@@ -16,6 +16,9 @@ namespace IPLLegends.Presentation
         [SerializeField] private MatchInputRouter inputRouter;
         [SerializeField] private BowlingDeliveryLaunchController bowlingLauncher;
         [SerializeField] private Transform batterContactPoint;
+        [SerializeField] private BattingContactController battingContact;
+        [SerializeField] private FieldingEvidenceSceneAdapter evidenceAdapter;
+        [SerializeField] private FielderChaseController[] fielders;
 
         [Header("Opponent configuration")]
         [SerializeField] private string cpuTeamId;
@@ -43,12 +46,15 @@ namespace IPLLegends.Presentation
             if (coordinator == null) coordinator = FindObjectOfType<MatchFlowCoordinator>();
             if (inputRouter == null) inputRouter = FindObjectOfType<MatchInputRouter>();
             if (bowlingLauncher == null) bowlingLauncher = FindObjectOfType<BowlingDeliveryLaunchController>();
+            if (battingContact == null) battingContact = FindObjectOfType<BattingContactController>();
+            if (evidenceAdapter == null) evidenceAdapter = FindObjectOfType<FieldingEvidenceSceneAdapter>();
         }
 
         private void OnEnable()
         {
             if (coordinator != null) coordinator.StateChanged += HandleStateChanged;
             if (bowlingLauncher != null) bowlingLauncher.DeliveryLaunched += HandleDeliveryLaunched;
+            if (battingContact != null) battingContact.ShotContactResolved += HandleCpuShotContact;
         }
 
         private void Start()
@@ -61,6 +67,7 @@ namespace IPLLegends.Presentation
         {
             if (coordinator != null) coordinator.StateChanged -= HandleStateChanged;
             if (bowlingLauncher != null) bowlingLauncher.DeliveryLaunched -= HandleDeliveryLaunched;
+            if (battingContact != null) battingContact.ShotContactResolved -= HandleCpuShotContact;
         }
 
         private void Update()
@@ -102,6 +109,31 @@ namespace IPLLegends.Presentation
         {
             attemptedBowlingThisTurn = false;
             nextBowlingDecisionTime = Time.unscaledTime + bowlingDecisionDelay;
+        }
+
+        private void HandleCpuShotContact(ShotContactResult contact)
+        {
+            if (!IsCpuBattingTurn() || evidenceAdapter == null || !evidenceAdapter.HasActiveDelivery)
+                return;
+
+            Vector3 ballPosition = bowlingLauncher != null && bowlingLauncher.Ball != null &&
+                bowlingLauncher.Ball.Body != null
+                ? bowlingLauncher.Ball.Body.position : Vector3.zero;
+            float nearestFielderDistance = 100f;
+            if (fielders != null)
+            {
+                foreach (FielderChaseController fielder in fielders)
+                {
+                    if (fielder == null) continue;
+                    float distance = Vector3.Distance(fielder.transform.position, ballPosition);
+                    if (distance < nearestFielderDistance) nearestFielderDistance = distance;
+                }
+            }
+
+            bool boundaryLikely = contact.OutgoingVelocity.magnitude >= 28f;
+            if (OfflineRunningDecisionPolicy.ShouldAttemptSingleRun(
+                contact, nearestFielderDistance, coordinator.Score.wickets, boundaryLikely))
+                evidenceAdapter.ReportRunStarted();
         }
 
         private void HandleDeliveryLaunched(BowlingDeliveryCommand ignored)
