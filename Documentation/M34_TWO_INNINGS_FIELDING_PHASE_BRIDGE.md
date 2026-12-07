@@ -28,19 +28,25 @@ the innings number so downstream diagnostics can distinguish both powerplays.
 
 ## Scope and limitations
 
-- This is an explicit integration seam, not yet wired into the generated M33 graybox
-  scene or the live `MatchFlowCoordinator`.
+- The bridge is now discoverable by `MatchFlowCoordinator` on the same scene GameObject.
+  Assign a validated season profile in the coordinator inspector, or call
+  `ConfigureFieldingPhaseRules(profile)` before the first delivery. The coordinator
+  forwards accepted score snapshots' legal-ball counts and closes the bridge when its
+  innings-completed event fires.
 - The existing M22 `MatchSessionCoordinator` remains the authoritative reusable
   two-innings domain service; this bridge does not create another scoring engine.
-- It does not add second-innings player selection, bowling rotation, target HUD,
-  innings-break UI, or a resumable in-progress checkpoint.
+- The current live `MatchFlowCoordinator` remains a single-innings scene flow. This
+  commit wires its first-innings lifecycle only; the M22 `MatchSessionCoordinator` still
+  needs to become the scene's authoritative two-innings owner before innings two can
+  drive the bridge from gameplay. Second-innings player selection, bowling rotation,
+  target HUD, innings-break UI, and resumable checkpoints remain pending.
 - The profile still must be selected and validated by the match setup flow; no
   default/custom-format rule values are invented.
 
 ## Tests and validation
 
-Four EditMode tests cover profile compatibility, powerplay reset between innings,
-stale/regressing progress, and invalid innings/progress transitions. They are authored
-but have not been executed in Unity. Unity compilation, PlayMode validation, generated
+Six EditMode tests cover profile compatibility, powerplay reset between innings,
+stale/regressing progress, invalid innings/progress transitions, and live coordinator
+configuration/legal-ball forwarding. They are authored but have not been executed in Unity. Unity compilation, PlayMode validation, generated
 scene inspection, Android ARM64 build, airplane-mode validation, and device profiling
 remain pending.
