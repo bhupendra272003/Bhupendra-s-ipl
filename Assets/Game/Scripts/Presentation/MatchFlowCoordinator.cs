@@ -133,6 +133,8 @@ namespace IPLLegends.Presentation
         public InningsSnapshot SubmitAdjudication(DeliveryAdjudicationInput evidence)
         {
             ValidateAdjudicationRequest(evidence);
+            if (evidence.isWicket && (evidence.wicketKind == WicketKind.Caught || evidence.wicketKind == WicketKind.RunOut))
+                throw new InvalidOperationException("Caught and run-out dismissals must use SubmitFieldingAdjudication with fielding evidence.");
             if (evidence.isWicket && evidence.dismissedPlayerId != strikerId && evidence.dismissedPlayerId != nonStrikerId)
                 throw new InvalidOperationException("The dismissed player must be one of the two active batters.");
 
