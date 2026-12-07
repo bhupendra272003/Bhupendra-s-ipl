@@ -2,6 +2,14 @@ using UnityEngine;
 
 namespace IPLLegends.Presentation
 {
+
+    public enum RunOutFieldingDecision
+    {
+        HoldBall = 0,
+        DirectThrow = 1,
+        RelayThrow = 2
+    }
+
     /// <summary>Pure validation and trajectory helpers for controlled fielder ball handling.</summary>
     public static class FieldingBallControlPolicy
     {
@@ -114,6 +122,41 @@ namespace IPLLegends.Presentation
                 }
             }
             return selectedIndex >= 0;
+        }
+
+
+        /// <summary>
+        /// Chooses a safe run-out response from caller-supplied, measured arrival estimates.
+        /// Times are seconds from the decision instant; a positive safety margin is required.
+        /// Invalid or non-running situations are rejected rather than guessed.
+        /// </summary>
+        public static bool TryChooseRunOutDecision(bool runnerIsCommitting,
+            float runnerTimeToCrease, float directThrowTimeToWicket,
+            float relayThrowTimeToWicket, bool relayAvailable,
+            float safetyMargin, out RunOutFieldingDecision decision)
+        {
+            decision = RunOutFieldingDecision.HoldBall;
+            if (!IsFinite(runnerTimeToCrease) || !IsFinite(directThrowTimeToWicket) ||
+                !IsFinite(relayThrowTimeToWicket) || !IsFinite(safetyMargin) ||
+                runnerTimeToCrease < 0f || directThrowTimeToWicket < 0f ||
+                relayThrowTimeToWicket < 0f || safetyMargin < 0f)
+                return false;
+
+            if (!runnerIsCommitting) return true;
+            if (directThrowTimeToWicket + safetyMargin < runnerTimeToCrease)
+            {
+                decision = RunOutFieldingDecision.DirectThrow;
+                return true;
+            }
+
+            if (relayAvailable && relayThrowTimeToWicket + safetyMargin < runnerTimeToCrease)
+            {
+                decision = RunOutFieldingDecision.RelayThrow;
+                return true;
+            }
+
+            decision = RunOutFieldingDecision.HoldBall;
+            return true;
         }
 
         public static bool CanCollect(Vector3 fielderPosition, Vector3 ballPosition,

@@ -177,6 +177,36 @@ namespace IPLLegends.Presentation
             pendingRelayWicket = null;
         }
 
+
+        /// <summary>
+        /// Executes the decision selected from live runner/throw arrival estimates supplied by
+        /// the running AI. The method records physical throw evidence only; adjudication remains authoritative.
+        /// </summary>
+        public bool TryExecuteRunOutDecision(FielderBallControlController fielder,
+            bool runnerIsCommitting, float runnerTimeToCrease,
+            float directThrowTimeToWicket, float relayThrowTimeToWicket,
+            bool relayAvailable, float safetyMargin, float pressure)
+        {
+            if (fielder == null || !fielder.HasPossession || evidenceAdapter == null ||
+                !evidenceAdapter.HasActiveDelivery)
+                return false;
+
+            if (!FieldingBallControlPolicy.TryChooseRunOutDecision(runnerIsCommitting,
+                runnerTimeToCrease, directThrowTimeToWicket, relayThrowTimeToWicket,
+                relayAvailable, safetyMargin, out RunOutFieldingDecision decision))
+                return false;
+
+            switch (decision)
+            {
+                case RunOutFieldingDecision.DirectThrow:
+                    return TryPressureThrowAtNearestWicket(fielder, pressure);
+                case RunOutFieldingDecision.RelayThrow:
+                    return TryBeginRelayThrow(fielder);
+                default:
+                    return false;
+            }
+        }
+
         public bool TryThrowAtNearestWicket(FielderBallControlController fielder)
         {
             if (fielder == null || !fielder.HasPossession) return false;
