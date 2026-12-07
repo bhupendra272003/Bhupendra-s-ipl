@@ -70,7 +70,9 @@ namespace IPLLegends.Tests
             var service = new RunOutAdjudicationService();
             var decision = service.Resolve("d1", state,
                 new WicketBreakEvidence { deliveryId = "d1", fielderId = "keeper", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
-                new List<CreaseGroundingEvidence>());
+                new List<CreaseGroundingEvidence> {
+                    new CreaseGroundingEvidence { deliveryId = "d1", batterId = "striker", end = BattingEnd.Striker, timestamp = 3.9, groundedBehindCrease = false }
+                });
             Assert.IsTrue(decision.IsOut);
             Assert.AreEqual("striker", decision.DismissedBatterId);
             Assert.AreEqual("keeper", decision.FielderId);
@@ -84,7 +86,8 @@ namespace IPLLegends.Tests
             var decision = service.Resolve("d1", state,
                 new WicketBreakEvidence { deliveryId = "d1", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
                 new List<CreaseGroundingEvidence> {
-                    new CreaseGroundingEvidence { deliveryId = "d1", batterId = "non", end = BattingEnd.NonStriker, timestamp = 2, groundedBehindCrease = true }
+                    new CreaseGroundingEvidence { deliveryId = "d1", batterId = "non", end = BattingEnd.NonStriker, timestamp = 2, groundedBehindCrease = true },
+                    new CreaseGroundingEvidence { deliveryId = "d1", batterId = "striker", end = BattingEnd.Striker, timestamp = 3, groundedBehindCrease = false }
                 });
             Assert.IsTrue(decision.IsOut);
             Assert.AreEqual("striker", decision.DismissedBatterId);
@@ -115,7 +118,7 @@ namespace IPLLegends.Tests
                 new List<CreaseGroundingEvidence> {
                     new CreaseGroundingEvidence { deliveryId = "d1", batterId = "non", end = BattingEnd.Striker, timestamp = 2, groundedBehindCrease = true }
                 });
-            Assert.IsTrue(decision.IsOut);
+            Assert.IsFalse(decision.IsOut);
         }
 
         [Test]
@@ -127,7 +130,9 @@ namespace IPLLegends.Tests
             Assert.IsFalse(pending.IsOut);
             var resolved = service.Resolve("d1", state,
                 new WicketBreakEvidence { deliveryId = "d1", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
-                new List<CreaseGroundingEvidence>());
+                new List<CreaseGroundingEvidence> {
+                    new CreaseGroundingEvidence { deliveryId = "d1", batterId = "striker", end = BattingEnd.Striker, timestamp = 3, groundedBehindCrease = false }
+                });
             Assert.IsTrue(resolved.IsOut);
         }
 
@@ -138,9 +143,12 @@ namespace IPLLegends.Tests
             var service = new RunOutAdjudicationService();
             var first = service.Resolve("d1", state,
                 new WicketBreakEvidence { deliveryId = "d1", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
-                new List<CreaseGroundingEvidence>());
+                new List<CreaseGroundingEvidence> {
+                    new CreaseGroundingEvidence { deliveryId = "d1", batterId = "striker", end = BattingEnd.Striker, timestamp = 3, groundedBehindCrease = false }
+                });
             var second = service.Resolve("d1", state, null, null);
             Assert.AreSame(first, second);
+            Assert.IsTrue(first.IsOut);
         }
 
         [Test]
@@ -204,7 +212,10 @@ namespace IPLLegends.Tests
             var batters = new BatterRunningState("striker", "non");
             var input = new DeliveryAdjudicationInput { strikerId = "striker", bowlerId = "bowler", call = DeliveryCall.Fair };
             var wicketBreak = new WicketBreakEvidence { deliveryId = "d-runout", fielderId = "keeper", attackedEnd = BattingEnd.Striker, timestamp = 3, wicketActuallyBroken = true };
-            var result = pipeline.ResolveAndRegister("d-runout", input, null, batters, wicketBreak, null, engine);
+            var result = pipeline.ResolveAndRegister("d-runout", input, null, batters, wicketBreak,
+                new List<CreaseGroundingEvidence> {
+                    new CreaseGroundingEvidence { deliveryId = "d-runout", batterId = "striker", end = BattingEnd.Striker, timestamp = 2.9, groundedBehindCrease = false }
+                }, engine);
             Assert.IsTrue(result.Outcome.isWicket);
             Assert.AreEqual(WicketKind.RunOut, result.Outcome.wicketKind);
             Assert.AreEqual("striker", result.Outcome.dismissedPlayerId);
