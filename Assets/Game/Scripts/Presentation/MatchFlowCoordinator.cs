@@ -30,6 +30,7 @@ namespace IPLLegends.Presentation
 
         [Header("Scene references")]
         [SerializeField] private BowlingDeliveryLaunchController bowlingLauncher;
+        [SerializeField] private FieldingEvidenceSceneAdapter fieldingEvidenceAdapter;
         [SerializeField] private BattingContactController battingContact;
         [SerializeField] private MatchInputRouter inputRouter;
         [SerializeField] private MatchHudPresenter hudPresenter;
@@ -702,7 +703,12 @@ namespace IPLLegends.Presentation
             RenderHud();
         }
 
-        private void HandleRunIntent(bool running) => runIntent = running;
+        private void HandleRunIntent(bool running)
+        {
+            runIntent = running;
+            if (running && fieldingEvidenceAdapter != null)
+                fieldingEvidenceAdapter.ReportRunStarted();
+        }
         private void HandleScoreChanged(InningsSnapshot snapshot)
         {
             if (fieldingPhaseBridge != null && fieldingPhaseBridge.IsInningsOpen)
