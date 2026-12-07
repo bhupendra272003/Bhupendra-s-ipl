@@ -43,6 +43,7 @@ namespace IPLLegends.Rules
     public sealed class MatchDeliveryEvent
     {
         public string matchId;
+        public string deliveryId;
         public int inningsNumber;
         public string battingTeamId;
         public string bowlingTeamId;
@@ -132,6 +133,11 @@ namespace IPLLegends.Rules
 
         public InningsSnapshot RegisterDelivery(DeliveryOutcome outcome, string nonStrikerId)
         {
+            return RegisterDelivery(outcome, nonStrikerId, null);
+        }
+
+        public InningsSnapshot RegisterDelivery(DeliveryOutcome outcome, string nonStrikerId, string deliveryId)
+        {
             if (Phase != MatchSessionPhase.FirstInnings && Phase != MatchSessionPhase.SecondInnings)
                 throw new InvalidOperationException("The match is not accepting deliveries in its current phase.");
             if (outcome == null) throw new ArgumentNullException(nameof(outcome));
@@ -170,6 +176,7 @@ namespace IPLLegends.Rules
             PublishDeliveryRegistered(new MatchDeliveryEvent
             {
                 matchId = matchId,
+                deliveryId = deliveryId,
                 inningsNumber = currentInningsNumber,
                 battingTeamId = BattingTeamId,
                 bowlingTeamId = BowlingTeamId,
