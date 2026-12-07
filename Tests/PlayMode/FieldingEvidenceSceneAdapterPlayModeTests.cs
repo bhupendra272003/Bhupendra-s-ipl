@@ -100,6 +100,37 @@ namespace IPLLegends.Tests.PlayMode
             }
         }
 
+        [Test]
+        public void FielderCollectionAndThrowRequireConfirmedSceneSignals()
+        {
+            GameObject matchObject = new GameObject("M33_MatchFlow");
+            GameObject adapterObject = new GameObject("M33_FieldingEvidenceAdapter");
+            try
+            {
+                MatchFlowCoordinator match = matchObject.AddComponent<MatchFlowCoordinator>();
+                FieldingEvidenceSceneAdapter adapter = adapterObject.AddComponent<FieldingEvidenceSceneAdapter>();
+                SetPrivateField(adapter, "matchFlow", match);
+                MatchFlowStateMachine flow = (MatchFlowStateMachine)GetPrivateField(match, "flow");
+                Assert.IsTrue(flow.TryStartDelivery());
+                Assert.IsTrue(adapter.BeginDelivery("delivery-fielding-actions", "batter_01", "batter_02"));
+                var actions = new System.Collections.Generic.List<FielderSceneActionEvidence>();
+                adapter.FielderActionReported += actions.Add;
+
+                Assert.IsFalse(adapter.ReportFielderCollection("fielder-1", Vector3.zero, false));
+                Assert.IsTrue(adapter.ReportFielderCollection("fielder-1", Vector3.one, true));
+                Assert.IsFalse(adapter.ReportFielderThrow("fielder-1", Vector3.one, false));
+                Assert.IsTrue(adapter.ReportFielderThrow("fielder-1", Vector3.forward, true));
+                Assert.AreEqual(2, actions.Count);
+                Assert.AreEqual(FielderSceneActionKind.Collection, actions[0].action);
+                Assert.AreEqual(FielderSceneActionKind.Throw, actions[1].action);
+                Assert.AreEqual("delivery-fielding-actions", actions[1].deliveryId);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(adapterObject);
+                UnityEngine.Object.DestroyImmediate(matchObject);
+            }
+        }
         private static object GetPrivateField(object target, string name)
         {
             FieldInfo field = target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
