@@ -19,7 +19,7 @@
 - Each team supplies exactly 11 contracted players from its own saved career squad, with required role assignments and the four-overseas limit.
 
 ## Runtime integration
-- The editor scene builder now adds `MatchBootstrapSceneBridge` beside the match systems.
+- The editor scene builder now adds `MatchBootstrapSceneBridge` beside the match systems and targets the registered `IPLLegends_Match_Blockout.unity` build-settings scene.
 - On stadium-scene startup, the bridge reads the validated in-memory match context, configures the coordinator, then supplies the second-innings batting XI and first-innings batting XI to the lifecycle presenter.
 - The match context is process-local and intentionally does not create a persistent match save until a later match-result persistence milestone.
 
