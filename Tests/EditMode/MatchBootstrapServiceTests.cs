@@ -47,6 +47,7 @@ namespace IPLLegends.Tests
             Assert.AreEqual(10, result.Data.oversPerInnings);
             Assert.AreEqual(home.franchise.franchiseId, result.Data.firstBattingTeamId);
             Assert.AreEqual(away.franchise.franchiseId, result.Data.secondBattingTeamId);
+            Assert.AreEqual(away.franchise.franchiseId, result.Data.cpuTeamId);
             Assert.AreEqual(11, result.Data.firstBattingXI.Count);
             Assert.AreEqual(11, result.Data.secondBattingXI.Count);
             Assert.AreEqual(saves.LoadCareer(home.careerId).playingXI.openingStrikerId, result.Data.openingStrikerId);
