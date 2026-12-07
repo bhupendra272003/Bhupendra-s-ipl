@@ -37,6 +37,7 @@ namespace IPLLegends.Presentation
         [SerializeField] private Transform ballTarget;
         [SerializeField] private FielderChaseController[] fielders;
         [SerializeField] private FieldingPositioningCoordinator fieldingPositioning;
+        [SerializeField] private FieldingSceneIntegration fieldingSceneIntegration;
         [Header("Season fielding rules")]
         [SerializeField] private IPLSeasonRuleProfile seasonRuleProfile;
         [SerializeField] private M34FieldingPhaseInningsBridge fieldingPhaseBridge;
@@ -605,6 +606,10 @@ namespace IPLLegends.Presentation
                     if (fielders[i] != null && activeBowlingXI[i] != null)
                         fielders[i].ConfigurePlayer(activeBowlingXI[i]);
             }
+
+            // Keep generated physical rigs synchronized with the selected fielding XI.
+            if (fieldingSceneIntegration != null && activeBowlingXI != null)
+                fieldingSceneIntegration.ConfigurePlayers(activeBowlingXI);
         }
 
         private static PlayerRecord FindPlayer(List<PlayerRecord> roster, string playerId)
