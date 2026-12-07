@@ -96,7 +96,7 @@ Adjudicated match outcomes now feed player batting, bowling and fielding records
 - Match deliveries now publish a canonical `MatchDeliveryEvent` after authoritative innings scoring and `PlayerPerformanceLedger` updates.
 - Added completed-run strike rotation, over-end strike rotation and dismissed-batter replacement at the batter-change gate.
 - Authored 28 EditMode tests covering domain decisions, scoring, ledger events, flow transitions, duplicate delivery rejection and end-of-over wicket handling.
-- Added `FieldingEvidenceSceneAdapter` as a scene-facing evidence collector, timestamped ball-ground-contact publication, and six adapter, two animation-relay and two physical wicket-break sensor PlayMode tests (authored, not executed).
+- Added `FieldingEvidenceSceneAdapter` as a scene-facing evidence collector, timestamped ball-ground-contact publication, and six adapter, two animation-relay, two wicket-break sensor and three batter crease-grounding PlayMode tests (authored, not executed).
 - Added canonical `MatchCompleted` / `MatchResultUpdated` notifications and `MatchDeliveryCareerAutosaveBridge` to save accepted delivery metadata, season performance and final match results to the local career JSON slot.
 - Added two EditMode autosave tests (authored, not executed). These delivery snapshots are audit/checkpoint metadata, not a complete resumable innings save.
 - Added `FieldingEvidenceAnimationRelay` for run, fielder collection/throw, catch, wicket-break and crease-grounding Animation Events, plus `WicketBreakStateSensor` for bail/stump displacement evidence.
