@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using IPLLegends.Presentation;
+using IPLLegends.Rules;
 
 namespace IPLLegends.Tests
 {
