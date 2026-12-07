@@ -97,8 +97,12 @@ namespace IPLLegends.EditorTools
             GameObject inputObject = new GameObject("MatchInputRouter");
             inputObject.transform.SetParent(systems.transform, false);
             MatchInputRouter inputRouter = inputObject.AddComponent<MatchInputRouter>();
-            BattingControlPanel battingPanel = inputObject.AddComponent<BattingControlPanel>();
-            BowlingControlPanel bowlingPanel = inputObject.AddComponent<BowlingControlPanel>();
+            GameObject battingPanelObject = new GameObject("BattingControlPanel");
+            battingPanelObject.transform.SetParent(systems.transform, false);
+            BattingControlPanel battingPanel = battingPanelObject.AddComponent<BattingControlPanel>();
+            GameObject bowlingPanelObject = new GameObject("BowlingControlPanel");
+            bowlingPanelObject.transform.SetParent(systems.transform, false);
+            BowlingControlPanel bowlingPanel = bowlingPanelObject.AddComponent<BowlingControlPanel>();
             SetObject(inputRouter, "battingPanel", battingPanel);
             SetObject(inputRouter, "bowlingPanel", bowlingPanel);
 
@@ -179,6 +183,7 @@ namespace IPLLegends.EditorTools
             SetArray(unified, "animationRelays", new Object[] { strikerRelay, nonStrikerRelay, fielderRelay });
 
             root.SetActive(true);
+            inputRouter.SetBattingTurn(false);
             PositionDefaultCamera();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
