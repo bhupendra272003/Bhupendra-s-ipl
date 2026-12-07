@@ -22,6 +22,13 @@ namespace IPLLegends.Application
                 throw new ArgumentException("A valid career and franchise finance record are required.", nameof(career));
             if (career.currentSeasonNumber < 1)
                 throw new InvalidOperationException("Career season number must be positive.");
+            if (career.currentSeasonNumber == int.MaxValue)
+                throw new InvalidOperationException("Career season number cannot be advanced further.");
+
+            career.completedMilestones = career.completedMilestones ?? new List<string>();
+            string completedSeasonMarker = "season_" + career.currentSeasonNumber + "_advanced";
+            if (career.completedMilestones.Contains(completedSeasonMarker))
+                throw new InvalidOperationException("Season " + career.currentSeasonNumber + " has already been advanced.");
 
             var result = new SeasonAdvanceResult { NewSeasonNumber = career.currentSeasonNumber + 1 };
             List<PlayerRecord> squad = career.squad ?? new List<PlayerRecord>();
@@ -70,7 +77,7 @@ namespace IPLLegends.Application
 
             career.currentSeasonNumber = result.NewSeasonNumber;
             career.franchise.seasonsOwned = Math.Max(0, career.franchise.seasonsOwned) + 1;
-            career.completedMilestones = career.completedMilestones ?? new List<string>();
+            career.completedMilestones.Add(completedSeasonMarker);
             string milestone = "season_" + result.NewSeasonNumber + "_started";
             if (!career.completedMilestones.Contains(milestone))
                 career.completedMilestones.Add(milestone);
