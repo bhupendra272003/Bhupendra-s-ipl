@@ -12,6 +12,7 @@ namespace IPLLegends.Presentation
     {
         [SerializeField] private Transform ballTarget;
         [SerializeField] private Rigidbody body;
+        [SerializeField] private FielderAnimationBridge animationBridge;
         [SerializeField, Min(0.1f)] private float moveSpeed = 5.5f;
         [SerializeField, Min(0.1f)] private float turnSpeed = 8f;
         [SerializeField, Min(0.1f)] private float stoppingDistance = 0.75f;
@@ -66,6 +67,7 @@ namespace IPLLegends.Presentation
         private void Awake()
         {
             if (body == null) body = GetComponent<Rigidbody>();
+            if (animationBridge == null) animationBridge = GetComponent<FielderAnimationBridge>();
         }
 
         public void SetTarget(Transform target)
@@ -81,6 +83,7 @@ namespace IPLLegends.Presentation
         {
             chasing = value && (ballTarget != null || hasPositionTarget);
             if (!chasing) arrivalRaised = false;
+            if (animationBridge != null) animationBridge.SetMovement(0f, chasing);
         }
 
         public void SetTargetPosition(Vector3 targetPosition)
@@ -102,6 +105,7 @@ namespace IPLLegends.Presentation
             float distance = offset.magnitude;
             if (distance <= stoppingDistance)
             {
+                if (animationBridge != null) animationBridge.SetMovement(0f, false);
                 if (!arrivalRaised)
                 {
                     arrivalRaised = true;
@@ -115,10 +119,13 @@ namespace IPLLegends.Presentation
                 true, distance, diveTriggerDistance, now, nextDiveAllowedAt))
             {
                 diveBurstEndsAt = now + Mathf.Max(0.05f, diveBurstDuration);
+                if (animationBridge != null) animationBridge.PlaySprintBurst();
                 nextDiveAllowedAt = now + Mathf.Max(diveBurstDuration, diveRecoveryCooldown);
             }
             float burstMultiplier = now < diveBurstEndsAt
                 ? Mathf.Max(1f, diveBurstSpeedMultiplier) : 1f;
+            if (animationBridge != null)
+                animationBridge.SetMovement(moveSpeed * fieldingMovementMultiplier * burstMultiplier, true);
 
             Vector3 direction = offset / distance;
             Quaternion targetRotation = Quaternion.LookRotation(direction, Vector3.up);
