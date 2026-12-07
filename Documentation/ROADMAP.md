@@ -168,3 +168,13 @@ See [M33 implementation scope](M33_FIELDING_AND_CREASE_ADJUDICATION.md).
 - [x] Reject incomplete layouts, duplicate transforms, duplicate delivery evaluations and stale delivery IDs.
 - [ ] Populate and calibrate all 11 fielder root transforms in the real match scene; connect the match phase/rules controller to the release callback.
 - [ ] Run the authored PlayMode tests and validate the release-time capture in Unity.
+
+
+### M33 fielding release integration
+- [x] Expand the generated match graybox to 11 distinct fielder roots, each with a chase controller and animation evidence relay.
+- [x] Register all 11 fielder controllers with MatchFlowCoordinator and all 11 transforms with the fielding-circle sensor.
+- [x] Publish a delivery-release event after the BallInFlight state notification so the adapter opens the delivery evidence session before fielding positions are sampled.
+- [x] Add an explicit phase-rule provider; no fielding allowance is assumed until the competition/innings controller supplies one.
+- [x] Capture the fielding-circle count synchronously at delivery release and reject missing phase configuration.
+- [ ] Connect the actual IPL/competition phase schedule to SetActivePhase and validate phase transitions in a live innings.
+- [ ] Calibrate tactical fielder positions and circle geometry in Unity; run scene, EditMode and PlayMode tests.
