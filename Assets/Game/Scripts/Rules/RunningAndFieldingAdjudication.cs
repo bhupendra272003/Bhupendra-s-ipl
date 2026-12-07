@@ -60,6 +60,30 @@ namespace IPLLegends.Rules
             return true;
         }
 
+        public bool ReplaceBatter(string dismissedBatterId, string replacementBatterId)
+        {
+            if (AttemptState == RunningAttemptState.Running)
+                throw new InvalidOperationException("A running attempt must be resolved before replacing a batter.");
+            if (string.IsNullOrWhiteSpace(dismissedBatterId) || string.IsNullOrWhiteSpace(replacementBatterId) ||
+                string.Equals(dismissedBatterId, replacementBatterId, StringComparison.Ordinal) ||
+                string.Equals(replacementBatterId, StrikerId, StringComparison.Ordinal) ||
+                string.Equals(replacementBatterId, NonStrikerId, StringComparison.Ordinal))
+                throw new ArgumentException("A distinct replacement batter ID is required.");
+            if (StrikerId == dismissedBatterId) StrikerId = replacementBatterId;
+            else if (NonStrikerId == dismissedBatterId) NonStrikerId = replacementBatterId;
+            else throw new InvalidOperationException("The dismissed batter is not active in this running state.");
+            return true;
+        }
+
+        public void SwapStrikeForOverEnd()
+        {
+            if (AttemptState == RunningAttemptState.Running)
+                throw new InvalidOperationException("An active running attempt must be resolved before the over ends.");
+            string previousStriker = StrikerId;
+            StrikerId = NonStrikerId;
+            NonStrikerId = previousStriker;
+        }
+
         public bool CancelRun()
         {
             if (AttemptState != RunningAttemptState.Running) return false;
