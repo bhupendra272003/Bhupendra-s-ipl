@@ -25,6 +25,26 @@ namespace IPLLegends.Presentation
         public bool SubmitBye() => Submit(DeliveryCall.Fair, BoundaryResult.None, 0, ExtraType.Bye, 1);
         public bool SubmitLegBye() => Submit(DeliveryCall.Fair, BoundaryResult.None, 0, ExtraType.LegBye, 1);
 
+        /// <summary>
+        /// Applies a completed legality resolution to the active delivery. Fair-ball run/boundary
+        /// adjudication remains with the scorekeeper; only wide/no-ball calls are auto-submitted.
+        /// </summary>
+        public bool SubmitResolvedLegality(M33LegalityResolution resolution)
+        {
+            if (resolution == null || resolution.status == M33LegalityResolutionStatus.Incomplete)
+                return Reject(resolution == null
+                    ? "No delivery-legality resolution was supplied."
+                    : resolution.reason);
+            if (resolution.status == M33LegalityResolutionStatus.Fair)
+                return Reject("Delivery is legal; record the ball outcome separately.");
+            if (resolution.status != M33LegalityResolutionStatus.Wide &&
+                resolution.status != M33LegalityResolutionStatus.NoBall)
+                return Reject("Unsupported delivery-legality result.");
+            if (string.IsNullOrWhiteSpace(resolution.deliveryId))
+                return Reject("Delivery-legality result has no delivery identity.");
+            return Submit(resolution.call, BoundaryResult.None, 0, ExtraType.None, 0);
+        }
+
         private bool Submit(DeliveryCall call, BoundaryResult boundary, int batterRuns,
             ExtraType extraType, int defaultExtraRuns)
         {
