@@ -127,7 +127,7 @@ namespace IPLLegends.Presentation
             Text umpireTitle = MakeText("UmpireTitle", umpireGroup.transform, new Vector2(0.5f, 1f),
                 new Vector2(0.5f, 1f), new Vector2(0f, -26f), new Vector2(700f, 48f), 24, TextAnchor.MiddleCenter);
             umpireTitle.text = "UMPIRE / SCOREKEEPER  •  REVIEW THE DELIVERY";
-            string[] runLabels = { "DOT", "1 RUN", "2 RUNS", "3 RUNS", "FOUR", "SIX" };
+            string[] runLabels = { "DOT", "1 RUN", "2 RUNS", "3 RUNS", "4", "5 RUNS", "6" };
             UnityEngine.Events.UnityAction[] runActions =
             {
                 () => SubmitUmpire(umpireController.SubmitDot()),
@@ -135,11 +135,12 @@ namespace IPLLegends.Presentation
                 () => SubmitUmpire(umpireController.SubmitRuns(2)),
                 () => SubmitUmpire(umpireController.SubmitRuns(3)),
                 () => SubmitUmpire(umpireController.SubmitBoundary(BoundaryResult.Four)),
+                () => SubmitUmpire(umpireController.SubmitRuns(5)),
                 () => SubmitUmpire(umpireController.SubmitBoundary(BoundaryResult.Six))
             };
             for (int i = 0; i < runLabels.Length; i++)
                 AddButton(runLabels[i], umpireGroup.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(80f + i * 124f, -104f), new Vector2(112f, 64f), runActions[i]);
+                    new Vector2(12f + i * 108f, -104f), new Vector2(98f, 64f), runActions[i]);
             string[] extraLabels = { "WIDE", "NO BALL", "BYE +1", "LEG BYE +1" };
             UnityEngine.Events.UnityAction[] extraActions =
             {
