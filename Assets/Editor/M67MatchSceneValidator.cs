@@ -51,6 +51,7 @@ namespace IPLLegends.EditorTools
             var warnings = new List<string>();
 
             Require<MatchFlowCoordinator>(scene, errors);
+            Require<OfflineCpuOpponentTurnDirector>(scene, errors);
             Require<MatchBootstrapSceneBridge>(scene, errors);
             Require<MatchRosterIdentityBinder>(scene, errors);
             Require<MatchLifecycleScreenPresenter>(scene, errors);
@@ -89,6 +90,16 @@ namespace IPLLegends.EditorTools
                     for (int i = 0; i < array.arraySize; i++)
                         if (array.GetArrayElementAtIndex(i).objectReferenceValue == null)
                             errors.Add("MatchFlowCoordinator.fielders contains a missing reference at index " + i + ".");
+            }
+
+            OfflineCpuOpponentTurnDirector cpuDirector =
+                FindAll<OfflineCpuOpponentTurnDirector>(scene).FirstOrDefault();
+            if (cpuDirector != null)
+            {
+                RequireReference(cpuDirector, "coordinator", errors);
+                RequireReference(cpuDirector, "inputRouter", errors);
+                RequireReference(cpuDirector, "bowlingLauncher", errors);
+                RequireReference(cpuDirector, "batterContactPoint", errors);
             }
 
             BowlingDeliveryLaunchController launcher =
