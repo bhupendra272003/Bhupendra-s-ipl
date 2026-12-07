@@ -7,7 +7,8 @@
 - Provides role assignment controls for captain, wicketkeeper, opening striker, opening non-striker and opening bowler.
 - The opening-bowler list is restricted to selected players accepted by the shared bowling-capability policy.
 - Saves through PlayingXISelectionService, so the M44 policy remains authoritative for exact count, unique IDs, active franchise contracts, nationality eligibility, four-overseas limit, wicketkeeper capability, distinct openers and bowler availability.
-- Removes stale player IDs and clears role assignments when a player is deselected or released.
+- Removes stale player IDs and clears role assignments when a player is deselected.
+- Releasing a player who belongs to the saved XI safely invalidates that XI, preventing career-save validation from failing or retaining an invalid team.
 - Blocks navigation from Team Selection to Match Setup until a valid XI has been persisted.
 - Match Setup displays the saved XI validation state and clearly retains the pending opposition-roster and match-session bootstrap boundary.
 
