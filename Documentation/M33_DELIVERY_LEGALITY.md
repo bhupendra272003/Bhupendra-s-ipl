@@ -76,3 +76,16 @@ The umpire controller exposes SubmitBowled, SubmitLBW, SubmitStumped and SubmitH
 The observation must be captured at release, before fielders react to the ball. Do not call it later from an animation completion event. A real scene still needs 11 calibrated fielder transforms and a match/competition controller that supplies the correct phase allowance. The graybox currently has only one placeholder fielder, so this sensor is not wired or enabled in that generated scene and cannot produce a valid fielding-restriction verdict there.
 
 Three authored tests cover circle counting, the boundary convention, missing/duplicate fielder transforms, measurement-plane handling and stale delivery identity. Unity compilation and test execution remain pending.
+
+
+## Eleven-player release-time fielding integration
+
+The graybox builder now creates 11 distinct fielder roots, each with its own chase controller and animation evidence relay. Their transforms are assigned to `M33FieldingRestrictionSceneSensor`, and all 11 chase controllers are registered with `MatchFlowCoordinator`. The sensor therefore measures the full configured fielding unit rather than the single fielder used by the earlier blockout.
+
+`MatchFlowCoordinator.DeliveryReleased` is raised after the `BallInFlight` state notification. The adapter handles that state first and opens its delivery-scoped evidence session; `M33FieldingRestrictionReleaseObserver` then samples the 11 fielder transforms synchronously at release. This avoids sampling after a physics movement step.
+
+The new `M33FieldingPhaseRuleProvider` deliberately starts unconfigured. The active competition/innings controller must call `SetActivePhase(phaseId, maxOutsideCircle)` whenever the fielding phase changes, and clear it when no valid rule is active. The release observer will not report a fielding result if no explicit phase rule is configured. This is intentional: the game must not silently assume IPL powerplay limits or any other competition's fielding restrictions.
+
+The current graybox's 11 player roots are placeholder positions, not a final tactical field setup. All are initially within the configured 27.43 m circle for safe baseline testing. A real match setup must calibrate the circle center/plane and fielder root transforms, then provide the competition's actual phase allowance. The new scene release event only automates the capture point; it does not create the missing phase schedule or the other independent bowling-action/bouncer providers. Until every enabled provider has reported, the competition-rule tracker correctly leaves additional legality evidence incomplete.
+
+New EditMode tests cover phase-rule absence, explicit phase configuration, invalid limits and clearing a phase. Unity compilation, EditMode/PlayMode execution, and a generated-scene runtime check remain pending.
