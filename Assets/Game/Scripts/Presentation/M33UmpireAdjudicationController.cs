@@ -44,8 +44,8 @@ namespace IPLLegends.Presentation
             if (boundary != BoundaryResult.None && completedRuns > 0)
                 return Reject("This rules profile cannot combine a boundary award with separately completed runs.");
 
-            bool cleanCatchEvidenceCanDismiss = evidenceAdapter.HasCatchEvidence && call == DeliveryCall.Fair && boundary == BoundaryResult.None;
-            bool wicketBreakEvidenceCanDismiss = evidenceAdapter.HasWicketBreakEvidence && boundary == BoundaryResult.None;
+            bool cleanCatchEvidenceCanDismiss = evidenceAdapter.HasCleanCatchDecision(call) && boundary == BoundaryResult.None;
+            bool wicketBreakEvidenceCanDismiss = evidenceAdapter.HasRunOutDecision && boundary == BoundaryResult.None;
             bool physicalDismissalEvidencePresent = cleanCatchEvidenceCanDismiss || wicketBreakEvidenceCanDismiss;
 
             // Manual run buttons must not add batter runs on top of a physical catch/run-out.
