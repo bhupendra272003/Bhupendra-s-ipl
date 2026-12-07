@@ -198,8 +198,8 @@ namespace IPLLegends.EditorTools
                 GameObject handAnchorObject = new GameObject("Ball Hand Anchor");
                 handAnchorObject.transform.SetParent(fielder.transform, false);
                 handAnchorObject.transform.localPosition = new Vector3(0.36f, 0.22f, 0.28f);
-                FielderBallControlController ballControl = fielder.AddComponent<FielderBallControlController>();
-                ballControl.Configure(ball, adapter, chase, handAnchorObject.transform);
+                // Configure after FieldingEvidenceSceneAdapter is created below.
+                fielder.AddComponent<FielderBallControlController>();
                 fieldingControllers[i] = chase;
                 fieldingPositions[i] = fielder.transform;
             }
