@@ -89,9 +89,11 @@ Milestones are gated by tests and playable acceptance criteria. No complete-game
 - [x] Author EditMode tests for completed/cancelled runs, crease safety, stale/duplicate run-out evidence, catches and terminal-result idempotency.
 - [x] Connect catch/run-out evidence to the existing DeliveryAdjudicator and InningsScoringEngine through a delivery-scoped commit guard; add pipeline tests for catch/run-out scoring and duplicate delivery rejection.
 - [x] Connect the fielding pipeline to MatchSessionCoordinator and MatchFlowStateMachine; commit each delivery once through the match lifecycle and existing player-performance ledger.
+- [x] Add `MatchFlowCoordinator.SubmitFieldingAdjudication` so catch/run-out evidence reaches the existing live HUD, commentary, player ledger, batter-change and bowler-change flow.
 - [x] Publish a canonical MatchDeliveryEvent with innings, teams, accepted outcome, score snapshot and phase for scorecard/commentary/statistics subscribers.
 - [x] Derive striker, non-striker and completed runs from BatterRunningState; rotate strike after completed runs and at over end, including replacement handling for a wicket on the final ball.
-- [ ] Subscribe scorecard, commentary and offline save/autosave systems to the canonical delivery event; wire fielding/crease scene evidence adapters.
-- [ ] Execute the authored EditMode suite and PlayMode tests, wire the Unity match scene and validate on Android ARM64 offline.
+- [ ] Wire Unity scene evidence adapters for fielder collection/throws, wicket breaks, crease grounding and catches; connect those adapters to `SubmitFieldingAdjudication`.
+- [ ] Connect match-result/season autosave subscribers to the accepted delivery and match-completion events.
+- [ ] Execute the 26 authored EditMode tests and existing PlayMode suite, wire the Unity match scene and validate on Android ARM64 offline.
 
 See [M33 implementation scope](M33_FIELDING_AND_CREASE_ADJUDICATION.md).
