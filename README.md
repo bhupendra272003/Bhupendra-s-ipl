@@ -100,5 +100,6 @@ Adjudicated match outcomes now feed player batting, bowling and fielding records
 - Added canonical `MatchCompleted` / `MatchResultUpdated` notifications and `MatchDeliveryCareerAutosaveBridge` to save accepted delivery metadata, season performance and final match results to the local career JSON slot.
 - Added two EditMode autosave tests (authored, not executed). These delivery snapshots are audit/checkpoint metadata, not a complete resumable innings save.
 - Added `FieldingEvidenceAnimationRelay` for run, fielder collection/throw, catch, wicket-break and crease-grounding Animation Events, plus `WicketBreakStateSensor` for bail/stump displacement evidence.
-- Actual Match scene Inspector wiring, batter crease-grounding trigger configuration, Unity test execution and Android device validation remain pending.
+- Added `BatterGroundContactSensor`, `BatterGroundingIdentity` and `BatterCreaseGroundingSensor` for physical bat/foot ground contact and safe/unsafe crease-state transitions.
+- Actual Match scene Inspector wiring, ground-layer and crease-geometry calibration, Unity test execution and Android device validation remain pending.
 - See [M33 Fielding and Crease Adjudication](Documentation/M33_FIELDING_AND_CREASE_ADJUDICATION.md).
