@@ -20,12 +20,12 @@ namespace IPLLegends.Presentation
 
         private void OnCollisionEnter(Collision collision)
         {
-            if (collision != null) EnsureGroundContact(collision.collider);
+            if (collision != null) RegisterGroundContact(collision.collider);
         }
 
         private void OnCollisionStay(Collision collision)
         {
-            if (collision != null) RegisterGroundContact(collision.collider);
+            if (collision != null) EnsureGroundContact(collision.collider);
         }
 
         private void OnCollisionExit(Collision collision)
