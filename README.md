@@ -96,7 +96,7 @@ Adjudicated match outcomes now feed player batting, bowling and fielding records
 - Match deliveries now publish a canonical `MatchDeliveryEvent` after authoritative innings scoring and `PlayerPerformanceLedger` updates.
 - Added completed-run strike rotation, over-end strike rotation and dismissed-batter replacement at the batter-change gate.
 - Authored 28 EditMode tests covering domain decisions, scoring, ledger events, flow transitions, duplicate delivery rejection and end-of-over wicket handling.
-- Added `FieldingEvidenceSceneAdapter` as a scene-facing evidence collector, timestamped ball-ground-contact publication, and four PlayMode adapter tests (authored, not executed).
+- Added `FieldingEvidenceSceneAdapter` as a scene-facing evidence collector, timestamped ball-ground-contact publication, and five PlayMode adapter tests (authored, not executed).
 - Added canonical `MatchCompleted` / `MatchResultUpdated` notifications and `MatchDeliveryCareerAutosaveBridge` to save accepted delivery metadata, season performance and final match results to the local career JSON slot.
 - Added two EditMode autosave tests (authored, not executed). These delivery snapshots are audit/checkpoint metadata, not a complete resumable innings save.
 - Physical fielder-hand/crease/wicket-break sensor relays, Inspector wiring, Unity test execution and Android device validation remain pending.
