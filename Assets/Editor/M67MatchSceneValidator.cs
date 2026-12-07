@@ -45,7 +45,21 @@ namespace IPLLegends.EditorTools
             finally { EditorSceneManager.CloseScene(scene, true); }
         }
 
-        private static void ValidateScene(Scene scene)
+        /// <summary>Build-gate entry point: validates the generated scene without opening UI dialogs.</summary>
+        public static bool ValidateRegisteredSceneForBuild()
+        {
+            if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath))
+            {
+                Debug.LogError("M67 validation failed: registered match scene is missing at " + ScenePath);
+                return false;
+            }
+
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+            try { return ValidateScene(scene); }
+            finally { EditorSceneManager.CloseScene(scene, true); }
+        }
+
+        private static bool ValidateScene(Scene scene)
         {
             var errors = new List<string>();
             var warnings = new List<string>();
@@ -169,6 +183,7 @@ namespace IPLLegends.EditorTools
                 Debug.LogError("M67 MATCH SCENE VALIDATION FAILED (" + errors.Count + " errors):\n- " + string.Join("\n- ", errors));
 
             foreach (string warning in warnings) Debug.LogWarning(warning);
+            return errors.Count == 0;
         }
 
         private static void Require<T>(Scene scene, List<string> errors) where T : Component
