@@ -80,7 +80,7 @@ namespace IPLLegends.Presentation
                 fielderId = fielderId,
                 controlTimestamp = Time.timeAsDouble,
                 groundContactTimestamp = ballGroundContact != null && ballGroundContact.HasTouchedGround
-                    ? Time.timeAsDouble : double.PositiveInfinity,
+                    ? ballGroundContact.LastGroundContactTimestamp : double.PositiveInfinity,
                 controlled = true,
                 boundaryAlreadyReached = false
             };
