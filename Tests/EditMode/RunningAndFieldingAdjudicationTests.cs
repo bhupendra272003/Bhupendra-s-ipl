@@ -259,6 +259,8 @@ namespace IPLLegends.Tests
             bridge.RegisterSettledDelivery("match-once|I1|D1",
                 new DeliveryAdjudicationInput { strikerId = "batter", bowlerId = "bowler", call = DeliveryCall.Fair },
                 null, null, null, null, "non-striker");
+            Assert.IsTrue(bridge.TryStartDelivery());
+            Assert.IsTrue(bridge.MarkBallSettled());
             Assert.Throws<System.InvalidOperationException>(() =>
                 bridge.RegisterSettledDelivery("match-once|I1|D1",
                     new DeliveryAdjudicationInput { strikerId = "batter", bowlerId = "bowler", call = DeliveryCall.Fair },
