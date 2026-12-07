@@ -18,6 +18,7 @@ namespace IPLLegends.Presentation
         [SerializeField] private string diveTrigger = "Dive";
         [SerializeField] private string collectTrigger = "Collect";
         [SerializeField] private string throwTrigger = "Throw";
+        [SerializeField] private string recoverTrigger = "Recover";
 
         private readonly Dictionary<int, AnimatorControllerParameterType> parameterTypes =
             new Dictionary<int, AnimatorControllerParameterType>();
@@ -47,6 +48,7 @@ namespace IPLLegends.Presentation
         public void PlayDive() => SetTrigger(diveTrigger);
         public void PlayCollection() => SetTrigger(collectTrigger);
         public void PlayThrow() => SetTrigger(throwTrigger);
+        public void PlayRecover() => SetTrigger(recoverTrigger);
 
         private void RefreshParameterCache()
         {
