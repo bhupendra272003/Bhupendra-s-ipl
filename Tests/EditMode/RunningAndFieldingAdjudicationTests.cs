@@ -84,10 +84,10 @@ namespace IPLLegends.Tests
             var decision = service.Resolve("d1", state,
                 new WicketBreakEvidence { deliveryId = "d1", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
                 new List<CreaseGroundingEvidence> {
-                    new CreaseGroundingEvidence { deliveryId = "d1", batterId = "striker", end = BattingEnd.Striker, timestamp = 2, groundedBehindCrease = true }
+                    new CreaseGroundingEvidence { deliveryId = "d1", batterId = "non", end = BattingEnd.NonStriker, timestamp = 2, groundedBehindCrease = true }
                 });
             Assert.IsTrue(decision.IsOut);
-            Assert.AreEqual("non", decision.DismissedBatterId);
+            Assert.AreEqual("striker", decision.DismissedBatterId);
         }
 
         [Test]
