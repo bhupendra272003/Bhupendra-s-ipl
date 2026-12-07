@@ -71,6 +71,23 @@ namespace IPLLegends.Presentation
         public InningsSnapshot Score => scoring != null ? scoring.Snapshot : default;
         public PlayerPerformanceLedger Performance => performanceLedger;
         public bool RunIntent => runIntent;
+
+        /// <summary>
+        /// Configures the season fielding-phase bridge before the first delivery.
+        /// The profile must match this scene's selected innings format.
+        /// </summary>
+        public bool ConfigureFieldingPhaseRules(IPLSeasonRuleProfile profile)
+        {
+            if (profile == null || scoring == null || scoring.Snapshot.legalBalls != 0 ||
+                activeInningsNumber != 1 || fieldingPhaseBridge == null)
+                return false;
+
+            seasonRuleProfile = profile;
+            if (!fieldingPhaseBridge.Configure(profile, inningsOvers))
+                return false;
+            return fieldingPhaseBridge.BeginInnings(activeInningsNumber);
+        }
+
         public event Action<MatchFlowState> StateChanged;
         public event Action<InningsSnapshot> ScoreUpdated;
         public event Action<DeliveryOutcome> DeliveryScored;
