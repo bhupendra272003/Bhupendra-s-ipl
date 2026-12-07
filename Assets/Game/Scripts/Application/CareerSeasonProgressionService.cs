@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using IPLLegends.Persistence;
+using IPLLegends.Franchise;
 using IPLLegends.Players;
 
 namespace IPLLegends.Application
