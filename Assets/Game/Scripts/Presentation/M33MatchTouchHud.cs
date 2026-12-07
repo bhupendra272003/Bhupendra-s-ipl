@@ -51,6 +51,12 @@ namespace IPLLegends.Presentation
             HandleState(matchFlow.State);
         }
 
+        private void Update()
+        {
+            // Running/crease evidence can change without a match-state transition.
+            RefreshDismissalControls();
+        }
+
         private void OnDestroy()
         {
             if (matchFlow != null)
