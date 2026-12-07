@@ -29,8 +29,10 @@ namespace IPLLegends.Tests
                 }
 
                 Transform strikerWicket = new GameObject("StrikerWicket").transform;
+                strikerWicket.SetParent(root.transform, false);
                 strikerWicket.position = Vector3.zero;
                 Transform bowlerWicket = new GameObject("BowlerWicket").transform;
+                bowlerWicket.SetParent(root.transform, false);
                 bowlerWicket.position = Vector3.forward * 20f;
 
                 FieldingSceneIntegration integration = root.AddComponent<FieldingSceneIntegration>();
