@@ -1,30 +1,36 @@
-# M33 delivery-legality evidence resolver
+# M33 delivery-legality sensing
 
-The M33 legality resolver is a deterministic bridge between calibrated scene observations and the existing umpire/scoring path.
+M33 now has a Unity scene sensor layer that feeds calibrated observations into `M33DeliveryLegalityResolver`. The sensor is attached to the ball and samples the ball's swept crossing of a configured batter plane. It interpolates the crossing point between physics samples rather than checking only the rendered frame position.
 
-## Supported observations
+## Implemented scene observations
 
-- Front-foot line crossing
-- Confirmed illegal delivery action
-- Configured waist-high and above-head full-toss conditions
-- Configured bouncer-limit breach
-- Configured fielding-restriction breach
-- Wide-guideline crossing at the batter's plane, batter reachability, and bat/batter contact
+- **Batter-plane crossing:** configured plane transform and direction of travel.
+- **Full-toss height:** compares interpolated ball height with configured batter waist/head reference transforms only while `BallGroundContactTracker` says the ball has not bounced.
+- **Wide evidence:** compares lateral crossing position against a calibrated wide guideline and a separate normal-stroke reach threshold. A ball can be outside the guideline yet still be treated as reachable; do not set the reach threshold equal to the guideline by default.
+- **Bat/batter contact:** collision evidence is recorded only for colliders explicitly listed in `batAndBatterColliders`.
+- **Front-foot line:** `M33FrontFootLineTrigger` samples the designated bowler front-foot collider while it occupies a landing-zone trigger. It reports a verdict only while a ground probe confirms the foot is grounded. The foot centre is compared with the trigger's local forward axis; orient the trigger so positive local Z is the bowler's overstep direction.
+- **Delivery identity:** `FieldingEvidenceSceneAdapter` starts and ends the legality sensor with the same delivery ID used by fielding and scoring evidence.
 
-The resolver returns **Incomplete**, **Fair**, **Wide**, or **NoBall**. No-ball observations take precedence over wide observations. A wide requires all three wide-specific conditions: the calibrated guideline was crossed at the batter's plane, the batter could not reach the ball with a normal stroke, and no bat/batter contact was recorded.
+## Unity scene setup
 
-## Integration
+1. Attach `M33DeliveryLegalitySceneSensor` to the ball object and assign the ball transform, batter plane, waist/head references, and the same `BallGroundContactTracker` used by the fielding adapter.
+2. Assign every bat and batter collider that should count as contact. Do not assign pitch, ground, wicket, or unrelated fielder colliders.
+3. Set the wide-guideline half-width and normal-stroke reach half-width in metres for the current handedness, batter stance and rules profile. The reach threshold is independent and may be wider than the guideline.
+4. Put `M33FrontFootLineTrigger` on a trigger volume straddling the calibrated front-foot landing line. Assign the bowler's designated front-foot collider, a sole probe, and the Ground/Pitch layer mask. The probe must touch the ground layer only when the foot is actually grounded.
+5. Orient the batter-plane transform so its forward vector points in the direction the ball crosses the plane. Set waist/head reference heights for the active batter.
+6. Keep `otherConfiguredRuleChecksConfirmed` disabled until all additional rules enabled by the match profile (illegal action, bouncer count, fielding restrictions and any other no-ball condition) are checked by authoritative rule state. The graybox builder leaves this disabled deliberately.
+7. Use a fresh scene delivery to verify the sensor's recorded crossing and front-foot evidence before enabling automatic umpire submission.
 
-1. A scene/rules observer creates one `M33DeliveryLegalityEvidence` record for the current delivery.
-2. The observer must set `hasDeliveryIdentity`, `deliveryId`, and `evidenceComplete` only after the required sensors have produced valid observations.
-3. Call `M33DeliveryLegalityResolver.Resolve(evidence)`.
-4. Pass the result to `M33UmpireAdjudicationController.SubmitResolvedLegality(result)`.
-5. The controller rejects incomplete results and rejects results whose delivery ID differs from `FieldingEvidenceSceneAdapter.ActiveDeliveryId`. It automatically submits only Wide/NoBall; Fair still requires the scorekeeper to adjudicate batter runs, boundaries, byes, or leg-byes.
+The graybox builder now creates batter-plane/height reference markers, assigns the ball/ground references, lists the bat/batter contact proxies, and creates a movable bowler-front-foot proxy plus a landing-line trigger. These are calibration proxies, not a complete bowler/player rig.
 
-## Calibration and limitations
+## Resolving and submitting
 
-This is an evidence resolver, not a camera/physics AI. It does **not** derive front-foot faults, waist height, batter reachability, wide guidelines, bouncer counts, or fielding restrictions from raw coordinates. Those observations must be produced by separately calibrated sensors/rule state and tagged to the active delivery. Do not set `evidenceComplete` merely because a ball has settled.
+After the ball settles, call `M33UmpireAdjudicationController.SubmitObservedLegality()`. It builds evidence for the active delivery and routes the resolver's result through the existing authoritative score path. It rejects incomplete evidence and stale delivery IDs. A resolved Fair result does not award a dot: the scorekeeper still chooses runs, boundaries, byes or leg-byes.
 
-The current model is a configurable game-rules profile. Before claiming official IPL/MCC compliance, configure it against the competition's current playing conditions and test each sensor at multiple batter stances, handedness, pitch ends, and camera/physics scales. In particular, batter reachability and the wide guideline are contextual and must not be reduced to a fixed world-space X threshold.
+## Important limits
 
-Unity compilation, scene calibration, EditMode execution, PlayMode execution, Android build, offline-device testing, and profiling remain pending.
+This is not camera-based AI umpiring. The front-foot result depends on correct trigger orientation, a correctly identified front-foot collider, and a valid grounded probe. Height depends on correctly positioned waist/head reference transforms. Wide judgement remains an approximation based on calibrated lateral reach thresholds; it does not model the full MCC/competition interpretation of stance, movement, shot availability, or every batter-specific exception. Sensor observations for bouncer counts, fielding restrictions and illegal actions are not automatically generated by this component.
+
+Do not enable `otherConfiguredRuleChecksConfirmed` unless those additional rules are either disabled by the active game rules profile or confirmed elsewhere. Otherwise the evidence must remain incomplete and manual adjudication must not be bypassed.
+
+Unity compilation, actual scene execution, EditMode/PlayMode execution, physical calibration, Android build, offline-device testing and profiling remain pending.
