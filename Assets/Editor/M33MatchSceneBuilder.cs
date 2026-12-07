@@ -133,7 +133,7 @@ namespace IPLLegends.EditorTools
 
             GameObject bowlerFoot = new GameObject("BowlerFrontFoot_Proxy");
             bowlerFoot.transform.SetParent(players.transform, false);
-            bowlerFoot.transform.position = new Vector3(0f, 0.10f, -9.2f);
+            bowlerFoot.transform.position = new Vector3(0f, 0.10f, -9.35f);
             Rigidbody bowlerFootBody = bowlerFoot.AddComponent<Rigidbody>();
             bowlerFootBody.isKinematic = true;
             BoxCollider bowlerFootCollider = bowlerFoot.AddComponent<BoxCollider>();
@@ -147,7 +147,7 @@ namespace IPLLegends.EditorTools
             frontFootLine.transform.localPosition = new Vector3(0f, 0.55f, -9.0f);
             BoxCollider frontFootLineCollider = frontFootLine.AddComponent<BoxCollider>();
             frontFootLineCollider.isTrigger = true;
-            frontFootLineCollider.size = new Vector3(2.4f, 1.1f, 0.12f);
+            frontFootLineCollider.size = new Vector3(2.4f, 1.1f, 0.5f);
             M33FrontFootLineTrigger frontFootTrigger =
                 frontFootLine.AddComponent<M33FrontFootLineTrigger>();
             SetObject(frontFootTrigger, "legalitySensor", legalitySensor);
