@@ -16,7 +16,7 @@ namespace IPLLegends.Presentation
         {
             if (attributes == null) return 1f;
             // Better technique widens the acceptable timing window without guaranteeing contact.
-            return Lerp(1.2f, 0.8f, Clamp01(attributes.technique / 100f));
+            return Lerp(0.8f, 1.2f, Clamp01(attributes.technique / 100f));
         }
 
         public static float BowlingSpeedMultiplier(PlayerAttributes attributes)
