@@ -331,6 +331,10 @@ namespace IPLLegends.Rules
                 throw new InvalidOperationException("Resolve fielding evidence before supplying a pre-existing dismissal.");
 
             CatchDecision catchDecision = CatchAdjudicationService.Resolve(deliveryId, catchEvidence, input.call);
+            string activeStrikerId = batters == null ? input.strikerId : batters.StrikerId;
+            if (catchDecision.IsOut && catchDecision.BatterId != activeStrikerId)
+                catchDecision = new CatchDecision { IsOut = false, Reason = "Catch evidence identifies a batter other than the striker." };
+
             RunOutDecision runOutDecision = null;
             if (!catchDecision.IsOut && batters != null)
                 runOutDecision = runOutService.Resolve(deliveryId, batters, wicketBreak, groundingEvidence);
