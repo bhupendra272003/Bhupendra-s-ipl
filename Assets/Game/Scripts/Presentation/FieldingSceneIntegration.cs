@@ -184,6 +184,19 @@ namespace IPLLegends.Presentation
             return target != null && fielder.TryThrowAt(target);
         }
 
+        /// <summary>
+        /// Releases a possession throw toward the nearer wicket using a normalized pressure
+        /// rating. This records throw evidence only; wicket/run-out adjudication remains separate.
+        /// </summary>
+        public bool TryPressureThrowAtNearestWicket(FielderBallControlController fielder, float pressure)
+        {
+            if (fielder == null || !fielder.HasPossession ||
+                evidenceAdapter == null || !evidenceAdapter.HasActiveDelivery)
+                return false;
+            Transform target = SelectNearestWicket(fielder.transform.position);
+            return target != null && fielder.TryThrowAt(target, pressure);
+        }
+
         /// <summary>Executes a keeper stumping attempt at the striker's end only.</summary>
         public bool TryStumping(FielderBallControlController wicketkeeper)
         {
