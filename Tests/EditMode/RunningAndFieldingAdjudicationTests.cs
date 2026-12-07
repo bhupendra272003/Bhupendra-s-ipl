@@ -147,7 +147,7 @@ namespace IPLLegends.Tests
         public void CatchBeforeGroundContactIsValid()
         {
             var decision = CatchAdjudicationService.Resolve("d1",
-                new CatchEvidence { deliveryId = "d1", fielderId = "f1", controlled = true, controlTimestamp = 2, groundContactTimestamp = 3 },
+                new CatchEvidence { deliveryId = "d1", batterId = "batter", fielderId = "f1", controlled = true, controlTimestamp = 2, groundContactTimestamp = 3 },
                 DeliveryCall.Fair);
             Assert.IsTrue(decision.IsOut);
             Assert.AreEqual("f1", decision.FielderId);
@@ -157,7 +157,7 @@ namespace IPLLegends.Tests
         public void CatchAfterGroundContactIsInvalid()
         {
             var decision = CatchAdjudicationService.Resolve("d1",
-                new CatchEvidence { deliveryId = "d1", controlled = true, controlTimestamp = 3, groundContactTimestamp = 2 },
+                new CatchEvidence { deliveryId = "d1", batterId = "batter", fielderId = "f1", controlled = true, controlTimestamp = 3, groundContactTimestamp = 2 },
                 DeliveryCall.Fair);
             Assert.IsFalse(decision.IsOut);
         }
@@ -166,7 +166,7 @@ namespace IPLLegends.Tests
         public void CatchWithoutIdentifiedFielderIsInvalid()
         {
             var decision = CatchAdjudicationService.Resolve("d1",
-                new CatchEvidence { deliveryId = "d1", controlled = true, controlTimestamp = 1, groundContactTimestamp = 2 },
+                new CatchEvidence { deliveryId = "d1", batterId = "batter", controlled = true, controlTimestamp = 1, groundContactTimestamp = 2 },
                 DeliveryCall.Fair);
             Assert.IsFalse(decision.IsOut);
         }
@@ -174,10 +174,46 @@ namespace IPLLegends.Tests
         [Test]
         public void CatchAfterBoundaryAndCatchOnNoBallAreInvalid()
         {
-            var evidence = new CatchEvidence { deliveryId = "d1", controlled = true, controlTimestamp = 1, groundContactTimestamp = 2, boundaryAlreadyReached = true };
+            var evidence = new CatchEvidence { deliveryId = "d1", batterId = "batter", fielderId = "f1", controlled = true, controlTimestamp = 1, groundContactTimestamp = 2, boundaryAlreadyReached = true };
             Assert.IsFalse(CatchAdjudicationService.Resolve("d1", evidence, DeliveryCall.Fair).IsOut);
             evidence.boundaryAlreadyReached = false;
             Assert.IsFalse(CatchAdjudicationService.Resolve("d1", evidence, DeliveryCall.NoBall).IsOut);
+        }
+
+        [Test]
+        public void FieldingPipelineRegistersCatchThroughAuthoritativeScoringEngine()
+        {
+            var engine = new InningsScoringEngine(5);
+            var pipeline = new FieldingDeliveryPipeline();
+            var result = pipeline.ResolveAndRegister("d-catch",
+                new DeliveryAdjudicationInput { strikerId = "batter", bowlerId = "bowler", call = DeliveryCall.Fair },
+                new CatchEvidence { deliveryId = "d-catch", batterId = "batter", fielderId = "f1", controlled = true, controlTimestamp = 1, groundContactTimestamp = 2 },
+                null, null, null, engine);
+            Assert.IsTrue(result.Outcome.isWicket);
+            Assert.AreEqual(WicketKind.Caught, result.Outcome.wicketKind);
+            Assert.AreEqual("batter", result.Outcome.dismissedPlayerId);
+            Assert.AreEqual(1, result.Snapshot.wickets);
+            Assert.AreEqual(0, result.Snapshot.runs);
+        }
+
+        [Test]
+        public void FieldingPipelineRegistersRunOutAndRejectsDuplicateDelivery()
+        {
+            var engine = new InningsScoringEngine(5);
+            var pipeline = new FieldingDeliveryPipeline();
+            var batters = new BatterRunningState("striker", "non");
+            var input = new DeliveryAdjudicationInput { strikerId = "striker", bowlerId = "bowler", call = DeliveryCall.Fair };
+            var wicketBreak = new WicketBreakEvidence { deliveryId = "d-runout", fielderId = "keeper", attackedEnd = BattingEnd.Striker, timestamp = 3, wicketActuallyBroken = true };
+            var result = pipeline.ResolveAndRegister("d-runout", input, null, batters, wicketBreak, null, engine);
+            Assert.IsTrue(result.Outcome.isWicket);
+            Assert.AreEqual(WicketKind.RunOut, result.Outcome.wicketKind);
+            Assert.AreEqual("striker", result.Outcome.dismissedPlayerId);
+            Assert.AreEqual(1, result.Snapshot.wickets);
+            Assert.Throws<System.InvalidOperationException>(() =>
+                pipeline.ResolveAndRegister("d-runout",
+                    new DeliveryAdjudicationInput { strikerId = "striker", bowlerId = "bowler", call = DeliveryCall.Fair },
+                    null, batters, wicketBreak, null, engine));
+            Assert.AreEqual(1, engine.Snapshot.wickets);
         }
 
         [Test]
