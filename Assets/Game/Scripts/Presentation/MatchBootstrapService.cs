@@ -42,7 +42,10 @@ namespace IPLLegends.Presentation
             }
             if (home.franchise == null || away.franchise == null ||
                 string.IsNullOrWhiteSpace(home.franchise.franchiseId) ||
-                string.IsNullOrWhiteSpace(away.franchise.franchiseId))
+                string.IsNullOrWhiteSpace(away.franchise.franchiseId) ||
+                home.franchise.branding == null || away.franchise.branding == null ||
+                string.IsNullOrWhiteSpace(home.franchise.branding.franchiseName) ||
+                string.IsNullOrWhiteSpace(away.franchise.branding.franchiseName))
             {
                 result.Errors.Add("Both careers must contain a valid franchise identity.");
                 return result;
@@ -94,9 +97,10 @@ namespace IPLLegends.Presentation
         private static List<PlayerRecord> Resolve(CareerSave career, IList<string> ids)
         {
             var result = new List<PlayerRecord>();
+            List<PlayerRecord> squad = career.squad ?? new List<PlayerRecord>();
             foreach (string id in ids)
             {
-                PlayerRecord player = career.squad.Find(p => p != null && p.playerId == id);
+                PlayerRecord player = squad.Find(p => p != null && p.playerId == id);
                 if (player != null) result.Add(player);
             }
             return result;
