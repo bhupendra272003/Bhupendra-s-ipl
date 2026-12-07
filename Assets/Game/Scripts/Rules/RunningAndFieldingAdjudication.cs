@@ -196,6 +196,8 @@ namespace IPLLegends.Rules
 
             if (latestGrounding == null)
                 return Safe("No valid crease-state evidence was recorded at the attacked end.", wicketBreak);
+            if (latestGrounding.timestamp == wicketBreak.timestamp)
+                return Store(deliveryId, Safe("Crease and wicket-break evidence are simultaneous; the dismissal is not proven.", wicketBreak));
             if (latestGrounding.groundedBehindCrease)
                 return Store(deliveryId, Safe("Batter was grounded at the attacked end when the wicket was broken.", wicketBreak));
 
