@@ -180,7 +180,9 @@ namespace IPLLegends.Rules
                 }
             }
 
-            if (latestGrounding != null && latestGrounding.groundedBehindCrease)
+            if (latestGrounding == null)
+                return Safe("No valid crease-state evidence was recorded at the attacked end.", wicketBreak);
+            if (latestGrounding.groundedBehindCrease)
                 return Store(deliveryId, Safe("Batter was grounded at the attacked end when the wicket was broken.", wicketBreak));
 
             return Store(deliveryId, new RunOutDecision
