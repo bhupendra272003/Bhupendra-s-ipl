@@ -247,6 +247,29 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void MatchFlowBridgeUsesCompletedRunsAndRotatedStrikeFromRunningState()
+        {
+            var session = new MatchSessionCoordinator("match-running", "team-a", "team-b", "team-a", 5);
+            session.Start();
+            var running = new BatterRunningState("striker", "non-striker");
+            Assert.IsTrue(running.StartRun(1));
+            Assert.IsTrue(running.RecordGrounding("striker", BattingEnd.NonStriker, 2));
+            Assert.IsTrue(running.RecordGrounding("non-striker", BattingEnd.Striker, 2.5));
+
+            var bridge = new MatchFlowSessionBridge(new MatchFlowStateMachine(), session);
+            bridge.TryStartDelivery();
+            bridge.MarkBallSettled();
+            var result = bridge.RegisterSettledDelivery("match-running|I1|D1",
+                new DeliveryAdjudicationInput { strikerId = "striker", bowlerId = "bowler", call = DeliveryCall.Fair },
+                null, running, null, null, "stale-non-striker");
+
+            Assert.AreEqual("non-striker", result.Outcome.strikerId);
+            Assert.AreEqual(1, result.Outcome.batterRuns);
+            Assert.AreEqual(1, result.Snapshot.runs);
+            Assert.AreEqual(1, session.Performance.Players.Count);
+        }
+
+        [Test]
         public void MatchFlowBridgeDoesNotCommitTheSameDeliveryTwice()
         {
             var session = new MatchSessionCoordinator("match-once", "team-a", "team-b", "team-a", 5);
