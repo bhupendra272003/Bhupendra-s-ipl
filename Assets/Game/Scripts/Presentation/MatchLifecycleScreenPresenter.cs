@@ -268,12 +268,7 @@ namespace IPLLegends.Presentation
     {
         public static bool CanOpenBowl(PlayerRecord player)
         {
-            if (player == null || string.IsNullOrWhiteSpace(player.playerId)) return false;
-            if (player.condition != null && player.condition.injuryStatus == PlayerInjuryStatus.Injured)
-                return false;
-            return player.role == PlayerRole.Bowler ||
-                   player.role == PlayerRole.BowlingAllRounder ||
-                   player.role == PlayerRole.AllRounder;
+            return PlayingXISelectionPolicy.CanBowl(player);
         }
 
         public static bool IsValidOpeningSelection(PlayerRecord striker,
