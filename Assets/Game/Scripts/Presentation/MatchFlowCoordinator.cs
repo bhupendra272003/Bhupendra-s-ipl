@@ -39,7 +39,8 @@ namespace IPLLegends.Presentation
         [SerializeField] private M34FieldingPhaseInningsBridge fieldingPhaseBridge;
 
         private int activeInningsNumber = 1;
-        private InningsScoringEngine scoring;
+        private MatchSessionCoordinator matchSession;
+        private MatchFlowSessionBridge sessionBridge;
         private readonly FieldingDeliveryPipeline fieldingPipeline = new FieldingDeliveryPipeline();
         private BatterRunningState activeFieldingBatters;
         private string pendingFieldingDismissedId;
@@ -61,14 +62,16 @@ namespace IPLLegends.Presentation
         public string ActiveDeliveryId => activeDeliveryId;
         public int InningsOvers => inningsOvers;
         public int ActiveInningsNumber => activeInningsNumber;
-        public int TargetRuns => scoring != null ? scoring.Snapshot.target : 0;
-        public string ActiveOverId => matchId + "|I" + activeInningsNumber + "|O" + ((scoring != null ? scoring.Snapshot.legalBalls : 0) / 6 + 1);
+        public int TargetRuns => matchSession != null ? matchSession.CurrentScore.target : 0;
+        public MatchSessionPhase SessionPhase => matchSession != null ? matchSession.Phase : MatchSessionPhase.NotStarted;
+        public MatchResult MatchResult => matchSession != null ? matchSession.Result : null;
+        public string ActiveOverId => matchId + "|I" + activeInningsNumber + "|O" + ((matchSession != null ? matchSession.CurrentScore.legalBalls : 0) / 6 + 1);
 
         public MatchFlowState State => flow.State;
         public string ActiveStrikerId => strikerId;
         public string ActiveNonStrikerId => nonStrikerId;
         public string ActiveBowlerId => bowlerId;
-        public InningsSnapshot Score => scoring != null ? scoring.Snapshot : default;
+        public InningsSnapshot Score => matchSession != null ? matchSession.CurrentScore : default;
         public PlayerPerformanceLedger Performance => performanceLedger;
         public bool RunIntent => runIntent;
 
@@ -78,7 +81,7 @@ namespace IPLLegends.Presentation
         /// </summary>
         public bool ConfigureFieldingPhaseRules(IPLSeasonRuleProfile profile)
         {
-            if (profile == null || scoring == null || scoring.Snapshot.legalBalls != 0 ||
+            if (profile == null || matchSession == null || matchSession.CurrentScore.legalBalls != 0 ||
                 activeInningsNumber != 1 || fieldingPhaseBridge == null)
                 return false;
 
@@ -96,15 +99,16 @@ namespace IPLLegends.Presentation
         private void Awake()
         {
             if (inningsOvers != 5 && inningsOvers != 10 && inningsOvers != 20) inningsOvers = 20;
-            scoring = new InningsScoringEngine(inningsOvers, 10, targetRuns);
-            performanceLedger.BeginMatch(string.IsNullOrWhiteSpace(matchId) ? "match_01" : matchId);
+            string normalizedMatchId = string.IsNullOrWhiteSpace(matchId) ? "match_01" : matchId;
+            matchSession = new MatchSessionCoordinator(normalizedMatchId, battingTeam, bowlingTeam,
+                battingTeam, inningsOvers, 10, performanceLedger);
+            matchSession.Start();
             performanceLedger.RegisterBatterParticipation(strikerId, battingTeam);
             performanceLedger.RegisterBatterParticipation(nonStrikerId, battingTeam);
             performanceLedger.RegisterPlayerDisplayName(strikerId, battingTeam, strikerName);
             performanceLedger.RegisterPlayerDisplayName(nonStrikerId, battingTeam, nonStrikerName);
             performanceLedger.RegisterPlayerDisplayName(bowlerId, bowlingTeam, bowlerName);
-            scoring.ScoreChanged += HandleScoreChanged;
-            scoring.InningsCompleted += HandleInningsCompleted;
+            sessionBridge = new MatchFlowSessionBridge(flow, matchSession, fieldingPipeline);
             if (fieldingPhaseBridge == null) fieldingPhaseBridge = GetComponent<M34FieldingPhaseInningsBridge>();
             if (fieldingPhaseBridge != null && seasonRuleProfile != null &&
                 fieldingPhaseBridge.Configure(seasonRuleProfile, inningsOvers))
@@ -144,11 +148,12 @@ namespace IPLLegends.Presentation
 
         public bool TryStartDelivery(BowlingDeliveryCommand command)
         {
-            if (command == null || scoring == null || scoring.Snapshot.isComplete) return false;
+            if (command == null || matchSession == null || matchSession.CurrentScore.isComplete ||
+                matchSession.Phase != MatchSessionPhase.FirstInnings && matchSession.Phase != MatchSessionPhase.SecondInnings) return false;
             if (pendingBatterChange || pendingBowlerChange || flow.State != MatchFlowState.ReadyForDelivery) return false;
             if (string.IsNullOrWhiteSpace(strikerId) || string.IsNullOrWhiteSpace(nonStrikerId) ||
                 string.IsNullOrWhiteSpace(bowlerId) || bowlingLauncher == null) return false;
-            if (!BowlingRules.CanStartOver(inningsOvers, scoring.GetBowlerLegalBalls(bowlerId) / 6)) return false;
+            if (!BowlingRules.CanStartOver(inningsOvers, matchSession.GetBowlerLegalBalls(bowlerId) / 6)) return false;
             if (!flow.TryStartDelivery()) return false;
             activeDeliveryId = Guid.NewGuid().ToString("N");
 
@@ -177,9 +182,9 @@ namespace IPLLegends.Presentation
             if (evidence.isWicket && evidence.dismissedPlayerId != strikerId && evidence.dismissedPlayerId != nonStrikerId)
                 throw new InvalidOperationException("The dismissed player must be one of the two active batters.");
 
-            InningsSnapshot before = scoring.Snapshot;
+            InningsSnapshot before = matchSession.CurrentScore;
             string commentaryStrikerId = strikerId;
-            int previousBatterRuns = scoring.GetBatterRuns(commentaryStrikerId);
+            int previousBatterRuns = matchSession.GetBatterRuns(commentaryStrikerId);
             DeliveryOutcome outcome = DeliveryAdjudicator.Adjudicate(evidence);
             InningsSnapshot snapshot = scoring.RegisterDelivery(outcome);
             return CompleteAcceptedDelivery(evidence, outcome, before, commentaryStrikerId, previousBatterRuns, snapshot);
@@ -223,7 +228,7 @@ namespace IPLLegends.Presentation
             int previousBatterRuns = scoring.GetBatterRuns(commentaryStrikerId);
             FieldingDeliveryResult fieldingResult = fieldingPipeline.ResolveAndRegister(
                 deliveryId, fieldingEvidence, catchEvidence, batters, wicketBreak,
-                groundingEvidence, scoring);
+                groundingEvidence, matchSession, nonStrikerId);
 
             InningsSnapshot snapshot = CompleteAcceptedDelivery(fieldingEvidence,
                 fieldingResult.Outcome, before, commentaryStrikerId, previousBatterRuns,
@@ -260,7 +265,6 @@ namespace IPLLegends.Presentation
             string commentaryStrikerName = outcome.isWicket && outcome.dismissedPlayerId == nonStrikerId
                 ? nonStrikerName : strikerName;
             string commentaryBowlerName = bowlerName;
-            performanceLedger.RegisterDelivery(outcome, battingTeam, bowlingTeam);
             currentOverBowlerRuns += outcome.BowlerConcededRuns;
             int previousPartnershipRuns = partnershipRuns;
             partnershipRuns += outcome.TotalRuns;
@@ -275,9 +279,7 @@ namespace IPLLegends.Presentation
             bool overComplete = !snapshot.isComplete && overEnded;
             if (overEnded && currentOverLegalBalls == 6)
             {
-                int completedOverNumber = before.legalBalls / 6 + 1;
-                performanceLedger.RegisterCompletedOver(matchId + "|I1|O" + completedOverNumber,
-                    bowlerId, bowlingTeam, currentOverLegalBalls, currentOverBowlerRuns);
+                // MatchSessionCoordinator records completed overs and maiden figures centrally.
             }
             bool batterChange = outcome.isWicket && !snapshot.isComplete;
 
@@ -305,7 +307,6 @@ namespace IPLLegends.Presentation
                 }
             }
 
-            if (snapshot.isComplete) performanceLedger.EndInnings(strikerId, nonStrikerId);
             flow.MarkDeliveryScored(snapshot.isComplete, overComplete, batterChange);
             lastStatus = snapshot.isComplete ? snapshot.completionReason :
                 batterChange && overComplete ? "Select batter, then change bowler" :
@@ -328,7 +329,7 @@ namespace IPLLegends.Presentation
                     previousTeamRuns = before.runs,
                     previousBatterRuns = previousBatterRuns,
                     batterRuns = scoring.GetBatterRuns(commentaryStrikerId),
-                    batterBalls = scoring.GetBatterBalls(commentaryStrikerId),
+                    batterBalls = matchSession.GetBatterBalls(commentaryStrikerId),
                     previousPartnershipRuns = previousPartnershipRuns,
                     partnershipRuns = partnershipRuns,
                     partnershipBalls = partnershipLegalBalls,
@@ -361,7 +362,7 @@ namespace IPLLegends.Presentation
             if (bowlingLauncher != null && !snapshot.isComplete) bowlingLauncher.ResetBall();
             runIntent = false;
             DeliveryScored?.Invoke(outcome);
-            RenderHud();
+            HandleScoreChanged(snapshot);
             SetState(flow.State);
             activeDeliveryId = null;
             return snapshot;
@@ -393,7 +394,7 @@ namespace IPLLegends.Presentation
         public bool SetNextBowler(string playerId, string displayName)
         {
             if (!pendingBowlerChange || string.IsNullOrWhiteSpace(playerId) || playerId == bowlerId) return false;
-            if (!BowlingRules.CanStartOver(inningsOvers, scoring.GetBowlerLegalBalls(playerId) / 6)) return false;
+            if (!BowlingRules.CanStartOver(inningsOvers, matchSession.GetBowlerLegalBalls(playerId) / 6)) return false;
             bowlerId = playerId; bowlerName = displayName;
             performanceLedger.RegisterPlayerDisplayName(playerId, bowlingTeam, displayName);
             pendingBowlerChange = false;
@@ -442,6 +443,7 @@ namespace IPLLegends.Presentation
             if (fieldingPhaseBridge != null && fieldingPhaseBridge.IsInningsOpen)
                 fieldingPhaseBridge.UpdateLegalBalls(activeInningsNumber, snapshot.legalBalls);
             ScoreUpdated?.Invoke(snapshot);
+            if (snapshot.isComplete) HandleInningsCompleted(snapshot);
             RenderHud();
         }
 
@@ -483,8 +485,8 @@ namespace IPLLegends.Presentation
                 strikerName = strikerName, nonStrikerName = nonStrikerName, bowlerName = bowlerName,
                 strikerRuns = scoring.GetBatterRuns(strikerId), strikerBalls = scoring.GetBatterBalls(strikerId),
                 nonStrikerRuns = scoring.GetBatterRuns(nonStrikerId), nonStrikerBalls = scoring.GetBatterBalls(nonStrikerId),
-                bowlerRuns = scoring.GetBowlerConcededRuns(bowlerId),
-                bowlerWickets = scoring.GetBowlerWickets(bowlerId),
+                bowlerRuns = matchSession.GetBowlerConcededRuns(bowlerId),
+                bowlerWickets = matchSession.GetBowlerWickets(bowlerId),
                 bowlerLegalBalls = scoring.GetBowlerLegalBalls(bowlerId),
                 statusMessage = lastStatus
             });
