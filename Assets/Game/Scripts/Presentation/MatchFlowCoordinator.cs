@@ -36,6 +36,7 @@ namespace IPLLegends.Presentation
         [SerializeField] private MatchCommentaryPresenter commentaryPresenter;
         [SerializeField] private Transform ballTarget;
         [SerializeField] private FielderChaseController[] fielders;
+        [SerializeField] private FieldingPositioningCoordinator fieldingPositioning;
         [Header("Season fielding rules")]
         [SerializeField] private IPLSeasonRuleProfile seasonRuleProfile;
         [SerializeField] private M34FieldingPhaseInningsBridge fieldingPhaseBridge;
@@ -191,6 +192,13 @@ namespace IPLLegends.Presentation
             performanceLedger.RegisterPlayerDisplayName(bowlerId, bowlingTeam, bowlerName);
             sessionBridge = new MatchFlowSessionBridge(flow, matchSession, fieldingPipeline);
             if (fieldingPhaseBridge == null) fieldingPhaseBridge = GetComponent<M34FieldingPhaseInningsBridge>();
+            if (fieldingPositioning == null) fieldingPositioning = GetComponent<FieldingPositioningCoordinator>();
+            if (fieldingPositioning != null && ballTarget != null)
+            {
+                Rigidbody ballBody = ballTarget.GetComponent<Rigidbody>();
+                if (ballBody == null) ballBody = ballTarget.GetComponentInParent<Rigidbody>();
+                if (ballBody != null) fieldingPositioning.Configure(ballBody, fielders, ballTarget.position.y - 0.036f);
+            }
             if (fieldingPhaseBridge != null && seasonRuleProfile != null &&
                 fieldingPhaseBridge.Configure(seasonRuleProfile, inningsOvers))
                 fieldingPhaseBridge.BeginInnings(activeInningsNumber);
