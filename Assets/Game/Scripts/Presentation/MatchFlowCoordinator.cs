@@ -67,6 +67,7 @@ namespace IPLLegends.Presentation
         public event Action<MatchFlowState> StateChanged;
         public event Action<InningsSnapshot> ScoreUpdated;
         public event Action<DeliveryOutcome> DeliveryScored;
+        public event Action<string> DeliveryReleased;
 
         private void Awake()
         {
@@ -135,6 +136,7 @@ namespace IPLLegends.Presentation
             runIntent = false;
             if (inputRouter != null) inputRouter.SetBattingTurn(true);
             SetState(flow.State);
+            DeliveryReleased?.Invoke(activeDeliveryId);
             return true;
         }
 
