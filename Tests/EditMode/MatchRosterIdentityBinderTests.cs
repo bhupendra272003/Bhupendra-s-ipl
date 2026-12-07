@@ -59,6 +59,14 @@ namespace IPLLegends.Tests
             Assert.AreEqual(data.openingStrikerId, strikerRelay.BatterId);
             Assert.AreEqual(data.openingNonStrikerId, nonStrikerIdentity.BatterId);
             Assert.AreEqual(data.openingNonStrikerId, nonStrikerRelay.BatterId);
+
+            SetCoordinatorField(coordinator, "strikerId", data.openingNonStrikerId);
+            SetCoordinatorField(coordinator, "nonStrikerId", data.openingStrikerId);
+            Assert.IsTrue(binder.ApplyActiveIdentities());
+            Assert.AreEqual(data.openingNonStrikerId, strikerIdentity.BatterId);
+            Assert.AreEqual(data.openingNonStrikerId, strikerRelay.BatterId);
+            Assert.AreEqual(data.openingStrikerId, nonStrikerIdentity.BatterId);
+            Assert.AreEqual(data.openingStrikerId, nonStrikerRelay.BatterId);
         }
 
         [Test]
@@ -88,6 +96,12 @@ namespace IPLLegends.Tests
                 result.Add(PlayerRecord.Create(prefix + " Player " + i, "IND", "India", 24, role));
             }
             return result;
+        }
+
+        private static void SetCoordinatorField(MatchFlowCoordinator coordinator, string field, string value)
+        {
+            typeof(MatchFlowCoordinator).GetField(field,
+                BindingFlags.Instance | BindingFlags.NonPublic).SetValue(coordinator, value);
         }
 
         private static void SetObject(object target, string field, Object value)
