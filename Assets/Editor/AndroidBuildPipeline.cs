@@ -32,6 +32,12 @@ namespace IPLLegends.EditorTools
                     throw new FileNotFoundException("A registered build scene is missing: " + scene, scene);
             }
 
+            // Recreate the match graybox without dialogs, then stop the APK build if
+            // any required gameplay component or serialized scene reference is missing.
+            M33MatchSceneBuilder.BuildMatchSceneForBuild();
+            if (!M67MatchSceneValidator.ValidateRegisteredSceneForBuild())
+                throw new BuildFailedException("Match scene validation failed. Fix the Unity scene errors before producing an APK.");
+
             if (!EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android))
                 throw new InvalidOperationException("Unity could not switch to the Android build target. Install Android Build Support, SDK, NDK and OpenJDK.");
 
