@@ -247,6 +247,9 @@ namespace IPLLegends.EditorTools
 
             GameObject matchObject = new GameObject("MatchFlowCoordinator");
             matchObject.transform.SetParent(systems.transform, false);
+            FieldingPositioningCoordinator positioning = matchObject.AddComponent<FieldingPositioningCoordinator>();
+            SetObject(positioning, "ballBody", ballBody);
+            SetArray(positioning, "fielders", fieldingControllerObjects);
             MatchFlowCoordinator matchFlow = matchObject.AddComponent<MatchFlowCoordinator>();
             systems.gameObject.AddComponent<MatchBootstrapSceneBridge>();
             MatchRosterIdentityBinder rosterBinder = matchObject.AddComponent<MatchRosterIdentityBinder>();
@@ -258,9 +261,7 @@ namespace IPLLegends.EditorTools
             SetObject(matchFlow, "battingContact", battingContact);
             SetObject(matchFlow, "inputRouter", inputRouter);
             SetObject(matchFlow, "ballTarget", ball.transform);
-            Object[] fieldingControllerObjects = new Object[fieldingControllers.Length];
-            for (int i = 0; i < fieldingControllers.Length; i++)
-                fieldingControllerObjects[i] = fieldingControllers[i];
+            SetObject(matchFlow, "fieldingPositioning", positioning);
             SetArray(matchFlow, "fielders", fieldingControllerObjects);
 
             M33FieldingRestrictionReleaseObserver fieldingReleaseObserver =
