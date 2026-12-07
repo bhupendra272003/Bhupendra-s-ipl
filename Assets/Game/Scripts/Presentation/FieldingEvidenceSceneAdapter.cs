@@ -104,7 +104,7 @@ namespace IPLLegends.Presentation
         {
             if (HasActiveDelivery || matchFlow == null || matchFlow.State != MatchFlowState.BallInFlight ||
                 string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(strikerId) ||
-                string.IsNullOrWhiteSpace(nonStrikerId) || strikerId == nonStrikerId)
+                string.IsNullOrWhiteSpace(nonStrikerId) || strikerId == nonStrikerId || (legalitySensor != null && !legalitySensor.IsConfigured))
                 return false;
 
             deliveryId = id;
