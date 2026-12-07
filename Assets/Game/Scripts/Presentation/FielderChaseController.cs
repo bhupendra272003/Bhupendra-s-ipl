@@ -119,7 +119,7 @@ namespace IPLLegends.Presentation
                 true, distance, diveTriggerDistance, now, nextDiveAllowedAt))
             {
                 diveBurstEndsAt = now + Mathf.Max(0.05f, diveBurstDuration);
-                if (animationBridge != null) animationBridge.PlayDive();
+                if (animationBridge != null) animationBridge.PlaySprintBurst();
                 nextDiveAllowedAt = now + Mathf.Max(diveBurstDuration, diveRecoveryCooldown);
             }
             float burstMultiplier = now < diveBurstEndsAt
