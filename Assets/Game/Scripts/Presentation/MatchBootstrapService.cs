@@ -20,6 +20,7 @@ namespace IPLLegends.Presentation
         public string openingNonStrikerId;
         public string openingBowlerId;
         public string cpuTeamId;
+        public CareerSave humanCareer;
     }
 
     public sealed class MatchBootstrapResult
@@ -87,6 +88,7 @@ namespace IPLLegends.Presentation
                 firstBattingTeamName = first.franchise.branding.franchiseName,
                 secondBattingTeamName = second.franchise.branding.franchiseName,
                 cpuTeamId = away.franchise.franchiseId,
+                humanCareer = home,
                 firstBattingXI = firstXI,
                 secondBattingXI = secondXI,
                 openingStrikerId = firstSelection.openingStrikerId,
