@@ -76,6 +76,12 @@ namespace IPLLegends.Presentation
         public string ActiveStrikerId => strikerId;
         public string ActiveNonStrikerId => nonStrikerId;
         public string ActiveBowlerId => bowlerId;
+        public string CurrentBattingTeamId => battingTeam;
+        public string CurrentBowlingTeamId => bowlingTeam;
+        public PlayerRecord ActiveStriker => FindPlayer(activeBattingXI, strikerId);
+        public PlayerRecord ActiveBowler => FindPlayer(activeBowlingXI, bowlerId);
+        public int GetBowlerLegalBalls(string playerId) =>
+            matchSession != null ? matchSession.GetBowlerLegalBalls(playerId) : 0;
         public InningsSnapshot Score => matchSession != null ? matchSession.CurrentScore : default;
         public PlayerPerformanceLedger Performance => performanceLedger;
         public bool RunIntent => runIntent;
