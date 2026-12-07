@@ -188,6 +188,7 @@ namespace IPLLegends.Rules
     public sealed class CatchEvidence
     {
         public string deliveryId;
+        public string batterId;
         public string fielderId;
         public double controlTimestamp;
         public double groundContactTimestamp = double.PositiveInfinity;
@@ -198,6 +199,7 @@ namespace IPLLegends.Rules
     public sealed class CatchDecision
     {
         public bool IsOut { get; internal set; }
+        public string BatterId { get; internal set; }
         public string FielderId { get; internal set; }
         public string Reason { get; internal set; }
     }
@@ -213,14 +215,14 @@ namespace IPLLegends.Rules
                 return new CatchDecision { IsOut = false, Reason = "A catch dismissal is not available on this delivery." };
             if (evidence.boundaryAlreadyReached)
                 return new CatchDecision { IsOut = false, Reason = "The ball had already reached the boundary." };
-            if (!evidence.controlled || string.IsNullOrWhiteSpace(evidence.fielderId) ||
+            if (!evidence.controlled || string.IsNullOrWhiteSpace(evidence.fielderId) || string.IsNullOrWhiteSpace(evidence.batterId) ||
                 double.IsNaN(evidence.controlTimestamp) || double.IsInfinity(evidence.controlTimestamp) ||
                 evidence.controlTimestamp < 0)
                 return new CatchDecision { IsOut = false, Reason = "The fielder did not establish valid control." };
             if (double.IsNaN(evidence.groundContactTimestamp) ||
                 evidence.groundContactTimestamp <= evidence.controlTimestamp)
                 return new CatchDecision { IsOut = false, Reason = "The ball touched the ground before control was established." };
-            return new CatchDecision { IsOut = true, FielderId = evidence.fielderId, Reason = "Clean catch completed before ground contact." };
+            return new CatchDecision { IsOut = true, BatterId = evidence.batterId, FielderId = evidence.fielderId, Reason = "Clean catch completed before ground contact." };
         }
     }
 
@@ -237,5 +239,90 @@ namespace IPLLegends.Rules
 
         public bool IsCommitted(string deliveryId) =>
             !string.IsNullOrWhiteSpace(deliveryId) && terminalDeliveries.Contains(deliveryId);
+
+        public bool TryExecuteOnce(string deliveryId, Action commit)
+        {
+            if (string.IsNullOrWhiteSpace(deliveryId)) throw new ArgumentException("Delivery ID is required.", nameof(deliveryId));
+            if (commit == null) throw new ArgumentNullException(nameof(commit));
+            if (!terminalDeliveries.Add(deliveryId)) return false;
+            try
+            {
+                commit();
+                return true;
+            }
+            catch
+            {
+                terminalDeliveries.Remove(deliveryId);
+                throw;
+            }
+        }
+    }
+
+    public sealed class FieldingDeliveryResult
+    {
+        public DeliveryOutcome Outcome { get; internal set; }
+        public InningsSnapshot Snapshot { get; internal set; }
+        public CatchDecision Catch { get; internal set; }
+        public RunOutDecision RunOut { get; internal set; }
+    }
+
+    /// <summary>
+    /// Bridges physical evidence into the existing authoritative adjudicator and innings scorer.
+    /// Physics/animation never mutates score directly.
+    /// </summary>
+    public sealed class FieldingDeliveryPipeline
+    {
+        private readonly DeliveryTerminalGuard terminalGuard;
+        private readonly RunOutAdjudicationService runOutService;
+
+        public FieldingDeliveryPipeline(DeliveryTerminalGuard terminalGuard = null,
+            RunOutAdjudicationService runOutService = null)
+        {
+            this.terminalGuard = terminalGuard ?? new DeliveryTerminalGuard();
+            this.runOutService = runOutService ?? new RunOutAdjudicationService();
+        }
+
+        public FieldingDeliveryResult ResolveAndRegister(string deliveryId,
+            DeliveryAdjudicationInput input, CatchEvidence catchEvidence,
+            BatterRunningState batters, WicketBreakEvidence wicketBreak,
+            IList<CreaseGroundingEvidence> groundingEvidence,
+            InningsScoringEngine scoringEngine)
+        {
+            if (string.IsNullOrWhiteSpace(deliveryId)) throw new ArgumentException("Delivery ID is required.", nameof(deliveryId));
+            if (input == null) throw new ArgumentNullException(nameof(input));
+            if (scoringEngine == null) throw new ArgumentNullException(nameof(scoringEngine));
+            if (input.isWicket)
+                throw new InvalidOperationException("Resolve fielding evidence before supplying a pre-existing dismissal.");
+
+            CatchDecision catchDecision = CatchAdjudicationService.Resolve(deliveryId, catchEvidence, input.call);
+            RunOutDecision runOutDecision = null;
+            if (!catchDecision.IsOut && batters != null)
+                runOutDecision = runOutService.Resolve(deliveryId, batters, wicketBreak, groundingEvidence);
+
+            if (catchDecision.IsOut)
+            {
+                input.isWicket = true;
+                input.wicketKind = WicketKind.Caught;
+                input.dismissedPlayerId = catchDecision.BatterId;
+                input.fielderId = catchDecision.FielderId;
+            }
+            else if (runOutDecision != null && runOutDecision.IsOut)
+            {
+                input.isWicket = true;
+                input.wicketKind = WicketKind.RunOut;
+                input.dismissedPlayerId = runOutDecision.DismissedBatterId;
+                input.fielderId = runOutDecision.FielderId;
+            }
+
+            DeliveryOutcome outcome = DeliveryAdjudicator.Adjudicate(input);
+            InningsSnapshot snapshot = null;
+            bool committed = terminalGuard.TryExecuteOnce(deliveryId, () => snapshot = scoringEngine.RegisterDelivery(outcome));
+            if (!committed)
+                throw new InvalidOperationException("This delivery already has a terminal result.");
+            return new FieldingDeliveryResult
+            {
+                Outcome = outcome, Snapshot = snapshot, Catch = catchDecision, RunOut = runOutDecision
+            };
+        }
     }
 }
