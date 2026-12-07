@@ -2,7 +2,7 @@ using IPLLegends.Presentation;
 using IPLLegends.Rules;
 using NUnit.Framework;
 
-namespace IPLLegends.EditModeTests
+namespace IPLLegends.Tests
 {
     public sealed class M37InningsBreakAndResultPanelTests
     {
