@@ -38,8 +38,16 @@ namespace IPLLegends.EditorTools
             if (!M67MatchSceneValidator.ValidateRegisteredSceneForBuild())
                 throw new BuildFailedException("Match scene validation failed. Fix the Unity scene errors before producing an APK.");
 
-            if (!EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android))
-                throw new InvalidOperationException("Unity could not switch to the Android build target. Install Android Build Support, SDK, NDK and OpenJDK.");
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
+            {
+                if (!EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android))
+                    throw new InvalidOperationException("Unity could not switch to the Android build target. Install Android Build Support, SDK, NDK and OpenJDK.");
+
+                // A target switch can reload the Unity editor domain. Stop here and let
+                // the user rerun the menu; CI already selects Android before this method.
+                Debug.Log("Android build target selected. Run the ARM64 APK build command again after Unity finishes reloading.");
+                return;
+            }
 
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             EditorUserBuildSettings.buildAppBundle = false;
