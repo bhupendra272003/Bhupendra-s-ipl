@@ -100,6 +100,19 @@ namespace IPLLegends.EditorTools
                 RequireReference(cpuDirector, "inputRouter", errors);
                 RequireReference(cpuDirector, "bowlingLauncher", errors);
                 RequireReference(cpuDirector, "batterContactPoint", errors);
+                RequireReference(cpuDirector, "battingContact", errors);
+                RequireReference(cpuDirector, "evidenceAdapter", errors);
+                RequireReference(cpuDirector, "fielders", errors);
+            }
+
+            BatterRunningMotionController[] runners = FindAll<BatterRunningMotionController>(scene);
+            if (runners.Length != 2)
+                errors.Add("Expected two BatterRunningMotionController components for the two batter proxies.");
+            foreach (BatterRunningMotionController runner in runners)
+            {
+                RequireReference(runner, "evidenceAdapter", errors);
+                RequireReference(runner, "strikerSafeZone", errors);
+                RequireReference(runner, "nonStrikerSafeZone", errors);
             }
 
             BowlingDeliveryLaunchController launcher =
