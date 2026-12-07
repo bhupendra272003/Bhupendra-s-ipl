@@ -33,6 +33,7 @@ namespace IPLLegends.Tests.PlayMode
 
                 MatchFlowStateMachine flow = (MatchFlowStateMachine)GetPrivateField(match, "flow");
                 Assert.IsTrue(flow.TryStartDelivery());
+                Assert.IsTrue(adapter.BeginDelivery("relay-delivery-01", match.ActiveStrikerId, match.ActiveNonStrikerId));
                 Assert.IsTrue(adapter.HasActiveDelivery);
 
                 Assert.IsFalse(relay.LastRelayAccepted);
