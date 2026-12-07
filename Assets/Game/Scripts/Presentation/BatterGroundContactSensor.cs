@@ -11,14 +11,16 @@ namespace IPLLegends.Presentation
     public sealed class BatterGroundContactSensor : MonoBehaviour
     {
         [SerializeField] private LayerMask groundLayers = ~0;
-        private readonly HashSet<Collider> contacts = new HashSet<Collider>();
+        private readonly Dictionary<Collider, int> contacts = new Dictionary<Collider, int>();
 
         public bool IsGrounded => contacts.Count > 0;
         public event Action<bool> GroundedChanged;
 
+        private void OnDisable() => ClearGroundContacts();
+
         private void OnCollisionEnter(Collision collision)
         {
-            if (collision != null) RegisterGroundContact(collision.collider);
+            if (collision != null) EnsureGroundContact(collision.collider);
         }
 
         private void OnCollisionStay(Collision collision)
@@ -35,15 +37,26 @@ namespace IPLLegends.Presentation
         {
             if (!IsGroundLayer(groundCollider)) return false;
             bool wasGrounded = IsGrounded;
-            contacts.Add(groundCollider);
+            if (contacts.TryGetValue(groundCollider, out int count)) contacts[groundCollider] = count + 1;
+            else contacts.Add(groundCollider, 1);
             PublishIfChanged(wasGrounded);
             return true;
         }
 
+        private void EnsureGroundContact(Collider groundCollider)
+        {
+            if (!IsGroundLayer(groundCollider) || contacts.ContainsKey(groundCollider)) return;
+            bool wasGrounded = IsGrounded;
+            contacts.Add(groundCollider, 1);
+            PublishIfChanged(wasGrounded);
+        }
+
         public bool UnregisterGroundContact(Collider groundCollider)
         {
-            if (groundCollider == null || !contacts.Remove(groundCollider)) return false;
+            if (groundCollider == null || !contacts.TryGetValue(groundCollider, out int count)) return false;
             bool wasGrounded = true;
+            if (count <= 1) contacts.Remove(groundCollider);
+            else contacts[groundCollider] = count - 1;
             PublishIfChanged(wasGrounded);
             return true;
         }
