@@ -28,6 +28,7 @@ namespace IPLLegends.Presentation
         private string responsibleFielderId;
         private bool hasBroken;
 
+        public BattingEnd AttackedEnd => attackedEnd;
         public bool IsConfigured => bailA != null || bailB != null || stumpRoot != null;
         public bool HasBroken => hasBroken;
         public event Action<string, BattingEnd, double> WicketActuallyBroken;

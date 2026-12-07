@@ -102,3 +102,13 @@ Milestones are gated by tests and playable acceptance criteria. No complete-game
 - [ ] Execute 30 authored EditMode tests, thirteen fielding adapter/animation relay/wicket-break/crease sensor PlayMode tests and the existing PlayMode suite; wire the Unity match scene and validate on Android ARM64 offline.
 
 See [M33 implementation scope](M33_FIELDING_AND_CREASE_ADJUDICATION.md).
+
+
+## M33 — Fielding and crease adjudication (feature branch prototype)
+- [x] Deterministic running, catch and run-out evidence services connected to the existing delivery scoring path.
+- [x] Unity fielding evidence adapter, animation relay, ball-ground, crease-grounding and wicket-break sensor components.
+- [x] Unified Match Scene Evidence Controller validates shared adapter wiring, both batting ends, duplicate/missing sensors and animation relay references; signals when a settled delivery is ready for umpire/AI input.
+- [x] Authored targeted EditMode and PlayMode coverage for domain, scene evidence and configuration validation.
+- [ ] Create/wire the actual Match scene and prefabs; calibrate crease geometry, ground layers and wicket thresholds.
+- [ ] Execute Unity EditMode/PlayMode tests and Android ARM64 airplane-mode validation.
+- [ ] Complete a resumable live-innings checkpoint only after full scoring/session state export and restore is implemented.

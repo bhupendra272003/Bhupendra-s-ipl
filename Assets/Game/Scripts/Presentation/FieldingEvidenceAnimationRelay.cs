@@ -18,6 +18,7 @@ namespace IPLLegends.Presentation
         [SerializeField] private BattingEnd attackedEnd = BattingEnd.Striker;
         [SerializeField] private BattingEnd creaseEnd = BattingEnd.Striker;
 
+        public FieldingEvidenceSceneAdapter EvidenceAdapter => evidenceAdapter;
         public bool LastRelayAccepted { get; private set; }
 
         /// <summary>Place at the frame when the batter commits to running.</summary>

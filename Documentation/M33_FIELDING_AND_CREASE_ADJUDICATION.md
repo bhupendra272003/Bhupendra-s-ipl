@@ -106,3 +106,10 @@ These relay connections are still editor work because this repository currently 
 - Online multiplayer, cloud saves or remote AI.
 - Licensed IPL team marks, player likenesses or broadcast assets.
 - Claiming a complete playable cricket game before full match, tournament and career loops are validated.
+
+
+## Unified Match Scene Evidence Controller (composition layer)
+
+`UnifiedMatchSceneEvidenceController` is the scene-facing composition root for the M33 evidence stack. Assign one `MatchFlowCoordinator` and one `FieldingEvidenceSceneAdapter`, exactly two `BatterCreaseGroundingSensor` components (Striker and NonStriker), exactly two configured `WicketBreakStateSensor` components (Striker and NonStriker), and the batter/fielder `FieldingEvidenceAnimationRelay` components. The controller validates that both batting ends are represented once, each crease sensor has its safe-zone collider, both wicket sensors are also registered on the shared adapter, and every relay/sensor points to that same adapter. It reports actionable configuration errors instead of attempting to repair scene references silently.
+
+The controller subscribes to `MatchFlowCoordinator.StateChanged` idempotently and unsubscribes on disable. When the match flow reaches `AwaitingAdjudication` after the ball-settled event, it raises `DeliveryReadyForUmpireInput`; the caller must still supply the umpire/AI `DeliveryAdjudicationInput` through `TrySubmitSettledDelivery`. This intentional boundary prevents the scene controller from guessing batter runs, extras, or boundary calls. The adapter remains the only path from physical evidence to authoritative scoring. No committed Match scene exists yet, so this component is a reusable composition/validation layer but still requires Inspector wiring and Unity physics validation.

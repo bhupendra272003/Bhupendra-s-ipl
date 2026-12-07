@@ -38,6 +38,10 @@ namespace IPLLegends.Presentation
         private bool boundaryReached;
         private BoundaryResult? sceneBoundaryResult;
 
+        public MatchFlowCoordinator MatchFlow => matchFlow;
+        public BallGroundContactTracker BallGroundContact => ballGroundContact;
+        public BoundaryLineDetector BoundaryDetector => boundaryDetector;
+        public WicketBreakStateSensor[] WicketBreakSensors => wicketBreakSensors;
         public bool HasActiveDelivery => !string.IsNullOrWhiteSpace(deliveryId);
         public string ActiveDeliveryId => deliveryId;
         public BatterRunningState RunningState => batters;

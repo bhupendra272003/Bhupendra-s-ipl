@@ -18,6 +18,10 @@ namespace IPLLegends.Presentation
         private readonly Dictionary<string, bool> lastReportedByBatter = new Dictionary<string, bool>();
         private string observedDeliveryId;
 
+        public FieldingEvidenceSceneAdapter EvidenceAdapter => evidenceAdapter;
+        public BattingEnd End => end;
+        public bool HasSafeCreaseZone => safeCreaseZone != null;
+
         private void OnEnable()
         {
             Collider trigger = GetComponent<Collider>();
