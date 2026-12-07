@@ -67,6 +67,16 @@ namespace IPLLegends.Presentation
         {
             if (coordinator == null || string.IsNullOrWhiteSpace(cpuTeamId)) return;
 
+            if (IsCpuBattingTurn() &&
+                (coordinator.State == IPLLegends.Rules.MatchFlowState.AwaitingBatterChange ||
+                 coordinator.State == IPLLegends.Rules.MatchFlowState.AwaitingBatterAndBowlerChange))
+                TrySelectCpuBatter();
+
+            if (IsCpuBowlingTurn() &&
+                (coordinator.State == IPLLegends.Rules.MatchFlowState.AwaitingBowlerChange ||
+                 coordinator.State == IPLLegends.Rules.MatchFlowState.AwaitingBatterAndBowlerChange))
+                TrySelectCpuBowler();
+
             if (coordinator.State == IPLLegends.Rules.MatchFlowState.ReadyForDelivery &&
                 IsCpuBowlingTurn() && !attemptedBowlingThisTurn &&
                 Time.unscaledTime >= nextBowlingDecisionTime)
@@ -104,6 +114,20 @@ namespace IPLLegends.Presentation
 
         private bool IsCpuBowlingTurn() =>
             string.Equals(coordinator.CurrentBowlingTeamId, cpuTeamId, System.StringComparison.Ordinal);
+
+        private void TrySelectCpuBatter()
+        {
+            if (!coordinator.TryGetNextCpuBatter(out PlayerRecord replacement)) return;
+            if (!coordinator.SetNextBatter(replacement.playerId, replacement.displayName))
+                Debug.LogWarning("CPU batter substitution was rejected by the authoritative match flow.");
+        }
+
+        private void TrySelectCpuBowler()
+        {
+            if (!coordinator.TryGetNextCpuBowler(out PlayerRecord replacement)) return;
+            if (!coordinator.SetNextBowler(replacement.playerId, replacement.displayName))
+                Debug.LogWarning("CPU bowler substitution was rejected by the authoritative match flow.");
+        }
 
         private void TryReleaseCpuDelivery()
         {
@@ -161,6 +185,9 @@ namespace IPLLegends.Presentation
             // The contact controller evaluates timing against the same 0.14 s lead by default.
             // Queue once inside a narrow window; never force a collision or award a score.
             if (timeToContact > shotInputLeadSeconds || timeToContact < -0.04f)
+                return;
+            Vector3 closestPoint = body.position + body.velocity * Mathf.Max(0f, timeToContact);
+            if ((batterContactPoint.position - closestPoint).sqrMagnitude > 0.75f)
                 return;
 
             PlayerRecord batter = coordinator.ActiveStriker;
