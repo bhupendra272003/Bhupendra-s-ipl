@@ -105,7 +105,15 @@ namespace IPLLegends.Presentation
             GUILayout.Label("Career: "+c.careerName);
             RenderSquad(c);
             RenderPlayingXI(c);
-            if(GUILayout.Button("CONTINUE TO MATCH SETUP",GUILayout.Height(50))) SceneNavigator.Load(Setup);
+            if(GUILayout.Button("CONTINUE TO MATCH SETUP",GUILayout.Height(50)))
+            {
+                CareerSave latest = saves.LoadCareer(c.careerId);
+                PlayingXIValidationResult xi = latest == null
+                    ? new PlayingXIValidationResult()
+                    : PlayingXISelectionPolicy.Validate(latest, latest.playingXI);
+                if (xi.IsValid) SceneNavigator.Load(Setup);
+                else message = "Save a valid Playing XI before continuing: " + string.Join(" ", xi.Errors);
+            }
             if(GUILayout.Button("CHANGE CAREER")) SceneNavigator.Load(Hub);
         }
         private void RenderPlayingXI(CareerSave career)
@@ -129,6 +137,8 @@ namespace IPLLegends.Presentation
             }
 
             List<PlayerRecord> squad = squads.GetSquad(career.careerId);
+            selectedXiIds.RemoveAll(id => squad.Find(p => p != null && p.playerId == id) == null);
+            ClearInvalidAssignments();
             GUILayout.Space(14);
             GUILayout.Label("PLAYING XI SELECTION", GUI.skin.box);
             GUILayout.Label("Choose exactly 11 contracted players. The four-overseas-player limit is checked when saving.");
