@@ -356,11 +356,13 @@ namespace IPLLegends.Rules
 
             CatchDecision catchDecision = CatchAdjudicationService.Resolve(deliveryId, catchEvidence, input.call);
             string activeStrikerId = batters == null ? input.strikerId : batters.StrikerId;
+            if (catchDecision.IsOut && input.boundary != BoundaryResult.None)
+                catchDecision = new CatchDecision { IsOut = false, Reason = "A completed boundary cannot be overwritten by a catch." };
             if (catchDecision.IsOut && catchDecision.BatterId != activeStrikerId)
                 catchDecision = new CatchDecision { IsOut = false, Reason = "Catch evidence identifies a batter other than the striker." };
 
             RunOutDecision runOutDecision = null;
-            if (!catchDecision.IsOut && batters != null)
+            if (!catchDecision.IsOut && input.boundary == BoundaryResult.None && batters != null)
                 runOutDecision = runOutService.Resolve(deliveryId, batters, wicketBreak, groundingEvidence);
 
             // Copy the umpire input: adjudication must not mutate caller-owned delivery evidence.
