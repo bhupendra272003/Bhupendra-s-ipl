@@ -107,13 +107,33 @@ namespace IPLLegends.Presentation
 
         private bool IsGrounded()
         {
-            Vector3 origin = transform.position + Vector3.up * 0.15f;
-            return Physics.Raycast(origin, Vector3.down, groundProbeDistance + 0.15f,
+            Vector3 origin = transform.position + Vector3.up * 0.9f;
+            return Physics.Raycast(origin, Vector3.down, groundProbeDistance,
                 groundLayers, QueryTriggerInteraction.Ignore);
         }
 
         private void FixedUpdate()
         {
+            double now = Time.timeAsDouble;
+            if (physicalDiveActive)
+            {
+                if (now >= physicalDiveEndsAt)
+                {
+                    physicalDiveActive = false;
+                    physicalDiveRecoveryEndsAt = now + Mathf.Max(0.05f, physicalDiveRecoveryDuration);
+                    if (animationBridge != null) animationBridge.SetMovement(0f, false);
+                    return;
+                }
+
+                if (body != null && !body.isKinematic)
+                {
+                    Vector3 step = physicalDiveDirection * Mathf.Max(moveSpeed, 0.1f) *
+                        Mathf.Max(1f, physicalDiveSpeedMultiplier) * Time.fixedDeltaTime;
+                    body.MovePosition(body.position + step);
+                }
+                return;
+            }
+            if (now < physicalDiveRecoveryEndsAt) return;
             if (!chasing || (ballTarget == null && !hasPositionTarget)) return;
             Vector3 targetPosition = ballTarget != null ? ballTarget.position : positionTarget;
             Vector3 offset = targetPosition - transform.position;
