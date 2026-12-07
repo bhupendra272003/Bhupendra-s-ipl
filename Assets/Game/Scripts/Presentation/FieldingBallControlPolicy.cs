@@ -23,6 +23,19 @@ namespace IPLLegends.Presentation
             return recoveryWindowActive && !alreadyPlayed && currentTime >= recoveryEndsAt;
         }
 
+        public static bool TryCalculatePressureAdjustedAccuracy(float baseAccuracy, float pressure,
+            float maximumPenalty, out float adjustedAccuracy)
+        {
+            adjustedAccuracy = 0f;
+            if (!IsFinite(baseAccuracy) || !IsFinite(pressure) || !IsFinite(maximumPenalty) ||
+                baseAccuracy < 0f || baseAccuracy > 100f || pressure < 0f || pressure > 1f ||
+                maximumPenalty < 0f || maximumPenalty > 100f)
+                return false;
+
+            adjustedAccuracy = Mathf.Clamp(baseAccuracy - pressure * maximumPenalty, 0f, 100f);
+            return true;
+        }
+
         public static bool CanStartDiveBurst(bool hasActiveChase, float distanceToTarget,
             float triggerDistance, double currentTime, double nextAllowedTime)
         {
