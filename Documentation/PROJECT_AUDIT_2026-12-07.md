@@ -8,7 +8,7 @@ This is a fresh GitHub static audit of source, branch history, pull requests, sc
 - Default branch: `main`
 - Working branch: `feature/m66-combined-gameplay-ai`
 - Latest audited commit before this report: M68 scene validator commit.
-- GitHub compare currently reports the working branch as **834 commits ahead and 7 behind main**. This is a large divergent history, not a simple seven-commit feature branch. Do not merge this branch directly to main or rebase/force-push without inspecting the full commit graph and preserving all feature work.
+- The latest GitHub compare check during this recheck reported the working branch as **835 commits ahead and 7 behind main** (the count increases with each feature-branch commit). This is a large divergent history, not a simple seven-commit feature branch. Do not merge this branch directly to main or rebase/force-push without inspecting the full commit graph and preserving all feature work.
 - PR #56 (M65) and PR #57 (M66) remain draft PRs in a stacked feature-branch chain. PR #57 targets the M65 feature branch, not main.
 - Feature branch tree: 353 entries, 186 C# source files, 5 Unity scenes, 73 authored test source files.
 - Asset inventory currently has 0 FBX/OBJ/Blend models, 0 animation clips/controllers, 0 audio files, 0 prefabs and 0 material assets.
