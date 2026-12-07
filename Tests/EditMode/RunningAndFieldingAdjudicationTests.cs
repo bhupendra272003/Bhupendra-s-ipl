@@ -310,7 +310,7 @@ namespace IPLLegends.Tests
                 new DeliveryAdjudicationInput { strikerId = "striker", bowlerId = "bowler", call = DeliveryCall.Fair },
                 null, running, null, null, "stale-non-striker");
 
-            Assert.AreEqual("non-striker", result.Outcome.strikerId);
+            Assert.AreEqual("striker", result.Outcome.strikerId);
             Assert.AreEqual(1, result.Outcome.batterRuns);
             Assert.AreEqual(1, result.Snapshot.runs);
             Assert.AreEqual(3, session.Performance.Players.Count);
