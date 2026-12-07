@@ -245,6 +245,10 @@ namespace IPLLegends.EditorTools
                 SetPrivateString(fielderRelays[i], "fielderId", "fielder_" + (i + 1).ToString("00"));
             }
 
+            Object[] fieldingControllerObjects = new Object[fieldingControllers.Length];
+            for (int i = 0; i < fieldingControllers.Length; i++)
+                fieldingControllerObjects[i] = fieldingControllers[i];
+
             GameObject matchObject = new GameObject("MatchFlowCoordinator");
             matchObject.transform.SetParent(systems.transform, false);
             FieldingPositioningCoordinator positioning = matchObject.AddComponent<FieldingPositioningCoordinator>();
