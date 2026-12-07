@@ -4,7 +4,7 @@ This batch extends the M69 CPU opponent source integration. All new gameplay cod
 
 ## M70 — Running intent and batter movement
 - Adds a conservative single-run decision policy using shot timing quality, outgoing speed, wickets lost, nearest fielder clearance and a boundary-likely guard.
-- CPU batting evaluates run intent only after a real bat/ball contact event.
+- CPU batting evaluates run intent only after a real bat/ball contact event; human run-button intent is also routed into the same delivery-scoped evidence adapter.
 - Adds two batter motion controllers to move the graybox batter proxies between the safe crease zones while the evidence adapter reports a live running attempt.
 - The runner latches its destination for the duration of an attempt; the evidence adapter remains responsible for counting a completed run from both batters' grounding evidence.
 - Adds EditMode tests for the run-intent policy.
@@ -13,6 +13,7 @@ This batch extends the M69 CPU opponent source integration. All new gameplay cod
 
 ## M71 — Fielding scene integration
 - Adds a ball-control component and hand anchor to each of the eleven generated fielder proxies.
+- Adds an offline fielder action director: during a live run it targets the nearer wicket after controlled possession; otherwise it returns the ball toward the bowler end. Actual wicket breaks remain physical evidence.
 - Enables controlled automatic collection and physical possession/throw evidence through the existing `FielderBallControlController` and `FieldingEvidenceSceneAdapter`.
 - Applies selected XI attributes to both chase movement and collection/keeper behavior.
 - Extends the scene validator to require eleven chase controllers and eleven controlled fielders.
@@ -48,7 +49,7 @@ This batch extends the M69 CPU opponent source integration. All new gameplay cod
 **Boundary:** These are procedural graybox primitives, not final licensed/original skinned models, stadium art, textures, motion-captured animations, or optimized production assets. The committed scene still needs to be rebuilt from the editor builder.
 
 ## M76 — Offline commentary voice wiring
-- Adds a commentary presenter and Android offline text-to-speech controller to the generated match scene.
+- Adds a commentary presenter, visible on-screen commentary/feed/language overlay and Android offline text-to-speech controller to the generated match scene.
 - Uses the existing offline-only Hindi/English voice availability checks; text commentary remains the fallback.
 - Wires commentary into the authoritative match coordinator and extends the scene validator.
 
