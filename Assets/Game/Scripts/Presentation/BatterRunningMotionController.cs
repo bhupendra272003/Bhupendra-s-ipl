@@ -17,6 +17,8 @@ namespace IPLLegends.Presentation
         [SerializeField, Min(0.05f)] private float arrivalRadius = 0.16f;
 
         private Rigidbody body;
+        private bool wasRunning;
+        private Collider activeTargetZone;
 
         private void Awake()
         {
@@ -35,14 +37,22 @@ namespace IPLLegends.Presentation
                 evidenceAdapter.RunningState == null ||
                 evidenceAdapter.RunningState.AttemptState != RunningAttemptState.Running)
             {
+                wasRunning = false;
+                activeTargetZone = null;
                 return;
             }
 
-            Collider currentSafe = FindNearestSafeZone();
-            Collider destination = currentSafe == strikerSafeZone ? nonStrikerSafeZone : strikerSafeZone;
-            if (destination == null) return;
+            // Latch the opposite crease at the beginning of each attempt. Recomputing the
+            // nearest end every frame would reverse direction after crossing the midpoint.
+            if (!wasRunning)
+            {
+                Collider currentSafe = FindNearestSafeZone();
+                activeTargetZone = currentSafe == strikerSafeZone ? nonStrikerSafeZone : strikerSafeZone;
+                wasRunning = true;
+            }
+            if (activeTargetZone == null) return;
 
-            Vector3 target = destination.bounds.center - new Vector3(0f, 0.08f, 0f);
+            Vector3 target = activeTargetZone.bounds.center - new Vector3(0f, 0.08f, 0f);
             target.y = body != null ? body.position.y : transform.position.y;
             Vector3 current = body != null ? body.position : transform.position;
             Vector3 next = Vector3.MoveTowards(current, target, runningSpeed * Time.fixedDeltaTime);
