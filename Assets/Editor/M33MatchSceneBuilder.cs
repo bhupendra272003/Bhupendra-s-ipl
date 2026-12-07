@@ -183,9 +183,15 @@ namespace IPLLegends.EditorTools
                 fielderBody.isKinematic = true;
                 CapsuleCollider fielderCollider = fielder.AddComponent<CapsuleCollider>();
                 fielderCollider.height = 1.8f;
+                FielderAnimationBridge animation = fielder.AddComponent<FielderAnimationBridge>();
                 FielderChaseController chase = fielder.AddComponent<FielderChaseController>();
                 SetObject(chase, "ballTarget", ball.transform);
                 SetObject(chase, "body", fielderBody);
+                GameObject handAnchorObject = new GameObject("Ball Hand Anchor");
+                handAnchorObject.transform.SetParent(fielder.transform, false);
+                handAnchorObject.transform.localPosition = new Vector3(0.36f, 0.22f, 0.28f);
+                FielderBallControlController ballControl = fielder.AddComponent<FielderBallControlController>();
+                ballControl.Configure(ball, adapter, chase, handAnchorObject.transform);
                 fieldingControllers[i] = chase;
                 fieldingPositions[i] = fielder.transform;
             }
@@ -230,6 +236,14 @@ namespace IPLLegends.EditorTools
             SetObject(adapter, "legalitySensor", legalitySensor);
             SetObject(adapter, "boundaryDetector", boundaryDetector);
             SetArray(adapter, "wicketBreakSensors", new Object[] { strikerWicketSensor, nonStrikerWicketSensor });
+            for (int i = 0; i < fieldingControllers.Length; i++)
+            {
+                FielderChaseController chase = fieldingControllers[i];
+                if (chase == null) continue;
+                FielderBallControlController control = chase.GetComponent<FielderBallControlController>();
+                Transform hand = chase.transform.Find("Ball Hand Anchor");
+                if (control != null && hand != null) control.Configure(ball, adapter, chase, hand);
+            }
 
             BatterCreaseGroundingSensor strikerCrease = CreateCreaseSensor("StrikerEnd_CreaseEvidence",
                 pitch.transform, new Vector3(0f, 0.5f, 9.0f), BattingEnd.Striker, adapter);
