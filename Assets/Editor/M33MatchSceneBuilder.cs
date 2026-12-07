@@ -18,10 +18,10 @@ namespace IPLLegends.EditorTools
     public static class M33MatchSceneBuilder
     {
         private const string SceneFolder = "Assets/Scenes";
-        private const string ScenePath = SceneFolder + "/M33_MatchScene.unity";
+        private const string ScenePath = SceneFolder + "/IPLLegends_Match_Blockout.unity";
         private const int DefaultLayer = 0;
 
-        [MenuItem("IPLLegends/M33/Build Match Scene Graybox")]
+        [MenuItem("IPLLegends/M46/Rebuild Registered Match Blockout Scene")]
         public static void BuildMatchScene()
         {
             if (File.Exists(ScenePath) &&
