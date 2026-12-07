@@ -107,3 +107,7 @@ Adjudicated match outcomes now feed player batting, bowling and fielding records
 
 ## M33 fielding and crease evidence (feature branch)
 The M33 prototype includes delivery-scoped fielding evidence and a `UnifiedMatchSceneEvidenceController` composition layer. The controller validates that the same adapter is used by both crease sensors, both wicket-break sensors and the configured animation relays. It signals when the ball has settled but deliberately requires umpire/AI input before scoring. See [M33 fielding and crease adjudication](Documentation/M33_FIELDING_AND_CREASE_ADJUDICATION.md). The code and tests are on the open draft PR; actual Match scene wiring and Unity/device validation remain pending.
+
+
+## Generate the M33 Match scene graybox
+An Editor-only scene builder is available at `Assets/Editor/M33MatchSceneBuilder.cs`. Open the project in Unity 6 LTS, wait for script compilation, then run **IPLLegends → M33 → Build Match Scene Graybox**. It creates `Assets/Scenes/M33_MatchScene.unity` with a pitch/ground blockout, ball physics, bowling launch markers, placeholder batter/fielders, both wicket and crease evidence rigs, four boundary trigger segments, the fielding evidence adapter and the unified scene controller. The generated scene is a wiring scaffold, not final art or a playable match: UI panels, player rigs/animations, fielder hand/throw triggers, camera polish, physical tuning and Unity validation remain required. Commit the generated scene and its Unity-created `.meta` files after inspecting them in the Editor.
