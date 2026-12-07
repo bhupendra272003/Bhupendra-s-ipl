@@ -19,6 +19,8 @@ namespace IPLLegends.Presentation
         [SerializeField, Min(0)] private int targetRuns;
         [SerializeField] private string battingTeam = "HOME";
         [SerializeField] private string bowlingTeam = "AWAY";
+        private string battingTeamDisplayName = "HOME";
+        private string bowlingTeamDisplayName = "AWAY";
         [SerializeField] private string strikerId = "batter_01";
         [SerializeField] private string nonStrikerId = "batter_02";
         [SerializeField] private string bowlerId = "bowler_01";
@@ -117,10 +119,20 @@ namespace IPLLegends.Presentation
             if (striker == null || nonStriker == null || bowler == null || !PlayingXISelectionPolicy.CanBowl(bowler))
                 return false;
 
+            var matchPlayerIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (PlayerRecord player in data.firstBattingXI)
+                if (player == null || string.IsNullOrWhiteSpace(player.playerId) || !matchPlayerIds.Add(player.playerId))
+                    return false;
+            foreach (PlayerRecord player in data.secondBattingXI)
+                if (player == null || string.IsNullOrWhiteSpace(player.playerId) || !matchPlayerIds.Add(player.playerId))
+                    return false;
+
             inningsOvers = data.oversPerInnings;
             matchId = data.matchId;
             battingTeam = data.firstBattingTeamId;
             bowlingTeam = data.secondBattingTeamId;
+            battingTeamDisplayName = data.firstBattingTeamName;
+            bowlingTeamDisplayName = data.secondBattingTeamName;
             strikerId = striker.playerId;
             strikerName = striker.displayName;
             nonStrikerId = nonStriker.playerId;
@@ -453,6 +465,9 @@ namespace IPLLegends.Presentation
             string previousBattingTeam = battingTeam;
             battingTeam = bowlingTeam;
             bowlingTeam = previousBattingTeam;
+            string previousBattingTeamName = battingTeamDisplayName;
+            battingTeamDisplayName = bowlingTeamDisplayName;
+            bowlingTeamDisplayName = previousBattingTeamName;
             strikerId = nextStrikerId;
             strikerName = string.IsNullOrWhiteSpace(nextStrikerName) ? nextStrikerId : nextStrikerName;
             nonStrikerId = nextNonStrikerId;
@@ -615,7 +630,7 @@ namespace IPLLegends.Presentation
             InningsSnapshot score = matchSession.CurrentScore;
             hudPresenter.Render(new MatchHudState
             {
-                battingTeam = battingTeam, bowlingTeam = bowlingTeam,
+                battingTeam = battingTeamDisplayName, bowlingTeam = bowlingTeamDisplayName,
                 runs = score.runs, wickets = score.wickets, legalBalls = score.legalBalls,
                 target = score.target, totalOvers = score.totalOvers,
                 strikerName = strikerName, nonStrikerName = nonStrikerName, bowlerName = bowlerName,
