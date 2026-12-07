@@ -94,6 +94,22 @@ namespace IPLLegends.Tests
             StringAssert.Contains("Resolve or cancel", controller.LastMessage);
         }
 
+        [Test]
+        public void ConfirmedRunOutCanTerminateAnActiveRunWithoutAddingManualRuns()
+        {
+            Assert.IsTrue(adapter.ReportRunStarted());
+            Assert.IsTrue(adapter.ReportCreaseGrounding("batter_01", BattingEnd.Striker, false));
+            Assert.IsTrue(adapter.ReportWicketActuallyBroken("fielder_01", BattingEnd.Striker, true));
+            WicketBreakEvidence wicket = (WicketBreakEvidence)GetField(adapter, "wicketBreak");
+            wicket.timestamp += 1.0;
+
+            SettleBall();
+            Assert.IsTrue(controller.SubmitRuns(1), controller.LastMessage);
+            Assert.AreEqual(0, match.Score.runs, "A run-out decision must not be combined with a manually selected batter run.");
+            Assert.AreEqual(1, match.Score.wickets);
+            Assert.AreEqual(MatchFlowState.AwaitingBatterChange, match.State);
+        }
+
         private void SettleBall()
         {
             MethodInfo method = typeof(MatchFlowCoordinator).GetMethod(
