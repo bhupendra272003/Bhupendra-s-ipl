@@ -17,6 +17,23 @@ namespace IPLLegends.Presentation
         public string LastMessage { get; private set; } = "Waiting for a settled delivery.";
         public event Action<string> MessageChanged;
 
+        /// <summary>
+        /// True only while a settled delivery has no unresolved run, completed run or boundary.
+        /// The adjudicator remains responsible for checking whether the selected dismissal is legal.
+        /// </summary>
+        public bool CanSubmitNonFieldingDismissal
+        {
+            get
+            {
+                return matchFlow != null && evidenceAdapter != null &&
+                    matchFlow.State == MatchFlowState.AwaitingAdjudication &&
+                    evidenceAdapter.HasActiveDelivery && evidenceAdapter.RunningState != null &&
+                    evidenceAdapter.RunningState.AttemptState != RunningAttemptState.Running &&
+                    evidenceAdapter.RunningState.CompletedRuns == 0 &&
+                    !evidenceAdapter.SceneBoundaryResult.HasValue;
+            }
+        }
+
         public bool SubmitDot() => Submit(DeliveryCall.Fair, BoundaryResult.None, 0, ExtraType.None, 0);
         public bool SubmitRuns(int runs) => Submit(DeliveryCall.Fair, BoundaryResult.None, runs, ExtraType.None, 0);
         public bool SubmitBoundary(BoundaryResult boundary) => Submit(DeliveryCall.Fair, boundary, 0, ExtraType.None, 0);

@@ -128,3 +128,7 @@ M33 includes a configurable per-over competition-rule evidence tracker and a del
 
 ### M33 lifecycle and dismissal follow-up
 The match-flow coordinator now creates a stable delivery ID and derives over identity from legal-ball progress. Fielding, legality and competition-rule systems share that ID; unresolved rule observations are cancelled without incrementing the bouncer counter. The graybox builder wires the competition-rule bridge to the ball legality sensor. The umpire controller exposes validated Bowled/LBW/Stumped/Hit Wicket methods; physical rule-observation sources and HUD buttons remain pending.
+
+
+### M33 umpire dismissal controls
+The generated scorekeeper panel includes Bowled, LBW, Stumped and Hit Wicket controls. They are enabled only for an eligible settled delivery with no unresolved running attempt, completed runs or boundary evidence. Caught and run-out remain evidence-only dismissals. The authoritative delivery adjudicator validates dismissal legality.

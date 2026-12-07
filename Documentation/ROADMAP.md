@@ -140,3 +140,11 @@ See [M33 implementation scope](M33_FIELDING_AND_CREASE_ADJUDICATION.md).
 - [x] Add validated Bowled, LBW, Stumped and Hit Wicket submission methods while keeping caught/run-out evidence-only.
 - [ ] Connect real bowling-action and fielder-position sensors; add dismissal controls to the generated touch HUD.
 - [ ] Run Unity compilation, EditMode/PlayMode tests and generated-scene validation.
+
+
+### M33 umpire dismissal HUD follow-up
+- Render dedicated Bowled, LBW, Stumped and Hit Wicket buttons in the generated umpire panel.
+- Gate button interactability on a settled active delivery with no unresolved running attempt, completed runs or boundary evidence.
+- Keep caught and run-out decisions exclusively on the physical fielding-evidence path; DeliveryAdjudicator remains authoritative for dismissal legality.
+- Add EditMode coverage for dismissal-control eligibility.
+- Unity compilation and test execution remain pending.

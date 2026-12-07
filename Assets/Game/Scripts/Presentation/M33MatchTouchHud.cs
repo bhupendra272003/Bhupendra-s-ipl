@@ -29,6 +29,7 @@ namespace IPLLegends.Presentation
         private Slider powerSlider;
         private RectTransform pitchPad;
         private bool runHeld;
+        private Button[] dismissalButtons;
         private GameObject nextBatterButton;
         private GameObject nextBowlerButton;
         private int replacementBatterNumber = 3;
@@ -123,7 +124,7 @@ namespace IPLLegends.Presentation
                 new Vector2(145f, -10f), new Vector2(250f, 76f), SelectNextBowler).gameObject;
 
             umpireGroup = MakePanel("UmpireAdjudicationControls", transform, new Vector2(0.5f, 0.5f),
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(780f, 330f));
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(780f, 410f));
             Text umpireTitle = MakeText("UmpireTitle", umpireGroup.transform, new Vector2(0.5f, 1f),
                 new Vector2(0.5f, 1f), new Vector2(0f, -26f), new Vector2(700f, 48f), 24, TextAnchor.MiddleCenter);
             umpireTitle.text = "UMPIRE / SCOREKEEPER  •  REVIEW THE DELIVERY";
@@ -152,6 +153,21 @@ namespace IPLLegends.Presentation
             for (int i = 0; i < extraLabels.Length; i++)
                 AddButton(extraLabels[i], umpireGroup.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
                     new Vector2(116f + i * 142f, -184f), new Vector2(128f, 62f), extraActions[i]);
+            string[] dismissalLabels = { "BOWLED", "LBW", "STUMPED", "HIT WICKET" };
+            UnityEngine.Events.UnityAction[] dismissalActions =
+            {
+                () => SubmitUmpire(umpireController.SubmitBowled()),
+                () => SubmitUmpire(umpireController.SubmitLBW()),
+                () => SubmitUmpire(umpireController.SubmitStumped()),
+                () => SubmitUmpire(umpireController.SubmitHitWicket())
+            };
+            dismissalButtons = new Button[dismissalLabels.Length];
+            for (int i = 0; i < dismissalLabels.Length; i++)
+                dismissalButtons[i] = AddButton(dismissalLabels[i], umpireGroup.transform,
+                    new Vector2(0f, 1f), new Vector2(0f, 1f),
+                    new Vector2(12f + i * 192f, -258f), new Vector2(174f, 58f), dismissalActions[i]);
+            RefreshDismissalControls();
+
             umpireStatusLabel = MakeText("UmpireStatus", umpireGroup.transform, new Vector2(0.5f, 0f),
                 new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(730f, 42f), 16, TextAnchor.MiddleCenter);
             umpireStatusLabel.text = "Catch, run-out and boundary evidence is checked automatically";
@@ -217,6 +233,7 @@ namespace IPLLegends.Presentation
             nextBowlerButton.SetActive(state == MatchFlowState.AwaitingBowlerChange ||
                                        state == MatchFlowState.AwaitingBatterAndBowlerChange);
             umpireGroup.SetActive(state == MatchFlowState.AwaitingAdjudication);
+            RefreshDismissalControls();
             phaseLabel.text = state == MatchFlowState.ReadyForDelivery ? "BOWLING  •  SET YOUR DELIVERY" :
                 state == MatchFlowState.BallInFlight ? "BATTING  •  TIME YOUR SHOT" :
                 state == MatchFlowState.AwaitingAdjudication ? "BALL SETTLED  •  UMPIRE DECISION REQUIRED" :
@@ -234,6 +251,15 @@ namespace IPLLegends.Presentation
         private void HandleUmpireMessage(string message)
         {
             if (umpireStatusLabel != null) umpireStatusLabel.text = message;
+            RefreshDismissalControls();
+        }
+
+        private void RefreshDismissalControls()
+        {
+            if (dismissalButtons == null) return;
+            bool canDismiss = umpireController != null && umpireController.CanSubmitNonFieldingDismissal;
+            for (int i = 0; i < dismissalButtons.Length; i++)
+                if (dismissalButtons[i] != null) dismissalButtons[i].interactable = canDismiss;
         }
 
         private void SelectNextBatter()

@@ -110,6 +110,20 @@ namespace IPLLegends.Tests
             Assert.AreEqual(MatchFlowState.AwaitingBatterChange, match.State);
         }
 
+        [Test]
+        public void NonFieldingDismissalControlsOnlyEnableForEligibleSettledDelivery()
+        {
+            Assert.IsFalse(controller.CanSubmitNonFieldingDismissal,
+                "Dismissal controls must stay disabled while the ball is in flight.");
+
+            SettleBall();
+            Assert.IsTrue(controller.CanSubmitNonFieldingDismissal);
+
+            Assert.IsTrue(adapter.ReportRunStarted());
+            Assert.IsFalse(controller.CanSubmitNonFieldingDismissal,
+                "An unresolved running attempt must disable manual non-fielding dismissals.");
+        }
+
         private void SettleBall()
         {
             MethodInfo method = typeof(MatchFlowCoordinator).GetMethod(
