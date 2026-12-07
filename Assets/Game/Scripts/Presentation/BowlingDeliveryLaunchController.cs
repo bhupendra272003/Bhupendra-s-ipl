@@ -29,6 +29,8 @@ namespace IPLLegends.Presentation
         [SerializeField, Min(0f)] private float spinStrength = 24f;
         [SerializeField] private bool resetBallOnEnable = true;
 
+        public CricketBallPhysics Ball => ball;
+
         public event Action<BowlingDeliveryCommand> DeliveryLaunched;
         public event Action<Collision> BallContact;
         public event Action<Vector3> BallSettled;
