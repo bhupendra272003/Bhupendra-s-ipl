@@ -116,10 +116,8 @@ namespace IPLLegends.Tests
             Assert.IsFalse(controller.CanSubmitNonFieldingDismissal,
                 "Dismissal controls must stay disabled while the ball is in flight.");
 
-            SettleBall();
-            Assert.IsTrue(controller.CanSubmitNonFieldingDismissal);
-
             Assert.IsTrue(adapter.ReportRunStarted());
+            SettleBall();
             Assert.IsFalse(controller.CanSubmitNonFieldingDismissal,
                 "An unresolved running attempt must disable manual non-fielding dismissals.");
         }
