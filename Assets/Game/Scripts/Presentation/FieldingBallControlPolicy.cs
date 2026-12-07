@@ -38,6 +38,20 @@ namespace IPLLegends.Presentation
                     currentTime, nextAllowedTime);
         }
 
+        public static bool CanAttemptLowBallDive(bool hasBallContext, float ballHeight,
+            float maximumHeight, float distanceToBall, float maximumDistance,
+            float ballSpeed, float maximumBallSpeed)
+        {
+            if (!IsFinite(ballHeight) || !IsFinite(maximumHeight) ||
+                !IsFinite(distanceToBall) || !IsFinite(maximumDistance) ||
+                !IsFinite(ballSpeed) || !IsFinite(maximumBallSpeed) ||
+                maximumHeight < 0f || maximumDistance <= 0f || maximumBallSpeed < 0f ||
+                distanceToBall < 0f || ballSpeed < 0f)
+                return false;
+            return hasBallContext && ballHeight >= 0f && ballHeight <= maximumHeight &&
+                distanceToBall <= maximumDistance && ballSpeed <= maximumBallSpeed;
+        }
+
         /// <summary>
         /// Selects a forward relay fielder inside the ball-to-wicket corridor. Lowest lateral
         /// deviation wins; array order is the deterministic tie-break.
