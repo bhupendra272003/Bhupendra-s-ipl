@@ -38,12 +38,13 @@ namespace IPLLegends.Presentation
         private static int selectedOvers = 20;
         private readonly CareerSaveService saves = new CareerSaveService();
         private List<CareerSave> careers = new List<CareerSave>();
+        private CareerSave activeCareer;
         private string careerName = "My IPL Career", franchiseName = "My Franchise", shortName = "MYFC";
         private string city = "Udaipur", groundId = "home-ground", groundName = "Home Stadium";
         private string message = "";
         private Vector2 scroll;
 
-        private void Start() { Refresh(); }
+        private void Start() { Refresh(); activeCareer = LoadSelectedCareer(); }
 
         private void OnGUI()
         {
@@ -81,12 +82,12 @@ namespace IPLLegends.Presentation
             shortName=Field("Short name (max 5)",shortName); city=Field("City",city);
             groundId=Field("Home ground ID",groundId); groundName=Field("Home ground name",groundName);
             if (GUILayout.Button("CREATE & SAVE FRANCHISE",GUILayout.Height(48))) CreateCareer();
-            GUILayout.Space(16); GUILayout.Label("SAVED CAREERS",GUI.skin.box); Refresh();
+            GUILayout.Space(16); GUILayout.Label("SAVED CAREERS",GUI.skin.box);
             if (careers.Count==0) GUILayout.Label("No saved careers yet.");
             foreach (var c in careers)
                 if (c!=null && c.franchise!=null && c.franchise.branding!=null &&
                     GUILayout.Button(c.careerName+"  •  "+c.franchise.branding.franchiseName,GUILayout.Height(42)))
-                { selectedCareerId=c.careerId; SceneNavigator.Load(Teams); }
+                { selectedCareerId=c.careerId; activeCareer=c; SceneNavigator.Load(Teams); }
             if (GUILayout.Button("MAIN MENU")) SceneNavigator.Load("IPLLegends_MainMenu");
         }
 
@@ -142,10 +143,11 @@ namespace IPLLegends.Presentation
                     homeGroundId=groundId, homeGroundName=groundName, homeGroundCity=city };
                 FranchiseRecord franchise=FranchiseService.CreateFranchise(branding,1000000000L,800000000L,100000000L,FranchiseAcquisitionType.Created);
                 CareerSave career=saves.CreateCareer(careerName,GameMode.FranchiseAuction,"IPL-2026",franchise);
-                selectedCareerId=career.careerId; Refresh(); SceneNavigator.Load(Teams);
+                selectedCareerId=career.careerId; activeCareer=career; Refresh(); SceneNavigator.Load(Teams);
             } catch(Exception ex) { message="Could not save career: "+ex.Message; }
         }
         private void Refresh() { try { careers=saves.ListCareers(); } catch(Exception ex) { message="Career save error: "+ex.Message; } if(careers==null) careers=new List<CareerSave>(); }
-        private CareerSave SelectedCareer() { if(string.IsNullOrEmpty(selectedCareerId)) return null; try{return saves.LoadCareer(selectedCareerId);}catch(Exception ex){message=ex.Message;return null;} }
+        private CareerSave SelectedCareer() { if(activeCareer!=null && activeCareer.careerId==selectedCareerId) return activeCareer; activeCareer=LoadSelectedCareer(); return activeCareer; }
+        private CareerSave LoadSelectedCareer() { if(string.IsNullOrEmpty(selectedCareerId)) return null; try{return saves.LoadCareer(selectedCareerId);}catch(Exception ex){message=ex.Message;return null;} }
     }
 }
