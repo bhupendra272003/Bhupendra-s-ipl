@@ -16,17 +16,20 @@ namespace IPLLegends.Application
     /// <summary>Applies deterministic end-of-season age, contract, fitness and staff progression.</summary>
     public static class CareerSeasonProgressionService
     {
-        public static SeasonAdvanceResult AdvanceSeason(CareerSave career)
+        public static SeasonAdvanceResult AdvanceSeason(CareerSave career, int expectedSeasonNumber)
         {
             if (career == null || career.franchise == null || career.franchise.finance == null)
                 throw new ArgumentException("A valid career and franchise finance record are required.", nameof(career));
-            if (career.currentSeasonNumber < 1)
-                throw new InvalidOperationException("Career season number must be positive.");
+            if (expectedSeasonNumber < 1)
+                throw new ArgumentOutOfRangeException(nameof(expectedSeasonNumber), "Expected season number must be positive.");
+            if (career.currentSeasonNumber != expectedSeasonNumber)
+                throw new InvalidOperationException("Season advance request is stale. Expected season " +
+                    expectedSeasonNumber + " but the career is currently on season " + career.currentSeasonNumber + ".");
             if (career.currentSeasonNumber == int.MaxValue)
                 throw new InvalidOperationException("Career season number cannot be advanced further.");
 
             career.completedMilestones = career.completedMilestones ?? new List<string>();
-            string completedSeasonMarker = "season_" + career.currentSeasonNumber + "_advanced";
+            string completedSeasonMarker = "season_" + expectedSeasonNumber + "_advanced";
             if (career.completedMilestones.Contains(completedSeasonMarker))
                 throw new InvalidOperationException("Season " + career.currentSeasonNumber + " has already been advanced.");
 
