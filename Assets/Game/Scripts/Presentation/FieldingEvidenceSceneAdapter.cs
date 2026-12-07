@@ -45,6 +45,10 @@ namespace IPLLegends.Presentation
         public bool HasActiveDelivery => !string.IsNullOrWhiteSpace(deliveryId);
         public bool HasCatchEvidence => catchEvidence != null;
         public bool HasWicketBreakEvidence => wicketBreak != null;
+        public bool HasCleanCatchDecision(DeliveryCall call) => HasActiveDelivery &&
+            CatchAdjudicationService.Resolve(deliveryId, catchEvidence, call).IsOut;
+        public bool HasRunOutDecision => HasActiveDelivery && batters != null &&
+            new RunOutAdjudicationService().Resolve(deliveryId, batters, wicketBreak, grounding).IsOut;
         public string ActiveDeliveryId => deliveryId;
         public BatterRunningState RunningState => batters;
         public int GroundingEvidenceCount => grounding.Count;
