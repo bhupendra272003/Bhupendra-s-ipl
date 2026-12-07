@@ -27,7 +27,7 @@ namespace IPLLegends.Presentation
         [SerializeField] private MatchFlowCoordinator matchFlow;
         [SerializeField] private BallGroundContactTracker ballGroundContact;
         [SerializeField] private BoundaryLineDetector boundaryDetector;
-        [SerializeField] private WicketBreakStateSensor wicketBreakSensor;
+        [SerializeField] private WicketBreakStateSensor[] wicketBreakSensors;
 
         private readonly List<CreaseGroundingEvidence> grounding = new List<CreaseGroundingEvidence>();
         private readonly List<FielderSceneActionEvidence> fielderActions = new List<FielderSceneActionEvidence>();
@@ -52,8 +52,9 @@ namespace IPLLegends.Presentation
                 ballGroundContact.GroundContactRecorded += HandleBallGroundContact;
             if (boundaryDetector != null)
                 boundaryDetector.BoundaryCrossed += HandleBoundaryCrossed;
-            if (wicketBreakSensor != null)
-                wicketBreakSensor.WicketActuallyBroken += HandleWicketActuallyBroken;
+            if (wicketBreakSensors != null)
+                foreach (WicketBreakStateSensor sensor in wicketBreakSensors)
+                    if (sensor != null) sensor.WicketActuallyBroken += HandleWicketActuallyBroken;
             if (matchFlow != null)
             {
                 matchFlow.StateChanged += HandleMatchFlowStateChanged;
@@ -67,8 +68,9 @@ namespace IPLLegends.Presentation
                 ballGroundContact.GroundContactRecorded -= HandleBallGroundContact;
             if (boundaryDetector != null)
                 boundaryDetector.BoundaryCrossed -= HandleBoundaryCrossed;
-            if (wicketBreakSensor != null)
-                wicketBreakSensor.WicketActuallyBroken -= HandleWicketActuallyBroken;
+            if (wicketBreakSensors != null)
+                foreach (WicketBreakStateSensor sensor in wicketBreakSensors)
+                    if (sensor != null) sensor.WicketActuallyBroken -= HandleWicketActuallyBroken;
             if (matchFlow != null)
                 matchFlow.StateChanged -= HandleMatchFlowStateChanged;
         }
@@ -103,7 +105,9 @@ namespace IPLLegends.Presentation
             fielderActions.Clear();
             if (ballGroundContact != null) ballGroundContact.ResetGroundContact();
             if (boundaryDetector != null) boundaryDetector.ResetForNextDelivery();
-            if (wicketBreakSensor != null) wicketBreakSensor.ResetForNextDelivery();
+            if (wicketBreakSensors != null)
+                foreach (WicketBreakStateSensor sensor in wicketBreakSensors)
+                    if (sensor != null) sensor.ResetForNextDelivery();
             return true;
         }
 
@@ -135,10 +139,10 @@ namespace IPLLegends.Presentation
             { deliveryId = deliveryId, fielderId = fielderId, action = action,
               timestamp = Time.timeAsDouble, ballPosition = ballPosition };
             fielderActions.Add(evidence);
-            if (wicketBreakSensor != null && action == FielderSceneActionKind.Collection)
-                wicketBreakSensor.SetResponsibleFielder(fielderId);
-            if (wicketBreakSensor != null && action == FielderSceneActionKind.Throw)
-                wicketBreakSensor.SetResponsibleFielder(fielderId);
+            if (wicketBreakSensors != null &&
+                (action == FielderSceneActionKind.Collection || action == FielderSceneActionKind.Throw))
+                foreach (WicketBreakStateSensor sensor in wicketBreakSensors)
+                    if (sensor != null) sensor.SetResponsibleFielder(fielderId);
             Action<FielderSceneActionEvidence> handlers = FielderActionReported;
             if (handlers != null)
             {
@@ -266,7 +270,7 @@ namespace IPLLegends.Presentation
 
         private void HandleWicketActuallyBroken(string fielderId, BattingEnd attackedEnd, double timestamp)
         {
-            if (!HasActiveDelivery || string.IsNullOrWhiteSpace(fielderId) ||
+            if (!HasActiveDelivery || wicketBreak != null || string.IsNullOrWhiteSpace(fielderId) ||
                 !Enum.IsDefined(typeof(BattingEnd), attackedEnd) ||
                 double.IsNaN(timestamp) || double.IsInfinity(timestamp))
                 return;
