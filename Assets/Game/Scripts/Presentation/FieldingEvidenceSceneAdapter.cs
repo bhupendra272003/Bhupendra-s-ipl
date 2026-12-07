@@ -29,6 +29,7 @@ namespace IPLLegends.Presentation
         [SerializeField] private BoundaryLineDetector boundaryDetector;
 
         private readonly List<CreaseGroundingEvidence> grounding = new List<CreaseGroundingEvidence>();
+        private readonly List<FielderSceneActionEvidence> fielderActions = new List<FielderSceneActionEvidence>();
         private string deliveryId;
         private BatterRunningState batters;
         private CatchEvidence catchEvidence;
@@ -40,6 +41,7 @@ namespace IPLLegends.Presentation
         public string ActiveDeliveryId => deliveryId;
         public BatterRunningState RunningState => batters;
         public int GroundingEvidenceCount => grounding.Count;
+        public int FielderActionCount => fielderActions.Count;
         public BoundaryResult? SceneBoundaryResult => sceneBoundaryResult;
         public event Action<FielderSceneActionEvidence> FielderActionReported;
 
@@ -93,6 +95,7 @@ namespace IPLLegends.Presentation
             boundaryReached = false;
             sceneBoundaryResult = null;
             grounding.Clear();
+            fielderActions.Clear();
             if (ballGroundContact != null) ballGroundContact.ResetGroundContact();
             return true;
         }
@@ -127,6 +130,7 @@ namespace IPLLegends.Presentation
                 var evidence = new FielderSceneActionEvidence
                 { deliveryId = deliveryId, fielderId = fielderId, action = action,
                   timestamp = Time.timeAsDouble, ballPosition = ballPosition };
+                fielderActions.Add(evidence);
                 foreach (Action<FielderSceneActionEvidence> handler in handlers.GetInvocationList())
                 {
                     try { handler(evidence); }
@@ -264,6 +268,7 @@ namespace IPLLegends.Presentation
             boundaryReached = false;
             sceneBoundaryResult = null;
             grounding.Clear();
+            fielderActions.Clear();
         }
     }
 }
