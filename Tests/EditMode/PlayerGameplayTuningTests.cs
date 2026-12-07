@@ -29,8 +29,8 @@ namespace IPLLegends.Tests
 
             Assert.AreEqual(0.78f, PlayerGameplayTuning.BattingPowerMultiplier(low), 0.0001f);
             Assert.AreEqual(1.22f, PlayerGameplayTuning.BattingPowerMultiplier(high), 0.0001f);
-            Assert.AreEqual(1.2f, PlayerGameplayTuning.TimingToleranceMultiplier(low), 0.0001f);
-            Assert.AreEqual(0.8f, PlayerGameplayTuning.TimingToleranceMultiplier(high), 0.0001f);
+            Assert.AreEqual(0.8f, PlayerGameplayTuning.TimingToleranceMultiplier(low), 0.0001f);
+            Assert.AreEqual(1.2f, PlayerGameplayTuning.TimingToleranceMultiplier(high), 0.0001f);
             Assert.AreEqual(0.88f, PlayerGameplayTuning.BowlingSpeedMultiplier(low), 0.0001f);
             Assert.AreEqual(1.12f, PlayerGameplayTuning.BowlingSpeedMultiplier(high), 0.0001f);
             Assert.AreEqual(0.65f, PlayerGameplayTuning.SwingMultiplier(low), 0.0001f);
