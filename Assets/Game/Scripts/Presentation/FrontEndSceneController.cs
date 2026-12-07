@@ -34,6 +34,7 @@ namespace IPLLegends.Presentation
         private static string selectedCareerId;
         private static int selectedOvers = 20;
         private string opponentCareerId = "";
+        private bool homeBatsFirst = true;
         private readonly CareerSaveService saves = new CareerSaveService();
         private CareerSquadService squads;
         private PlayingXISelectionService playingXI;
@@ -289,6 +290,13 @@ namespace IPLLegends.Presentation
             GUILayout.Label(selectedOvers + " overs per innings  •  " + rules.maxOversPerBowler +
                 " overs maximum per bowler");
             GUILayout.Label("Bowling quota: 5 overs = 1, 10 overs = 2, 20 overs = 4 per bowler.");
+            GUILayout.Label("TOSS / BATTING ORDER", GUI.skin.box);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button((homeBatsFirst ? "✓ " : "") + "HOME BATS FIRST", GUILayout.Height(42)))
+                homeBatsFirst = true;
+            if (GUILayout.Button((!homeBatsFirst ? "✓ " : "") + "OPPONENT BATS FIRST", GUILayout.Height(42)))
+                homeBatsFirst = false;
+            GUILayout.EndHorizontal();
 
             GUILayout.Space(12);
             GUILayout.Label("SELECT LOCAL OPPONENT", GUI.skin.box);
@@ -324,7 +332,7 @@ namespace IPLLegends.Presentation
             }
 
             MatchBootstrapResult preview = opponent == null
-                ? null : MatchBootstrapService.Create(home, opponent, selectedOvers, true);
+                ? null : MatchBootstrapService.Create(home, opponent, selectedOvers, homeBatsFirst);
             if (preview != null && !preview.IsValid)
                 GUILayout.Label(string.Join(" ", preview.Errors), GUI.skin.box);
 
