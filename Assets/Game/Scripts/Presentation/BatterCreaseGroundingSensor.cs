@@ -18,6 +18,18 @@ namespace IPLLegends.Presentation
         private readonly Dictionary<string, bool> lastReportedByBatter = new Dictionary<string, bool>();
         private string observedDeliveryId;
 
+        private void OnEnable()
+        {
+            Collider trigger = GetComponent<Collider>();
+            if (trigger != null) trigger.isTrigger = true;
+        }
+
+        private void OnValidate()
+        {
+            Collider trigger = GetComponent<Collider>();
+            if (trigger != null) trigger.isTrigger = true;
+        }
+
         private void Reset()
         {
             Collider trigger = GetComponent<Collider>();
