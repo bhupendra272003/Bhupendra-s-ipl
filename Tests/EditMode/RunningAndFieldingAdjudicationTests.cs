@@ -1,0 +1,156 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using IPLLegends.Rules;
+
+namespace IPLLegends.Tests
+{
+    public sealed class RunningAndFieldingAdjudicationTests
+    {
+        [Test]
+        public void RunCountsOnlyAfterBothBattersGroundAtOppositeEnds()
+        {
+            var state = new BatterRunningState("striker", "non");
+            Assert.IsTrue(state.StartRun(1));
+            Assert.IsTrue(state.RecordGrounding("striker", BattingEnd.NonStriker, 2));
+            Assert.AreEqual(0, state.CompletedRuns);
+            Assert.IsTrue(state.RecordGrounding("non", BattingEnd.Striker, 2.2));
+            Assert.AreEqual(1, state.CompletedRuns);
+            Assert.AreEqual("non", state.StrikerId);
+            Assert.AreEqual("striker", state.NonStrikerId);
+        }
+
+        [Test]
+        public void CancelledAttemptDoesNotCountARun()
+        {
+            var state = new BatterRunningState("striker", "non");
+            state.StartRun(1);
+            Assert.IsTrue(state.CancelRun());
+            Assert.AreEqual(0, state.CompletedRuns);
+            Assert.IsFalse(state.RecordGrounding("striker", BattingEnd.NonStriker, 2));
+        }
+
+        [Test]
+        public void DuplicateGroundingCannotCompleteSameRunTwice()
+        {
+            var state = new BatterRunningState("striker", "non");
+            state.StartRun(1);
+            state.RecordGrounding("striker", BattingEnd.NonStriker, 2);
+            state.RecordGrounding("non", BattingEnd.Striker, 2.1);
+            Assert.AreEqual(1, state.CompletedRuns);
+            Assert.IsFalse(state.RecordGrounding("striker", BattingEnd.NonStriker, 2.2));
+            Assert.AreEqual(1, state.CompletedRuns);
+        }
+
+        [Test]
+        public void GroundingBeforeRunStartsIsRejected()
+        {
+            var state = new BatterRunningState("striker", "non");
+            state.StartRun(3);
+            Assert.IsFalse(state.RecordGrounding("striker", BattingEnd.NonStriker, 2));
+            Assert.AreEqual(0, state.CompletedRuns);
+        }
+
+        [Test]
+        public void BatterGroundedAtAttackedEndBeforeBreakIsSafe()
+        {
+            var state = new BatterRunningState("striker", "non");
+            var service = new RunOutAdjudicationService();
+            var decision = service.Resolve("d1", state,
+                new WicketBreakEvidence { deliveryId = "d1", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
+                new List<CreaseGroundingEvidence> {
+                    new CreaseGroundingEvidence { deliveryId = "d1", batterId = "non", end = BattingEnd.Striker, timestamp = 3.9, groundedBehindCrease = true }
+                });
+            Assert.IsFalse(decision.IsOut);
+        }
+
+        [Test]
+        public void BatterShortAtAttackedEndIsRunOut()
+        {
+            var state = new BatterRunningState("striker", "non");
+            var service = new RunOutAdjudicationService();
+            var decision = service.Resolve("d1", state,
+                new WicketBreakEvidence { deliveryId = "d1", fielderId = "keeper", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
+                new List<CreaseGroundingEvidence>());
+            Assert.IsTrue(decision.IsOut);
+            Assert.AreEqual("non", decision.DismissedBatterId);
+            Assert.AreEqual("keeper", decision.FielderId);
+        }
+
+        [Test]
+        public void WrongEndEvidenceCannotMakeOtherBatterOut()
+        {
+            var state = new BatterRunningState("striker", "non");
+            var service = new RunOutAdjudicationService();
+            var decision = service.Resolve("d1", state,
+                new WicketBreakEvidence { deliveryId = "d1", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
+                new List<CreaseGroundingEvidence> {
+                    new CreaseGroundingEvidence { deliveryId = "d1", batterId = "striker", end = BattingEnd.Striker, timestamp = 2, groundedBehindCrease = true }
+                });
+            Assert.IsTrue(decision.IsOut);
+            Assert.AreEqual("non", decision.DismissedBatterId);
+        }
+
+        [Test]
+        public void StaleEvidenceFromPreviousDeliveryIsIgnored()
+        {
+            var state = new BatterRunningState("striker", "non");
+            var service = new RunOutAdjudicationService();
+            var decision = service.Resolve("d2", state,
+                new WicketBreakEvidence { deliveryId = "d2", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
+                new List<CreaseGroundingEvidence> {
+                    new CreaseGroundingEvidence { deliveryId = "d1", batterId = "non", end = BattingEnd.Striker, timestamp = 2, groundedBehindCrease = true }
+                });
+            Assert.IsTrue(decision.IsOut);
+        }
+
+        [Test]
+        public void DuplicateRunOutResolutionReturnsOriginalDecision()
+        {
+            var state = new BatterRunningState("striker", "non");
+            var service = new RunOutAdjudicationService();
+            var first = service.Resolve("d1", state,
+                new WicketBreakEvidence { deliveryId = "d1", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
+                new List<CreaseGroundingEvidence>());
+            var second = service.Resolve("d1", state, null, null);
+            Assert.AreSame(first, second);
+        }
+
+        [Test]
+        public void CatchBeforeGroundContactIsValid()
+        {
+            var decision = CatchAdjudicationService.Resolve("d1",
+                new CatchEvidence { deliveryId = "d1", fielderId = "f1", controlled = true, controlTimestamp = 2, groundContactTimestamp = 3 },
+                DeliveryCall.Fair);
+            Assert.IsTrue(decision.IsOut);
+            Assert.AreEqual("f1", decision.FielderId);
+        }
+
+        [Test]
+        public void CatchAfterGroundContactIsInvalid()
+        {
+            var decision = CatchAdjudicationService.Resolve("d1",
+                new CatchEvidence { deliveryId = "d1", controlled = true, controlTimestamp = 3, groundContactTimestamp = 2 },
+                DeliveryCall.Fair);
+            Assert.IsFalse(decision.IsOut);
+        }
+
+        [Test]
+        public void CatchAfterBoundaryAndCatchOnNoBallAreInvalid()
+        {
+            var evidence = new CatchEvidence { deliveryId = "d1", controlled = true, controlTimestamp = 1, groundContactTimestamp = 2, boundaryAlreadyReached = true };
+            Assert.IsFalse(CatchAdjudicationService.Resolve("d1", evidence, DeliveryCall.Fair).IsOut);
+            evidence.boundaryAlreadyReached = false;
+            Assert.IsFalse(CatchAdjudicationService.Resolve("d1", evidence, DeliveryCall.NoBall).IsOut);
+        }
+
+        [Test]
+        public void OneDeliveryCanOnlyCommitOneTerminalResult()
+        {
+            var guard = new DeliveryTerminalGuard();
+            Assert.IsTrue(guard.TryCommit("d1"));
+            Assert.IsFalse(guard.TryCommit("d1"));
+            Assert.IsTrue(guard.IsCommitted("d1"));
+            Assert.IsTrue(guard.TryCommit("d2"));
+        }
+    }
+}
