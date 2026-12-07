@@ -12,6 +12,8 @@ namespace IPLLegends.Rules
     {
         public string StrikerId { get; private set; }
         public string NonStrikerId { get; private set; }
+        public string StrikerAtDeliveryStart { get; private set; }
+        public string NonStrikerAtDeliveryStart { get; private set; }
         public int CompletedRuns { get; private set; }
         public RunningAttemptState AttemptState { get; private set; } = RunningAttemptState.Idle;
         public double AttemptStartedAt { get; private set; }
@@ -25,6 +27,8 @@ namespace IPLLegends.Rules
                 throw new ArgumentException("Two different batter IDs are required.");
             StrikerId = strikerId;
             NonStrikerId = nonStrikerId;
+            StrikerAtDeliveryStart = strikerId;
+            NonStrikerAtDeliveryStart = nonStrikerId;
         }
 
         public bool StartRun(double timestamp)
@@ -72,6 +76,8 @@ namespace IPLLegends.Rules
             if (StrikerId == dismissedBatterId) StrikerId = replacementBatterId;
             else if (NonStrikerId == dismissedBatterId) NonStrikerId = replacementBatterId;
             else throw new InvalidOperationException("The dismissed batter is not active in this running state.");
+            StrikerAtDeliveryStart = StrikerId;
+            NonStrikerAtDeliveryStart = NonStrikerId;
             return true;
         }
 
@@ -82,6 +88,11 @@ namespace IPLLegends.Rules
             string previousStriker = StrikerId;
             StrikerId = NonStrikerId;
             NonStrikerId = previousStriker;
+            if (AttemptState != RunningAttemptState.Running && CompletedRuns == 0)
+            {
+                StrikerAtDeliveryStart = StrikerId;
+                NonStrikerAtDeliveryStart = NonStrikerId;
+            }
         }
 
         public bool CancelRun()
@@ -105,6 +116,8 @@ namespace IPLLegends.Rules
                 throw new InvalidOperationException("An active run must be completed or cancelled before the next delivery.");
             CompletedRuns = 0;
             AttemptState = RunningAttemptState.Idle;
+            StrikerAtDeliveryStart = StrikerId;
+            NonStrikerAtDeliveryStart = NonStrikerId;
             StrikerReachedOppositeEnd = false;
             NonStrikerReachedOppositeEnd = false;
         }
@@ -358,7 +371,7 @@ namespace IPLLegends.Rules
                 throw new InvalidOperationException("Resolve fielding evidence before supplying a pre-existing dismissal.");
 
             CatchDecision catchDecision = CatchAdjudicationService.Resolve(deliveryId, catchEvidence, input.call);
-            string activeStrikerId = batters == null ? input.strikerId : batters.StrikerId;
+            string activeStrikerId = batters == null ? input.strikerId : batters.StrikerAtDeliveryStart;
             if (catchDecision.IsOut && input.boundary != BoundaryResult.None)
                 catchDecision = new CatchDecision { IsOut = false, Reason = "A completed boundary cannot be overwritten by a catch." };
             if (catchDecision.IsOut && catchDecision.BatterId != activeStrikerId)
@@ -371,7 +384,7 @@ namespace IPLLegends.Rules
             // Copy the umpire input: adjudication must not mutate caller-owned delivery evidence.
             var adjudicationInput = new DeliveryAdjudicationInput
             {
-                strikerId = batters == null ? input.strikerId : batters.StrikerId,
+                strikerId = batters == null ? input.strikerId : batters.StrikerAtDeliveryStart,
                 bowlerId = input.bowlerId,
                 batterRuns = input.batterRuns,
                 completedRuns = input.boundary != BoundaryResult.None ? 0 :
