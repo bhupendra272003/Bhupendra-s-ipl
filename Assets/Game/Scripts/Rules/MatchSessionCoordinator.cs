@@ -39,6 +39,18 @@ namespace IPLLegends.Rules
         public SuperOverSeriesSnapshot superOverSeries;
     }
 
+    [Serializable]
+    public sealed class MatchDeliveryEvent
+    {
+        public string matchId;
+        public int inningsNumber;
+        public string battingTeamId;
+        public string bowlingTeamId;
+        public DeliveryOutcome outcome;
+        public InningsSnapshot score;
+        public MatchSessionPhase phase;
+    }
+
     /// <summary>
     /// Deterministic two-innings match lifecycle. The scene coordinator supplies active batter
     /// identities and drives this model after umpire adjudication; this class owns innings order,
@@ -76,6 +88,10 @@ namespace IPLLegends.Rules
         public InningsSnapshot CurrentScore => scoring == null ? default : scoring.Snapshot;
         public PlayerPerformanceLedger Performance => performanceLedger;
         public MatchResult Result { get; private set; }
+
+        /// <summary>Raised after authoritative score and season-performance updates are committed.</summary>
+        public event Action<MatchDeliveryEvent> DeliveryRegistered;
+        public event Action<Exception> DeliveryObserverFailed;
 
         public MatchSessionCoordinator(string matchId, string teamOneId, string teamTwoId,
             string firstBattingTeamId, int oversPerSide, int maxWickets = 10,
@@ -150,6 +166,17 @@ namespace IPLLegends.Rules
                 Phase = Phase == MatchSessionPhase.FirstInnings
                     ? MatchSessionPhase.FirstInningsAwaitingClose
                     : MatchSessionPhase.SecondInningsAwaitingClose;
+
+            PublishDeliveryRegistered(new MatchDeliveryEvent
+            {
+                matchId = matchId,
+                inningsNumber = currentInningsNumber,
+                battingTeamId = BattingTeamId,
+                bowlingTeamId = BowlingTeamId,
+                outcome = outcome,
+                score = snapshot,
+                phase = Phase
+            });
             return snapshot;
         }
 
@@ -228,6 +255,26 @@ namespace IPLLegends.Rules
             currentOverLegalBalls = 0;
             scoring = new InningsScoringEngine(oversPerSide, maxWickets, checked(firstInningsRuns + 1));
             Phase = MatchSessionPhase.SecondInnings;
+        }
+
+        private void PublishDeliveryRegistered(MatchDeliveryEvent deliveryEvent)
+        {
+            Action<MatchDeliveryEvent> handlers = DeliveryRegistered;
+            if (handlers == null) return;
+            foreach (Action<MatchDeliveryEvent> handler in handlers.GetInvocationList())
+            {
+                try { handler(deliveryEvent); }
+                catch (Exception exception)
+                {
+                    Action<Exception> failures = DeliveryObserverFailed;
+                    if (failures == null) continue;
+                    foreach (Action<Exception> failure in failures.GetInvocationList())
+                    {
+                        try { failure(exception); }
+                        catch { /* Observer failures must never roll back a committed delivery. */ }
+                    }
+                }
+            }
         }
 
         private MatchResult BuildResult()
