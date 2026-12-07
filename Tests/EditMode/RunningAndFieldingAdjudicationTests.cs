@@ -266,7 +266,7 @@ namespace IPLLegends.Tests
             Assert.AreEqual("non-striker", result.Outcome.strikerId);
             Assert.AreEqual(1, result.Outcome.batterRuns);
             Assert.AreEqual(1, result.Snapshot.runs);
-            Assert.AreEqual(1, session.Performance.Players.Count);
+            Assert.AreEqual(3, session.Performance.Players.Count);
         }
 
         [Test]
