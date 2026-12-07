@@ -278,6 +278,7 @@ namespace IPLLegends.EditorTools
             SetObject(positioning, "ballBody", ballBody);
             SetArray(positioning, "fielders", fieldingControllerObjects);
             MatchFlowCoordinator matchFlow = matchObject.AddComponent<MatchFlowCoordinator>();
+            matchObject.AddComponent<IPLLegends.Persistence.CareerMatchAutosaveController>();
             OfflineCpuOpponentTurnDirector cpuDirector = matchObject.AddComponent<OfflineCpuOpponentTurnDirector>();
             SetObject(cpuDirector, "coordinator", matchFlow);
             SetObject(cpuDirector, "inputRouter", inputRouter);
