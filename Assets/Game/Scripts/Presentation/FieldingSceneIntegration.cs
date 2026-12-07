@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using UnityEngine;
+using IPLLegends.Players;
 
 namespace IPLLegends.Presentation
 {
@@ -16,6 +18,25 @@ namespace IPLLegends.Presentation
         private FielderChaseController[] activeFielders;
         public FielderChaseController[] ActiveFielders => activeFielders;
         public int ActiveFielderCount => activeFielders == null ? 0 : activeFielders.Length;
+
+        /// <summary>Applies the selected fielding XI in anchor order, including specialist keeper ratings.</summary>
+        public int ConfigurePlayers(IList<PlayerRecord> fieldingXI)
+        {
+            if (activeFielders == null || fieldingXI == null) return 0;
+            int count = Mathf.Min(activeFielders.Length, fieldingXI.Count);
+            int configured = 0;
+            for (int i = 0; i < count; i++)
+            {
+                PlayerRecord player = fieldingXI[i];
+                FielderChaseController chase = activeFielders[i];
+                if (player == null || chase == null) continue;
+                FielderBallControlController control = chase.GetComponent<FielderBallControlController>();
+                if (control == null) continue;
+                control.ConfigurePlayer(player);
+                configured++;
+            }
+            return configured;
+        }
 
         public void Configure(CricketBallPhysics matchBall, FieldingEvidenceSceneAdapter adapter,
             Transform anchorsRoot, Transform strikerWicket, Transform bowlerWicket)
@@ -82,6 +103,13 @@ namespace IPLLegends.Presentation
             if (fielder == null || !fielder.HasPossession) return false;
             Transform target = SelectNearestWicket(fielder.transform.position);
             return target != null && fielder.TryThrowAt(target);
+        }
+
+        /// <summary>Executes a keeper stumping attempt at the striker's end only.</summary>
+        public bool TryStumping(FielderBallControlController wicketkeeper)
+        {
+            return wicketkeeper != null && wicketkeeper.IsWicketkeeper && strikerEndWicket != null &&
+                wicketkeeper.TryStumpAt(strikerEndWicket);
         }
 
         public Transform SelectNearestWicket(Vector3 fromPosition)
