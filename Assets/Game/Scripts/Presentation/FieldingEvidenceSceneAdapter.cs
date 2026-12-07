@@ -124,13 +124,13 @@ namespace IPLLegends.Presentation
                 float.IsNaN(ballPosition.x) || float.IsInfinity(ballPosition.x) ||
                 float.IsNaN(ballPosition.y) || float.IsInfinity(ballPosition.y) ||
                 float.IsNaN(ballPosition.z) || float.IsInfinity(ballPosition.z)) return false;
+            var evidence = new FielderSceneActionEvidence
+            { deliveryId = deliveryId, fielderId = fielderId, action = action,
+              timestamp = Time.timeAsDouble, ballPosition = ballPosition };
+            fielderActions.Add(evidence);
             Action<FielderSceneActionEvidence> handlers = FielderActionReported;
             if (handlers != null)
             {
-                var evidence = new FielderSceneActionEvidence
-                { deliveryId = deliveryId, fielderId = fielderId, action = action,
-                  timestamp = Time.timeAsDouble, ballPosition = ballPosition };
-                fielderActions.Add(evidence);
                 foreach (Action<FielderSceneActionEvidence> handler in handlers.GetInvocationList())
                 {
                     try { handler(evidence); }
