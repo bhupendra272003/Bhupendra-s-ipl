@@ -160,3 +160,11 @@ See [M33 implementation scope](M33_FIELDING_AND_CREASE_ADJUDICATION.md).
 - [x] Keep disabled rule checks from accumulating hidden bouncer counts.
 - [ ] Connect calibrated bowling-action, bouncer classification and fielding-position sensors to the relay.
 - [ ] Execute EditMode/PlayMode tests and validate provider callbacks in Unity.
+
+
+### M33 fielding restriction scene measurement
+- [x] Add a calibrated fielding-circle sensor that counts a complete set of unique fielder transforms at the delivery-release instant.
+- [x] Keep phase-specific outside-circle allowances supplied by the active competition rules controller; do not hardcode powerplay limits in the sensor.
+- [x] Reject incomplete layouts, duplicate transforms, duplicate delivery evaluations and stale delivery IDs.
+- [ ] Populate and calibrate all 11 fielder root transforms in the real match scene; connect the match phase/rules controller to the release callback.
+- [ ] Run the authored PlayMode tests and validate the release-time capture in Unity.
