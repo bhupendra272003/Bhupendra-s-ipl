@@ -26,6 +26,7 @@ namespace IPLLegends.Presentation
     {
         [SerializeField] private MatchFlowCoordinator matchFlow;
         [SerializeField] private BallGroundContactTracker ballGroundContact;
+        [SerializeField] private BoundaryLineDetector boundaryDetector;
 
         private readonly List<CreaseGroundingEvidence> grounding = new List<CreaseGroundingEvidence>();
         private string deliveryId;
@@ -33,23 +34,29 @@ namespace IPLLegends.Presentation
         private CatchEvidence catchEvidence;
         private WicketBreakEvidence wicketBreak;
         private bool boundaryReached;
+        private BoundaryResult? sceneBoundaryResult;
 
         public bool HasActiveDelivery => !string.IsNullOrWhiteSpace(deliveryId);
         public string ActiveDeliveryId => deliveryId;
         public BatterRunningState RunningState => batters;
         public int GroundingEvidenceCount => grounding.Count;
+        public BoundaryResult? SceneBoundaryResult => sceneBoundaryResult;
         public event Action<FielderSceneActionEvidence> FielderActionReported;
 
         private void OnEnable()
         {
             if (ballGroundContact != null)
                 ballGroundContact.GroundContactRecorded += HandleBallGroundContact;
+            if (boundaryDetector != null)
+                boundaryDetector.BoundaryCrossed += HandleBoundaryCrossed;
         }
 
         private void OnDisable()
         {
             if (ballGroundContact != null)
                 ballGroundContact.GroundContactRecorded -= HandleBallGroundContact;
+            if (boundaryDetector != null)
+                boundaryDetector.BoundaryCrossed -= HandleBoundaryCrossed;
         }
 
         /// <summary>Call once after the match coordinator successfully launches a delivery.</summary>
@@ -65,6 +72,7 @@ namespace IPLLegends.Presentation
             catchEvidence = null;
             wicketBreak = null;
             boundaryReached = false;
+            sceneBoundaryResult = null;
             grounding.Clear();
             if (ballGroundContact != null) ballGroundContact.ResetGroundContact();
             return true;
@@ -137,6 +145,20 @@ namespace IPLLegends.Presentation
             if (catchEvidence != null) catchEvidence.boundaryAlreadyReached = true;
         }
 
+        /// <summary>Accept the four/six classification produced by the existing boundary sensor.</summary>
+        public bool ReportBoundaryCrossing(BoundaryCrossing crossing)
+        {
+            if (!HasActiveDelivery) return false;
+            sceneBoundaryResult = crossing.Result;
+            ReportBoundaryReached();
+            return true;
+        }
+
+        private void HandleBoundaryCrossed(BoundaryCrossing crossing)
+        {
+            ReportBoundaryCrossing(crossing);
+        }
+
         /// <summary>
         /// Called by a wicket-break animation/physics relay only after stump/bail separation
         /// has been confirmed. A ball impact event by itself must never call this method.
@@ -193,6 +215,8 @@ namespace IPLLegends.Presentation
 
             if (boundaryReached && input.boundary == BoundaryResult.None)
                 throw new InvalidOperationException("Boundary sensor evidence must be adjudicated as a boundary before submission.");
+            if (sceneBoundaryResult.HasValue && input.boundary != sceneBoundaryResult.Value)
+                throw new InvalidOperationException("Adjudication boundary result does not match the physical boundary sensor evidence.");
 
             InningsSnapshot snapshot = matchFlow.SubmitFieldingAdjudication(
                 deliveryId, input, catchEvidence, batters, wicketBreak, grounding);
@@ -219,6 +243,7 @@ namespace IPLLegends.Presentation
             catchEvidence = null;
             wicketBreak = null;
             boundaryReached = false;
+            sceneBoundaryResult = null;
             grounding.Clear();
         }
     }
