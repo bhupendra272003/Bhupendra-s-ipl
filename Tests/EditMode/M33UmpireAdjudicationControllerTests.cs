@@ -1,0 +1,108 @@
+using System.Reflection;
+using NUnit.Framework;
+using UnityEngine;
+using IPLLegends.Rules;
+using IPLLegends.Presentation;
+
+namespace IPLLegends.Tests
+{
+    public sealed class M33UmpireAdjudicationControllerTests
+    {
+        private GameObject matchObject;
+        private GameObject adapterObject;
+        private GameObject controllerObject;
+        private MatchFlowCoordinator match;
+        private FieldingEvidenceSceneAdapter adapter;
+        private M33UmpireAdjudicationController controller;
+
+        [SetUp]
+        public void SetUp()
+        {
+            matchObject = new GameObject("M33_UmpireMatch");
+            adapterObject = new GameObject("M33_UmpireEvidence");
+            controllerObject = new GameObject("M33_UmpireController");
+            match = matchObject.AddComponent<MatchFlowCoordinator>();
+            adapter = adapterObject.AddComponent<FieldingEvidenceSceneAdapter>();
+            controller = controllerObject.AddComponent<M33UmpireAdjudicationController>();
+            SetField(adapter, "matchFlow", match);
+            SetField(controller, "matchFlow", match);
+            SetField(controller, "evidenceAdapter", adapter);
+
+            MatchFlowStateMachine flow = (MatchFlowStateMachine)GetField(match, "flow");
+            Assert.IsTrue(flow.TryStartDelivery());
+            adapter.enabled = false;
+            adapter.enabled = true;
+            Assert.IsTrue(adapter.HasActiveDelivery);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Object.DestroyImmediate(controllerObject);
+            Object.DestroyImmediate(adapterObject);
+            Object.DestroyImmediate(matchObject);
+        }
+
+        [Test]
+        public void ManualRunsCommitThroughTheAuthoritativeMatchFlow()
+        {
+            SettleBall();
+            Assert.IsTrue(controller.SubmitRuns(2), controller.LastMessage);
+            Assert.AreEqual(2, match.Score.runs);
+            Assert.AreEqual(1, match.Score.legalBalls);
+            Assert.AreEqual(MatchFlowState.ReadyForDelivery, match.State);
+            Assert.IsFalse(adapter.HasActiveDelivery);
+        }
+
+        [Test]
+        public void CleanCatchEvidenceOverridesTheSelectedDotBall()
+        {
+            Assert.IsTrue(adapter.ReportCatchControl("batter_01", "fielder_01", true));
+            SettleBall();
+            Assert.IsTrue(controller.SubmitDot(), controller.LastMessage);
+            Assert.AreEqual(1, match.Score.wickets);
+            Assert.AreEqual(MatchFlowState.AwaitingBatterChange, match.State);
+        }
+
+        [Test]
+        public void PhysicalBoundaryClassificationOverridesManualRunSelection()
+        {
+            Assert.IsTrue(adapter.ReportBoundaryCrossing(new BoundaryCrossing(false)));
+            SettleBall();
+            Assert.IsTrue(controller.SubmitRuns(1), controller.LastMessage);
+            Assert.AreEqual(6, match.Score.runs);
+            Assert.AreEqual(1, match.Score.legalBalls);
+        }
+
+        [Test]
+        public void ControllerRejectsSubmissionBeforeBallSettles()
+        {
+            Assert.IsFalse(controller.SubmitDot());
+            Assert.AreEqual(0, match.Score.runs);
+            Assert.IsTrue(controller.LastMessage.StartsWith("Not recorded:"));
+        }
+
+        private void SettleBall()
+        {
+            MethodInfo method = typeof(MatchFlowCoordinator).GetMethod(
+                "HandleBallSettled", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(method);
+            method.Invoke(match, new object[] { Vector3.zero });
+            Assert.AreEqual(MatchFlowState.AwaitingAdjudication, match.State);
+        }
+
+        private static object GetField(object target, string name)
+        {
+            FieldInfo field = target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(field);
+            return field.GetValue(target);
+        }
+
+        private static void SetField(object target, string name, object value)
+        {
+            FieldInfo field = target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(field);
+            field.SetValue(target, value);
+        }
+    }
+}
