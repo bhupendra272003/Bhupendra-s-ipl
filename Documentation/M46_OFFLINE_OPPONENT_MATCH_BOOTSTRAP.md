@@ -7,6 +7,7 @@
 - Resolves both XIs to actual player records from their respective saved career squads and rejects duplicate player IDs across teams.
 - Supports either team batting first and derives opening striker, non-striker and opening bowler from the saved Playing XI role assignments.
 - Added local opponent selection to Match Setup. Only other saved careers with a valid Playing XI are selectable.
+- Added a batting-order/toss choice so either the home franchise or opponent can bat first.
 - Added a runtime context and stadium-scene bridge that configures the match coordinator and supplies both real team rosters to `MatchLifecycleScreenPresenter.Configure`.
 - Added `MatchFlowCoordinator.ConfigureMatchBootstrap` to replace placeholder scene IDs/names/overs/opening players with the validated match data before the first delivery.
 - Aligned innings-break opening-bowler eligibility with the shared Playing XI bowling policy, including attribute-qualified bowling-capable players.
