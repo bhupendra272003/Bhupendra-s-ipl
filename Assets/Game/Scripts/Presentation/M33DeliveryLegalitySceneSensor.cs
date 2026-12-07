@@ -22,9 +22,6 @@ namespace IPLLegends.Presentation
         [SerializeField, Min(0.01f)] private float normalStrokeReachHalfWidth = 1.1f;
         [SerializeField] private Collider[] batAndBatterColliders = new Collider[0];
 
-        [Header("Rule profile")]
-        [Tooltip("Enable only after all additional no-ball conditions enabled by the active rules profile are confirmed elsewhere or explicitly disabled.")]
-        [SerializeField] private bool otherConfiguredRuleChecksConfirmed;
 
         private string activeDeliveryId;
         private Vector3 previousBallPosition;
@@ -37,6 +34,10 @@ namespace IPLLegends.Presentation
         private bool aboveHeadFullToss;
         private bool wideGuidelineCrossed;
         private bool batterCouldReach;
+        private bool illegalDeliveryActionConfirmed;
+        private bool bouncerLimitExceeded;
+        private bool fieldingRestrictionBreachConfirmed;
+        private bool additionalRuleChecksComplete;
 
         public bool IsConfigured => ball != null && batterPlane != null &&
             batterWaistReference != null && batterHeadReference != null &&
@@ -61,6 +62,10 @@ namespace IPLLegends.Presentation
             aboveHeadFullToss = false;
             wideGuidelineCrossed = false;
             batterCouldReach = true;
+            illegalDeliveryActionConfirmed = false;
+            bouncerLimitExceeded = false;
+            fieldingRestrictionBreachConfirmed = false;
+            additionalRuleChecksComplete = false;
             return true;
         }
 
@@ -73,6 +78,22 @@ namespace IPLLegends.Presentation
             if (!IsCurrent(deliveryId) || !footGrounded) return false;
             frontFootObserved = true;
             frontFootOverstep = crossedLine;
+            return true;
+        }
+
+        /// <summary>
+        /// Receives additional no-ball/rule observations from the authoritative bowling and
+        /// competition-rules subsystem. Set checksComplete only after every enabled rule check
+        /// for this delivery has completed.
+        /// </summary>
+        public bool ReportAdditionalRuleEvidence(string deliveryId, bool illegalAction,
+            bool bouncerLimitWasExceeded, bool fieldingRestrictionWasBreached, bool checksComplete)
+        {
+            if (!IsCurrent(deliveryId)) return false;
+            illegalDeliveryActionConfirmed = illegalAction;
+            bouncerLimitExceeded = bouncerLimitWasExceeded;
+            fieldingRestrictionBreachConfirmed = fieldingRestrictionWasBreached;
+            additionalRuleChecksComplete = checksComplete;
             return true;
         }
 
@@ -141,6 +162,9 @@ namespace IPLLegends.Presentation
                 deliveryId = activeDeliveryId,
                 hasDeliveryIdentity = true,
                 crossedFrontFootNoBallLine = frontFootOverstep,
+                illegalDeliveryActionConfirmed = illegalDeliveryActionConfirmed,
+                bouncerLimitExceeded = bouncerLimitExceeded,
+                fieldingRestrictionBreachConfirmed = fieldingRestrictionBreachConfirmed,
                 waistHighFullTossConfirmed = waistHighFullToss,
                 aboveHeadFullTossConfirmed = aboveHeadFullToss,
                 crossedWideGuidelineAtBatterPlane = wideGuidelineCrossed,
@@ -148,7 +172,7 @@ namespace IPLLegends.Presentation
                 contactedBatOrBatter = contactedBatOrBatter,
                 // Do not resolve legal/illegal calls from a partial sensor stack.
                 evidenceComplete = frontFootObserved && batterPlaneCrossed &&
-                    otherConfiguredRuleChecksConfirmed
+                    additionalRuleChecksComplete
             };
             return true;
         }
