@@ -131,6 +131,12 @@ namespace IPLLegends.Presentation
                 return;
             }
             presenter.Configure(coordinator, data.secondBattingXI, data.firstBattingXI);
+            MatchRosterIdentityBinder rosterBinder = FindObjectOfType<MatchRosterIdentityBinder>();
+            if (rosterBinder == null || !rosterBinder.Configure(coordinator))
+            {
+                UnityEngine.Debug.LogError("Match bootstrap could not bind selected player IDs to live batter and crease scene identities.");
+                return;
+            }
         }
     }
 
