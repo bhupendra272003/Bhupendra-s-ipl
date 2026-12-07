@@ -1,0 +1,83 @@
+# M33 — Fielding, Running and Crease Adjudication
+
+## Goal
+
+Close the match-engine gap identified in the M32 roadmap: implement deterministic, testable fielding and running decisions that feed the existing authoritative delivery-adjudication and innings-scoring pipeline. This milestone is a domain foundation first; Unity scene wiring and Android playability remain separate acceptance gates.
+
+## Non-negotiable architecture
+
+- Keep cricket rules independent of MonoBehaviour, Animator, Rigidbody and scene objects.
+- Treat physics and animation as evidence providers only. They must never award runs or wickets directly.
+- Resolve each delivery exactly once through the canonical match-flow path.
+- Preserve the existing configurable 5/10/20-over formats and bowler caps (1/2/4 overs per bowler).
+- Keep all runtime functionality offline; no network services or remote assets.
+- Do not change the protected `main` branch directly. Develop on this feature branch and review via draft PR.
+
+## Scope
+
+### 1. Running between wickets
+- Model both batters, their ends, ground/safe status and the current running attempt.
+- Support start, turn, complete, cancel and return-to-ground transitions.
+- Count completed runs only when both batters have safely reached the opposite ends.
+- Track the number of completed runs separately from attempted runs.
+- Rotate strike from completed runs and over completion in one authoritative rules path.
+
+### 2. Crease and run-out adjudication
+- Represent crease crossings as timestamped evidence for each batter.
+- On a broken-wicket event, identify the end being attacked and the batter who must make that ground.
+- Award a run-out only when the relevant batter is short of the ground at the adjudication instant and the dismissal is legally available.
+- Prevent duplicate run-outs and reject stale wicket-break evidence from a prior delivery.
+- Keep dismissal eligibility and credited bowler statistics in the cricket rules layer.
+
+### 3. Fielding and ball recovery
+- Define fielding actions such as approach, collect, relay and throw as domain-neutral commands/events.
+- Let Unity AI, animation and physics produce evidence (fielder identity, ball state, contact, throw and wicket-break timestamps).
+- Do not teleport fielders or balls in the rules layer.
+- Make fielding outcomes deterministic when supplied the same ordered evidence.
+
+### 4. Catch adjudication
+- Require valid fielder control before the ball touches the ground.
+- Reject catches after a boundary event or invalid delivery state where the Laws/ruleset disallow the dismissal.
+- Separate catch evidence from the final dismissal decision.
+- Record the fielder and dismissal type for the scorecard.
+
+### 5. Match-flow integration
+- Route running, catch and run-out evidence through the existing delivery state machine.
+- Enforce a single terminal outcome per delivery.
+- Emit canonical match events for scorecard, commentary, player statistics and save systems.
+- Preserve Super Over and abandoned-match handling already introduced in M32.
+
+## Suggested implementation boundaries
+
+Use the existing repository namespaces and naming conventions after inspecting the current M32 branch. Avoid introducing duplicate scoring engines or parallel event buses. Add small domain services/value objects for running state, crease evidence, fielding evidence and dismissal resolution only where the current codebase lacks equivalent types.
+
+## EditMode acceptance tests
+
+- A run is counted only after both batters complete the exchange.
+- An attempted run cancelled before completion adds no run.
+- An odd number of completed runs changes strike exactly once.
+- A batter grounded behind the relevant crease is safe when the wicket is broken.
+- A batter short of the relevant crease can be run out when all dismissal conditions are met.
+- A wicket-break event for the wrong end cannot dismiss the other batter.
+- Duplicate or stale wicket-break evidence cannot produce a second dismissal.
+- A catch completed before ground contact can be adjudicated; after-ground contact cannot.
+- A boundary event prevents a later catch/run-out event from overwriting the delivery result.
+- The delivery pipeline produces one score update and one terminal outcome.
+- Manual input and AI-generated evidence use the same adjudication services.
+- Existing bowling quotas and Super Over result integration remain unchanged.
+
+## Unity and Android acceptance gates
+
+- Wire fielder, wicket, crease and ball-evidence adapters in a dedicated match scene.
+- Validate animation/physics timing against authoritative domain timestamps.
+- Run EditMode and PlayMode suites in the project's Unity 6 LTS editor.
+- Build and test on an Android ARM64 device in airplane mode.
+- Profile allocation, CPU and frame time with a full 11-player field.
+- Do not mark M33 complete until the tests and Android scene checks pass.
+
+## Out of scope
+
+- New auction, franchise, player-database or tournament features.
+- Online multiplayer, cloud saves or remote AI.
+- Licensed IPL team marks, player likenesses or broadcast assets.
+- Claiming a complete playable cricket game before full match, tournament and career loops are validated.
