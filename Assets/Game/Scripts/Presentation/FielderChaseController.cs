@@ -45,7 +45,9 @@ namespace IPLLegends.Presentation
         public float CatchingControlMultiplier => catchingControlMultiplier;
         public bool HasPositionTarget => hasPositionTarget;
         public Vector3 CurrentTargetPosition => ballTarget != null ? ballTarget.position : positionTarget;
-        public bool IsDiveBurstActive => Time.timeAsDouble < diveBurstEndsAt;\n        public bool IsPhysicalDiveActive => physicalDiveActive;\n        public bool IsDiveRecovering => Time.timeAsDouble < physicalDiveRecoveryEndsAt;
+        public bool IsDiveBurstActive => Time.timeAsDouble < diveBurstEndsAt;
+        public bool IsPhysicalDiveActive => physicalDiveActive;
+        public bool IsDiveRecovering => Time.timeAsDouble < physicalDiveRecoveryEndsAt;
         public bool AutomaticDiveBurstEnabled
         {
             get => automaticDiveBurstEnabled;
