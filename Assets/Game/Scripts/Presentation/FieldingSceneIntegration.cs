@@ -108,7 +108,7 @@ namespace IPLLegends.Presentation
                 fielderBody.mass = 75f;
                 fielderBody.interpolation = RigidbodyInterpolation.Interpolate;
                 fielderBody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-                fielderBody.constraints = RigidbodyConstraints.FreezeRotation;
+                fielderBody.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
 
                 rig.AddComponent<FielderAnimationBridge>();
                 FielderChaseController chase = rig.AddComponent<FielderChaseController>();
