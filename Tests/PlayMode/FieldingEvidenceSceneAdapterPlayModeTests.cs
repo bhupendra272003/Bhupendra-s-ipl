@@ -153,6 +153,31 @@ namespace IPLLegends.Tests.PlayMode
                 UnityEngine.Object.DestroyImmediate(matchObject);
             }
         }
+        [Test]
+        public void AdapterCanBeginCurrentDeliveryFromActiveMatchFlowState()
+        {
+            GameObject matchObject = new GameObject("M33_MatchFlow");
+            GameObject adapterObject = new GameObject("M33_FieldingEvidenceAdapter");
+            try
+            {
+                MatchFlowCoordinator match = matchObject.AddComponent<MatchFlowCoordinator>();
+                FieldingEvidenceSceneAdapter adapter = adapterObject.AddComponent<FieldingEvidenceSceneAdapter>();
+                SetPrivateField(adapter, "matchFlow", match);
+                MatchFlowStateMachine flow = (MatchFlowStateMachine)GetPrivateField(match, "flow");
+                Assert.IsTrue(flow.TryStartDelivery());
+                adapter.enabled = false;
+                adapter.enabled = true;
+                Assert.IsTrue(adapter.HasActiveDelivery);
+                Assert.IsNotEmpty(adapter.ActiveDeliveryId);
+                Assert.AreEqual("batter_01", adapter.RunningState.StrikerAtDeliveryStart);
+                Assert.AreEqual("batter_02", adapter.RunningState.NonStrikerAtDeliveryStart);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(adapterObject);
+                UnityEngine.Object.DestroyImmediate(matchObject);
+            }
+        }
         private static object GetPrivateField(object target, string name)
         {
             FieldInfo field = target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
