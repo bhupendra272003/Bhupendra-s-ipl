@@ -92,6 +92,8 @@ namespace IPLLegends.Rules
 
         /// <summary>Raised after authoritative score and season-performance updates are committed.</summary>
         public event Action<MatchDeliveryEvent> DeliveryRegistered;
+        public event Action<MatchResult> MatchCompleted;
+        public event Action<MatchResult> MatchResultUpdated;
         public event Action<Exception> DeliveryObserverFailed;
 
         public MatchSessionCoordinator(string matchId, string teamOneId, string teamTwoId,
@@ -211,6 +213,7 @@ namespace IPLLegends.Rules
                 secondInningsAllOut = finished.completionReason == "All out";
                 Result = BuildResult();
                 Phase = MatchSessionPhase.Completed;
+                PublishMatchResult(MatchCompleted, Result);
             }
         }
 
@@ -247,6 +250,7 @@ namespace IPLLegends.Rules
                 Result.summary = "Match tied after the Super Over was abandoned.";
             }
             Result.superOverSeries = snapshot;
+            PublishMatchResult(MatchResultUpdated, Result);
         }
 
         public void StartSecondInnings()
@@ -279,6 +283,25 @@ namespace IPLLegends.Rules
                     {
                         try { failure(exception); }
                         catch { /* Observer failures must never roll back a committed delivery. */ }
+                    }
+                }
+            }
+        }
+
+        private void PublishMatchResult(Action<MatchResult> handlers, MatchResult result)
+        {
+            if (handlers == null) return;
+            foreach (Action<MatchResult> handler in handlers.GetInvocationList())
+            {
+                try { handler(result); }
+                catch (Exception exception)
+                {
+                    Action<Exception> failures = DeliveryObserverFailed;
+                    if (failures == null) continue;
+                    foreach (Action<Exception> failure in failures.GetInvocationList())
+                    {
+                        try { failure(exception); }
+                        catch { /* Observer failures must never roll back a committed match result. */ }
                     }
                 }
             }
