@@ -14,6 +14,7 @@ namespace IPLLegends.Presentation
         [SerializeField] private string moveSpeedParameter = "MoveSpeed";
         [SerializeField] private string chasingParameter = "IsChasing";
         [SerializeField] private string possessionParameter = "HasBall";
+        [SerializeField] private string sprintBurstTrigger = "SprintBurst";
         [SerializeField] private string diveTrigger = "Dive";
         [SerializeField] private string collectTrigger = "Collect";
         [SerializeField] private string throwTrigger = "Throw";
@@ -42,6 +43,7 @@ namespace IPLLegends.Presentation
         }
 
         public void SetPossession(bool hasBall) => SetBool(possessionParameter, hasBall);
+        public void PlaySprintBurst() => SetTrigger(sprintBurstTrigger);
         public void PlayDive() => SetTrigger(diveTrigger);
         public void PlayCollection() => SetTrigger(collectTrigger);
         public void PlayThrow() => SetTrigger(throwTrigger);
