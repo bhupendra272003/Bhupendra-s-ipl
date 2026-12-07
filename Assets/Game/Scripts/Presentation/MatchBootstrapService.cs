@@ -141,6 +141,10 @@ namespace IPLLegends.Presentation
                 UnityEngine.Debug.LogError("Match bootstrap could not configure the offline CPU opponent team.");
                 return;
             }
+            CareerMatchAutosaveController autosave = FindObjectOfType<CareerMatchAutosaveController>();
+            if (autosave == null || !autosave.Configure(coordinator, data.humanCareer))
+                UnityEngine.Debug.LogError("The match started without a successful career autosave setup. Check the local save path and career data.");
+
             MatchRosterIdentityBinder rosterBinder = FindObjectOfType<MatchRosterIdentityBinder>();
             if (rosterBinder == null || !rosterBinder.Configure(coordinator))
             {
