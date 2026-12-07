@@ -88,6 +88,9 @@ namespace IPLLegends.Players
                 player.contract.franchiseId = string.Empty;
             }
             career.squad.Remove(player);
+            if (career.playingXI != null && career.playingXI.playerIds != null &&
+                career.playingXI.playerIds.Contains(playerId))
+                career.playingXI = null;
             saves.SaveCareer(career);
             return true;
         }
