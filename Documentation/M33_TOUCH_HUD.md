@@ -33,8 +33,21 @@ The current batting direction buttons are intentionally a small starter set. The
 
 These are graybox-only placeholder roster choices, not a production squad-selection or player-eligibility UI.
 
-## Current playable boundary
+## Umpire / scorekeeper phase
 
-This work connects touch input to the existing bowling launcher and batting-contact command path. It does not yet complete a fully playable scored delivery loop. After the ball settles, the scene still requires umpire/AI adjudication evidence; the HUD explicitly displays that adjudication input is not yet wired. Physics contact does not directly award runs or wickets.
+When the ball settles, the HUD exposes a scorekeeper panel:
+- **DOT, 1, 2, 3, 4, 5, 6** for a fair delivery result
+- **WIDE** and **NO BALL** calls
+- **BYE +1** and **LEG BYE +1** extras
+
+These buttons create a `DeliveryAdjudicationInput` through `M33UmpireDecisionBuilder`, then submit it through `FieldingEvidenceSceneAdapter → MatchFlowCoordinator.SubmitFieldingAdjudication → FieldingDeliveryPipeline → DeliveryAdjudicator → InningsScoringEngine`. The existing scoring engine remains authoritative.
+
+Physical evidence is not overridden by the selected score:
+- The boundary sensor’s four/six classification replaces a conflicting manual run selection.
+- Clean catch evidence can produce a caught dismissal.
+- Confirmed wicket-break plus same-delivery crease timestamps can produce a run-out.
+- The adapter only accepts submission after the ball has settled, and its delivery-scoped terminal guard prevents duplicate commits.
+
+The panel is deliberately a **manual umpire/scorekeeper interface**, not a claim that the AI can infer every cricket outcome from the current graybox physics. Wide/no-ball detection, full ball-flight/run-count inference and non-fielding dismissals such as bowled/LBW/stumped are still future work. A scorekeeper can record these supported run/call outcomes; no score is inferred from proximity or animation alone.
 
 The graybox still uses proxy geometry. Real player rigs, animation events, fielder hand/throw interactions, crease calibration, wicket calibration, camera polish and UI art remain pending. The generated Unity scene must be opened and tested in the Editor; this environment has not run Unity compilation, EditMode/PlayMode tests or Android device validation.
