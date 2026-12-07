@@ -14,6 +14,8 @@ namespace IPLLegends.Presentation
         [SerializeField] private Transform fielderAnchorRoot;
         [SerializeField] private FieldingPositioningCoordinator positioningCoordinator;
         [SerializeField] private string generatedRootName = "__GeneratedFieldingRigs";
+        [SerializeField, Min(0.5f)] private float wicketkeeperDepthBehindStumps = 2.5f;
+        [SerializeField, Min(1f)] private float wicketkeeperEngagementRadius = 8f;
 
         private FielderChaseController[] activeFielders;
         public FielderChaseController[] ActiveFielders => activeFielders;
@@ -25,6 +27,7 @@ namespace IPLLegends.Presentation
             if (activeFielders == null || fieldingXI == null) return 0;
             int count = Mathf.Min(activeFielders.Length, fieldingXI.Count);
             int configured = 0;
+            FielderChaseController selectedKeeper = null;
             for (int i = 0; i < count; i++)
             {
                 PlayerRecord player = fieldingXI[i];
@@ -33,7 +36,15 @@ namespace IPLLegends.Presentation
                 FielderBallControlController control = chase.GetComponent<FielderBallControlController>();
                 if (control == null) continue;
                 control.ConfigurePlayer(player);
+                if (control.IsWicketkeeper) selectedKeeper = chase;
                 configured++;
+            }
+            if (positioningCoordinator != null)
+            {
+                Vector3 keeperHome = strikerEndWicket != null
+                    ? strikerEndWicket.position - strikerEndWicket.forward * wicketkeeperDepthBehindStumps + Vector3.up * 0.9f
+                    : transform.position;
+                positioningCoordinator.ConfigureWicketkeeper(selectedKeeper, keeperHome, wicketkeeperEngagementRadius);
             }
             return configured;
         }
