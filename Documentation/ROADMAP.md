@@ -92,8 +92,9 @@ Milestones are gated by tests and playable acceptance criteria. No complete-game
 - [x] Add `MatchFlowCoordinator.SubmitFieldingAdjudication` so catch/run-out evidence reaches the existing live HUD, commentary, player ledger, batter-change and bowler-change flow.
 - [x] Publish a canonical MatchDeliveryEvent with innings, teams, accepted outcome, score snapshot and phase for scorecard/commentary/statistics subscribers.
 - [x] Derive striker, non-striker and completed runs from BatterRunningState; rotate strike after completed runs and at over end, including replacement handling for a wicket on the final ball.
-- [ ] Wire Unity scene evidence adapters for fielder collection/throws, wicket breaks, crease grounding and catches; connect those adapters to `SubmitFieldingAdjudication`.
+- [x] Add a scene-facing `FieldingEvidenceSceneAdapter` API for delivery-scoped running, catch control, boundary, confirmed wicket-break and crease-grounding evidence; publish timestamped ball-ground contact from `BallGroundContactTracker`.
+- [ ] Wire Inspector references and physical fielder-hand, stump/bail-break and batter-crease trigger/animation relays to the adapter; connect the adapter in the Match scene and exercise it in PlayMode.
 - [ ] Connect match-result/season autosave subscribers to the accepted delivery and match-completion events.
-- [ ] Execute the 28 authored EditMode tests and existing PlayMode suite, wire the Unity match scene and validate on Android ARM64 offline.
+- [ ] Execute 28 authored EditMode tests, three new adapter PlayMode tests and the existing PlayMode suite; wire the Unity match scene and validate on Android ARM64 offline.
 
 See [M33 implementation scope](M33_FIELDING_AND_CREASE_ADJUDICATION.md).
