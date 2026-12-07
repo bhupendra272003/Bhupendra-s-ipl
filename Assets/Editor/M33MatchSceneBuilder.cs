@@ -69,6 +69,17 @@ namespace IPLLegends.EditorTools
             BallGroundContactTracker groundTracker = ballObject.AddComponent<BallGroundContactTracker>();
             SetLayerMask(groundTracker, "groundLayers", 1 << groundLayer);
 
+            Transform batterPlane = Marker("BatterPlane_Reference", pitch.transform, new Vector3(0f, 1f, 8.0f));
+            Transform batterWaist = Marker("BatterWaist_Reference", pitch.transform, new Vector3(0f, 1.0f, 8.0f));
+            Transform batterHead = Marker("BatterHead_Reference", pitch.transform, new Vector3(0f, 1.8f, 8.0f));
+            M33DeliveryLegalitySceneSensor legalitySensor =
+                ballObject.AddComponent<M33DeliveryLegalitySceneSensor>();
+            SetObject(legalitySensor, "ball", ballObject.transform);
+            SetObject(legalitySensor, "batterPlane", batterPlane);
+            SetObject(legalitySensor, "batterWaistReference", batterWaist);
+            SetObject(legalitySensor, "batterHeadReference", batterHead);
+            SetObject(legalitySensor, "groundContact", groundTracker);
+
             GameObject boundary = Child(root, "BoundaryEvidence");
             BoxCollider boundaryRootCollider = boundary.AddComponent<BoxCollider>();
             boundaryRootCollider.enabled = false;
@@ -140,6 +151,7 @@ namespace IPLLegends.EditorTools
             adapterObject.transform.SetParent(systems.transform, false);
             FieldingEvidenceSceneAdapter adapter = adapterObject.AddComponent<FieldingEvidenceSceneAdapter>();
             SetObject(adapter, "ballGroundContact", groundTracker);
+            SetObject(adapter, "legalitySensor", legalitySensor);
             SetObject(adapter, "boundaryDetector", boundaryDetector);
             SetArray(adapter, "wicketBreakSensors", new Object[] { strikerWicketSensor, nonStrikerWicketSensor });
 
