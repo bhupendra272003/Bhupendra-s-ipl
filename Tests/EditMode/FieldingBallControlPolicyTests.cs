@@ -29,6 +29,16 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void DiveBurstRequiresActiveChaseCloseRangeAndExpiredCooldown()
+        {
+            Assert.IsTrue(FieldingBallControlPolicy.CanStartDiveBurst(true, 2.5f, 3.2f, 5.0, 4.0));
+            Assert.IsFalse(FieldingBallControlPolicy.CanStartDiveBurst(false, 2.5f, 3.2f, 5.0, 4.0));
+            Assert.IsFalse(FieldingBallControlPolicy.CanStartDiveBurst(true, 4.0f, 3.2f, 5.0, 4.0));
+            Assert.IsFalse(FieldingBallControlPolicy.CanStartDiveBurst(true, 2.5f, 3.2f, 3.0, 4.0));
+            Assert.IsFalse(FieldingBallControlPolicy.CanStartDiveBurst(true, float.NaN, 3.2f, 5.0, 4.0));
+        }
+
+        [Test]
         public void AllowsCollectionInsideRadiusAtControlledSpeed()
         {
             Assert.IsTrue(FieldingBallControlPolicy.CanCollect(
