@@ -98,3 +98,23 @@ This is a fresh GitHub static audit of source, branch history, pull requests, sc
 - Implementation details and boundaries: `Documentation/M69_OFFLINE_CPU_OPPONENT_TURN_DIRECTOR.md`.
 
 **Still not verified:** the Unity-generated scene has not been rebuilt; the scene validator and tests have not been run; CPU running intent is not implemented; innings-break selection, actual ball/bat timing, Play Mode, full match regression and Android device validation remain outstanding. M69 is source-level integration, not proof of a complete playable match.
+
+
+## M70–M76 batch recheck addendum
+- M70 adds CPU single-run intent after confirmed bat contact, a conservative run policy, and two batter-proxy motion controllers that travel toward the opposite safe crease while the evidence adapter tracks grounding. The destination is latched per attempt to avoid mid-pitch direction reversal.
+- M71 adds controlled ball collection/possession components and hand anchors to all eleven generated fielder proxies. Match-flow player tuning now applies selected XI fielding/keeper attributes to the ball-control components.
+- M72 carries the human home career through bootstrap and adds a live match autosave controller backed by the existing delivery/result autosave bridge.
+- M73 adds purse-validated player contract signing and franchise-scoped player release transactions.
+- M74 adds end-of-season player condition/age/contract progression, staff contract expiry and salary-budget release, and season milestone recording.
+- M75 adds visible player mannequin blockouts, stadium seating tiers and floodlight tower geometry to the generated scene.
+- M76 wires the existing offline Hindi/English Android TTS controller to the match commentary presenter.
+- Added EditMode source tests for CPU running decisions and franchise auction/season progression; updated bootstrap coverage for human career retention.
+- Added implementation notes: `Documentation/M70_M76_OFFLINE_GAMEPLAY_CAREER_PRESENTATION.md`.
+
+**Still unverified:** Unity compilation and EditMode execution; rebuilding and validating the generated scene; actual physics/crease grounding and runner movement; controlled fielder collection and run-out/catch regression; career autosave on device; Hindi/English offline TTS availability; PlayMode 5/10/20-over matches; Android ARM64 build and physical-device performance. M75 visuals remain procedural blockout geometry, not final production character/stadium assets or animation clips.
+
+## Branch and CI status at this recheck
+- Feature branch comparison reports 889 commits ahead and 7 behind `main`; do not merge the stack directly to `main`.
+- PR #57 remains open and draft, based on M65.
+- Latest PR head has no GitHub Actions workflow runs and no commit status checks. This is not a passing build.
+- Main remains untouched.
