@@ -19,6 +19,15 @@ namespace IPLLegends.Presentation
 
         public bool HasPossession { get; private set; }
 
+        public void Configure(CricketBallPhysics matchBall, FieldingEvidenceSceneAdapter adapter,
+            FielderChaseController owner, Transform hand)
+        {
+            ball = matchBall;
+            evidenceAdapter = adapter;
+            fielder = owner;
+            handAnchor = hand;
+        }
+
         public bool TryCollectBall()
         {
             if (HasPossession || ball == null || evidenceAdapter == null ||
