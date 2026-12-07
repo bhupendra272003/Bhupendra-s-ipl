@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace IPLLegends.Presentation
@@ -13,6 +14,7 @@ namespace IPLLegends.Presentation
         [SerializeField] private FieldingEvidenceSceneAdapter evidenceAdapter;
 
         public bool LastReportAccepted { get; private set; }
+        public string ActiveDeliveryId => evidenceAdapter == null ? null : evidenceAdapter.ActiveDeliveryId;
 
         public bool ReportIllegalDeliveryAction(bool illegalActionConfirmed)
         {
@@ -31,6 +33,15 @@ namespace IPLLegends.Presentation
         public bool ReportFieldingRestriction(bool restrictionBreached)
         {
             LastReportAccepted = evidenceAdapter != null &&
+                evidenceAdapter.ReportFieldingRestriction(restrictionBreached);
+            return LastReportAccepted;
+        }
+
+        public bool ReportFieldingRestriction(string deliveryId, bool restrictionBreached)
+        {
+            LastReportAccepted = evidenceAdapter != null &&
+                !string.IsNullOrWhiteSpace(deliveryId) &&
+                string.Equals(evidenceAdapter.ActiveDeliveryId, deliveryId, StringComparison.Ordinal) &&
                 evidenceAdapter.ReportFieldingRestriction(restrictionBreached);
             return LastReportAccepted;
         }
