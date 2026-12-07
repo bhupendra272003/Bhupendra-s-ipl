@@ -54,6 +54,9 @@ namespace IPLLegends.Presentation
         private string lastStatus = "Ready";
 
         public MatchFlowState State => flow.State;
+        public string ActiveStrikerId => strikerId;
+        public string ActiveNonStrikerId => nonStrikerId;
+        public string ActiveBowlerId => bowlerId;
         public InningsSnapshot Score => scoring != null ? scoring.Snapshot : default;
         public PlayerPerformanceLedger Performance => performanceLedger;
         public bool RunIntent => runIntent;
