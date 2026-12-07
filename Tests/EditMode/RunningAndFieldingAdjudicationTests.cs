@@ -262,6 +262,7 @@ namespace IPLLegends.Tests
             Assert.AreEqual("batter", result.Outcome.dismissedPlayerId);
             Assert.IsNotNull(observed);
             Assert.AreEqual("match-fielding", observed.matchId);
+            Assert.AreEqual("match-fielding|I1|D1", observed.deliveryId);
             Assert.AreEqual(1, observed.inningsNumber);
             Assert.AreEqual("team-a", observed.battingTeamId);
             Assert.AreEqual(WicketKind.Caught, observed.outcome.wicketKind);
