@@ -87,3 +87,9 @@ Adjudicated match outcomes now feed player batting, bowling and fielding records
 - [x] Fixture result event continues through the offline tournament + season-ledger autosave chain.
 - [x] One unsuccessful review per Super Over innings; review counts persist in round snapshots.
 - [ ] Per-delivery Super Over checkpoint/resume, nomination/review UI, scene wiring and Android validation.
+
+
+## M33 — Fielding, running and crease adjudication
+- Added the M33 implementation scope, authoritative event boundaries, run-out/catch rules and validation checklist.
+- Runtime integration, automated tests, Unity scene wiring and Android device validation are pending.
+- See [M33 Fielding and Crease Adjudication](Documentation/M33_FIELDING_AND_CREASE_ADJUDICATION.md).
