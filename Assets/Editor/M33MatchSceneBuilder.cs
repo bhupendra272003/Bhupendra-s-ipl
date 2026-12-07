@@ -40,6 +40,9 @@ namespace IPLLegends.EditorTools
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
             GameObject root = new GameObject("M33_MatchScene");
+            // Keep the hierarchy inactive while components are added and serialized references are assigned.
+            // This prevents OnEnable/Awake from running against half-configured scene objects.
+            root.SetActive(false);
             GameObject environment = Child(root, "Environment");
             GameObject pitch = Child(root, "Pitch");
             GameObject wickets = Child(root, "Wickets");
@@ -156,6 +159,7 @@ namespace IPLLegends.EditorTools
             SetArray(matchFlow, "fielders", new Object[] { chase });
 
             GameObject touchHudObject = new GameObject("M33_TouchHUD");
+            touchHudObject.transform.SetParent(systems.transform, false);
             M33MatchTouchHud touchHud = touchHudObject.AddComponent<M33MatchTouchHud>();
             SetObject(touchHud, "matchFlow", matchFlow);
             SetObject(touchHud, "inputRouter", inputRouter);
@@ -174,6 +178,7 @@ namespace IPLLegends.EditorTools
             SetArray(unified, "wicketSensors", new Object[] { strikerWicketSensor, nonStrikerWicketSensor });
             SetArray(unified, "animationRelays", new Object[] { strikerRelay, nonStrikerRelay, fielderRelay });
 
+            root.SetActive(true);
             PositionDefaultCamera();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
