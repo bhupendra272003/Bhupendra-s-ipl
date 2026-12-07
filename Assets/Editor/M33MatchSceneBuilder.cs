@@ -164,11 +164,17 @@ namespace IPLLegends.EditorTools
 
             GameObject touchHudObject = new GameObject("M33_TouchHUD");
             touchHudObject.transform.SetParent(systems.transform, false);
+            M33UmpireAdjudicationController umpireController =
+                touchHudObject.AddComponent<M33UmpireAdjudicationController>();
+            SetObject(umpireController, "matchFlow", matchFlow);
+            SetObject(umpireController, "evidenceAdapter", adapter);
+
             M33MatchTouchHud touchHud = touchHudObject.AddComponent<M33MatchTouchHud>();
             SetObject(touchHud, "matchFlow", matchFlow);
             SetObject(touchHud, "inputRouter", inputRouter);
             SetObject(touchHud, "battingPanel", battingPanel);
             SetObject(touchHud, "bowlingPanel", bowlingPanel);
+            SetObject(touchHud, "umpireController", umpireController);
 
             SetObject(adapter, "matchFlow", matchFlow);
 
