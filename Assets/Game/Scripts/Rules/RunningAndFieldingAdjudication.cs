@@ -135,10 +135,10 @@ namespace IPLLegends.Rules
             if (wicketBreak == null || !wicketBreak.wicketActuallyBroken ||
                 wicketBreak.deliveryId != deliveryId || double.IsNaN(wicketBreak.timestamp) ||
                 double.IsInfinity(wicketBreak.timestamp) || wicketBreak.timestamp < 0)
-                return Store(deliveryId, Safe("No valid wicket-break evidence.", wicketBreak));
+                return Safe("No valid wicket-break evidence.", wicketBreak);
 
             string batterAtRisk = wicketBreak.attackedEnd == BattingEnd.Striker
-                ? batters.NonStrikerId : batters.StrikerId;
+                ? batters.StrikerId : batters.NonStrikerId;
 
             if (groundingEvidence != null)
             {
@@ -210,7 +210,8 @@ namespace IPLLegends.Rules
             if (!evidence.controlled || double.IsNaN(evidence.controlTimestamp) ||
                 double.IsInfinity(evidence.controlTimestamp) || evidence.controlTimestamp < 0)
                 return new CatchDecision { IsOut = false, Reason = "The fielder did not establish valid control." };
-            if (evidence.groundContactTimestamp <= evidence.controlTimestamp)
+            if (double.IsNaN(evidence.groundContactTimestamp) ||
+                evidence.groundContactTimestamp <= evidence.controlTimestamp)
                 return new CatchDecision { IsOut = false, Reason = "The ball touched the ground before control was established." };
             return new CatchDecision { IsOut = true, FielderId = evidence.fielderId, Reason = "Clean catch completed before ground contact." };
         }
