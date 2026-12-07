@@ -35,6 +35,10 @@ namespace IPLLegends.Presentation
         private static int selectedOvers = 20;
         private readonly CareerSaveService saves = new CareerSaveService();
         private CareerSquadService squads;
+        private PlayingXISelectionService playingXI;
+        private readonly List<string> selectedXiIds = new List<string>();
+        private string xiCareerId = "";
+        private string captainId = "", wicketKeeperId = "", openingStrikerId = "", openingNonStrikerId = "", openingBowlerId = "";
         private List<CareerSave> careers = new List<CareerSave>();
         private CareerSave activeCareer;
         private string careerName = "My IPL Career", franchiseName = "My Franchise", shortName = "MYFC";
@@ -43,7 +47,13 @@ namespace IPLLegends.Presentation
         private int playerRoleIndex;
         private Vector2 scroll;
         private string message = "";
-        private void Start() { squads = new CareerSquadService(saves); Refresh(); activeCareer = LoadSelectedCareer(); }
+        private void Start()
+        {
+            squads = new CareerSquadService(saves);
+            playingXI = new PlayingXISelectionService(saves);
+            Refresh();
+            activeCareer = LoadSelectedCareer();
+        }
         private void OnGUI()
         {
             float w = Mathf.Min(720, Screen.width - 28);
@@ -94,9 +104,130 @@ namespace IPLLegends.Presentation
             GUILayout.Label("City: "+b.city+"   |   Home: "+b.homeGroundName);
             GUILayout.Label("Career: "+c.careerName);
             RenderSquad(c);
+            RenderPlayingXI(c);
             if(GUILayout.Button("CONTINUE TO MATCH SETUP",GUILayout.Height(50))) SceneNavigator.Load(Setup);
             if(GUILayout.Button("CHANGE CAREER")) SceneNavigator.Load(Hub);
         }
+        private void RenderPlayingXI(CareerSave career)
+        {
+            if (career == null) return;
+            if (!string.Equals(xiCareerId, career.careerId, StringComparison.Ordinal))
+            {
+                xiCareerId = career.careerId;
+                selectedXiIds.Clear();
+                captainId = wicketKeeperId = openingStrikerId = openingNonStrikerId = openingBowlerId = "";
+                PlayingXISelection saved = playingXI.Load(career.careerId);
+                if (saved != null)
+                {
+                    selectedXiIds.AddRange(saved.playerIds);
+                    captainId = saved.captainId;
+                    wicketKeeperId = saved.wicketKeeperId;
+                    openingStrikerId = saved.openingStrikerId;
+                    openingNonStrikerId = saved.openingNonStrikerId;
+                    openingBowlerId = saved.openingBowlerId;
+                }
+            }
+
+            List<PlayerRecord> squad = squads.GetSquad(career.careerId);
+            GUILayout.Space(14);
+            GUILayout.Label("PLAYING XI SELECTION", GUI.skin.box);
+            GUILayout.Label("Choose exactly 11 contracted players. The four-overseas-player limit is checked when saving.");
+            if (squad.Count == 0)
+                GUILayout.Label("Register players above before selecting your Playing XI.");
+
+            int selectedCount = 0;
+            for (int i = 0; i < squad.Count; i++)
+            {
+                PlayerRecord player = squad[i];
+                bool selected = selectedXiIds.Contains(player.playerId);
+                bool next = GUILayout.Toggle(selected,
+                    player.displayName + "  •  " + player.role + "  •  " + player.countryCode +
+                    (player.condition != null && player.condition.injuryStatus == PlayerInjuryStatus.Injured ? "  •  INJURED" : ""));
+                if (next && !selected)
+                {
+                    if (selectedXiIds.Count < PlayingXISelectionPolicy.RequiredPlayers)
+                        selectedXiIds.Add(player.playerId);
+                    else
+                        message = "The Playing XI can contain only 11 players.";
+                }
+                else if (!next && selected)
+                {
+                    selectedXiIds.Remove(player.playerId);
+                    ClearInvalidAssignments();
+                }
+            }
+            selectedCount = selectedXiIds.Count;
+            GUILayout.Label("Selected: " + selectedCount + "/11", GUI.skin.box);
+
+            List<PlayerRecord> chosen = new List<PlayerRecord>();
+            foreach (PlayerRecord player in squad)
+                if (selectedXiIds.Contains(player.playerId)) chosen.Add(player);
+            if (chosen.Count > 0)
+            {
+                captainId = AssignmentField("Captain", chosen, captainId, false);
+                wicketKeeperId = AssignmentField("Wicketkeeper", chosen, wicketKeeperId, false);
+                openingStrikerId = AssignmentField("Opening striker", chosen, openingStrikerId, false);
+                openingNonStrikerId = AssignmentField("Opening non-striker", chosen, openingNonStrikerId, false);
+                openingBowlerId = AssignmentField("Opening bowler", chosen, openingBowlerId, true);
+            }
+            else
+            {
+                GUILayout.Label("Select players to assign match roles.");
+            }
+
+            if (GUILayout.Button("VALIDATE & SAVE PLAYING XI", GUILayout.Height(48)))
+            {
+                var selection = new PlayingXISelection
+                {
+                    playerIds = new List<string>(selectedXiIds),
+                    captainId = captainId,
+                    wicketKeeperId = wicketKeeperId,
+                    openingStrikerId = openingStrikerId,
+                    openingNonStrikerId = openingNonStrikerId,
+                    openingBowlerId = openingBowlerId
+                };
+                PlayingXIValidationResult result = playingXI.Save(career.careerId, selection);
+                message = result.IsValid
+                    ? "Playing XI validated and saved successfully."
+                    : "Playing XI validation: " + string.Join(" ", result.Errors);
+                if (result.IsValid) activeCareer = saves.LoadCareer(career.careerId);
+            }
+            if (career.playingXI != null && selectedCount == 11)
+                GUILayout.Label("A saved Playing XI is available for this career.");
+        }
+
+        private string AssignmentField(string label, List<PlayerRecord> players, string currentId, bool bowlingOnly)
+        {
+            List<PlayerRecord> options = new List<PlayerRecord>();
+            foreach (PlayerRecord player in players)
+                if (!bowlingOnly || PlayingXISelectionPolicy.CanBowl(player)) options.Add(player);
+            GUILayout.Label(label);
+            if (options.Count == 0)
+            {
+                GUILayout.Label(bowlingOnly ? "No available bowling-capable player selected." : "No selected players available.");
+                return "";
+            }
+            string[] labels = new string[options.Count + 1];
+            labels[0] = "Unassigned";
+            int selectedIndex = 0;
+            for (int i = 0; i < options.Count; i++)
+            {
+                labels[i + 1] = options[i].displayName;
+                if (options[i].playerId == currentId) selectedIndex = i + 1;
+            }
+            int nextIndex = GUILayout.SelectionGrid(selectedIndex, labels, 2);
+            return nextIndex > 0 && nextIndex <= options.Count ? options[nextIndex - 1].playerId : "";
+        }
+
+        private void ClearInvalidAssignments()
+        {
+            if (!selectedXiIds.Contains(captainId)) captainId = "";
+            if (!selectedXiIds.Contains(wicketKeeperId)) wicketKeeperId = "";
+            if (!selectedXiIds.Contains(openingStrikerId)) openingStrikerId = "";
+            if (!selectedXiIds.Contains(openingNonStrikerId)) openingNonStrikerId = "";
+            if (!selectedXiIds.Contains(openingBowlerId)) openingBowlerId = "";
+        }
+
         private void RenderSquad(CareerSave career)
         {
             GUILayout.Space(10); GUILayout.Label("CAREER SQUAD  ("+(career.squad==null?0:career.squad.Count)+"/25)",GUI.skin.box);
