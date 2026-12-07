@@ -43,6 +43,8 @@ namespace IPLLegends.Presentation
         public BoundaryLineDetector BoundaryDetector => boundaryDetector;
         public WicketBreakStateSensor[] WicketBreakSensors => wicketBreakSensors;
         public bool HasActiveDelivery => !string.IsNullOrWhiteSpace(deliveryId);
+        public bool HasCatchEvidence => catchEvidence != null;
+        public bool HasWicketBreakEvidence => wicketBreak != null;
         public string ActiveDeliveryId => deliveryId;
         public BatterRunningState RunningState => batters;
         public int GroundingEvidenceCount => grounding.Count;
