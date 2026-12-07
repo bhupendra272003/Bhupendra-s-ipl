@@ -87,7 +87,8 @@ Milestones are gated by tests and playable acceptance criteria. No complete-game
 - [x] Add two-batter running state, completed-run accounting, end-specific crease evidence and timestamped run-out resolution.
 - [x] Add clean-catch evidence adjudication and a delivery-scoped terminal-result guard as domain foundations.
 - [x] Author EditMode tests for completed/cancelled runs, crease safety, stale/duplicate run-out evidence, catches and terminal-result idempotency.
-- [ ] Connect these services to the live match session, scorecard, commentary and fielding/crease scene adapters.
+- [x] Connect catch/run-out evidence to the existing DeliveryAdjudicator and InningsScoringEngine through a delivery-scoped commit guard; add pipeline tests for catch/run-out scoring and duplicate delivery rejection.
+- [ ] Connect the pipeline to MatchFlowStateMachine/MatchSessionCoordinator and canonical scorecard, commentary, statistics and save events; wire fielding/crease scene adapters.
 - [ ] Run EditMode/PlayMode tests, wire the Unity match scene and validate on Android ARM64 offline.
 
 See [M33 implementation scope](M33_FIELDING_AND_CREASE_ADJUDICATION.md).
