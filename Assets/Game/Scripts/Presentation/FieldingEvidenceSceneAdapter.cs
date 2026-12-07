@@ -313,6 +313,8 @@ namespace IPLLegends.Presentation
 
         private void ClearDelivery()
         {
+            if (legalitySensor != null && !string.IsNullOrWhiteSpace(deliveryId))
+                legalitySensor.EndDelivery(deliveryId);
             deliveryId = null;
             batters = null;
             catchEvidence = null;
