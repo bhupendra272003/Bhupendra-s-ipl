@@ -289,6 +289,36 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void OverEndWicketReplacesBatterThenRotatesStrikeBeforeNextOver()
+        {
+            var session = new MatchSessionCoordinator("match-over-end", "team-a", "team-b", "team-a", 5);
+            session.Start();
+            var batters = new BatterRunningState("striker", "non-striker");
+            var flow = new MatchFlowStateMachine();
+            var bridge = new MatchFlowSessionBridge(flow, session);
+
+            for (int ball = 1; ball <= 6; ball++)
+            {
+                Assert.IsTrue(bridge.TryStartDelivery());
+                Assert.IsTrue(bridge.MarkBallSettled());
+                string deliveryId = "match-over-end|I1|D" + ball;
+                bool finalBall = ball == 6;
+                bridge.RegisterSettledDelivery(deliveryId,
+                    new DeliveryAdjudicationInput { strikerId = batters.StrikerId, bowlerId = "bowler", call = DeliveryCall.Fair },
+                    finalBall ? new CatchEvidence { deliveryId = deliveryId, batterId = batters.StrikerId, fielderId = "fielder", controlled = true, controlTimestamp = 1, groundContactTimestamp = 2 } : null,
+                    batters, null, null, batters.NonStrikerId);
+                if (!finalBall) Assert.AreEqual(MatchFlowState.ReadyForDelivery, flow.State);
+            }
+
+            Assert.AreEqual(MatchFlowState.AwaitingBatterAndBowlerChange, flow.State);
+            Assert.IsTrue(bridge.CompleteBatterChange("replacement"));
+            Assert.AreEqual("non-striker", batters.StrikerId);
+            Assert.AreEqual("replacement", batters.NonStrikerId);
+            Assert.IsTrue(bridge.CompleteBowlerChange());
+            Assert.AreEqual(MatchFlowState.ReadyForDelivery, flow.State);
+        }
+
+        [Test]
         public void MatchFlowBridgeDoesNotCommitTheSameDeliveryTwice()
         {
             var session = new MatchSessionCoordinator("match-once", "team-a", "team-b", "team-a", 5);
