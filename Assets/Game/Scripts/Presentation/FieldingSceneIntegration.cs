@@ -104,6 +104,7 @@ namespace IPLLegends.Presentation
                 rig.transform.position = anchor.position + Vector3.up * 0.9f;
                 rig.transform.localScale = new Vector3(0.55f, 0.9f, 0.55f);
 
+                FielderAnimationBridge animationBridge = rig.AddComponent<FielderAnimationBridge>();
                 FielderChaseController chase = rig.AddComponent<FielderChaseController>();
                 string fielderId = "fielder-" + i.ToString("00");
                 chase.SetFielderIdentity(fielderId);
