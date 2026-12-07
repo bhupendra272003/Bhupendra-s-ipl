@@ -36,6 +36,7 @@ namespace IPLLegends.Presentation
         private double physicalDiveRecoveryEndsAt;
         private Vector3 physicalDiveDirection;
         private bool physicalDiveActive;
+        private bool recoveryAnimationPlayed;
         private Vector3 trackedBallPosition;
         private Vector3 trackedBallVelocity;
         private float trackedBallGroundY;
@@ -168,6 +169,11 @@ namespace IPLLegends.Presentation
                 }
                 return;
             }
+            if (FieldingBallControlPolicy.ShouldPlayRecoveryAnimation(physicalDiveRecoveryEndsAt > 0d, recoveryAnimationPlayed, now, physicalDiveRecoveryEndsAt))
+            {
+                recoveryAnimationPlayed = true;
+                if (animationBridge != null) animationBridge.PlayRecover();
+            }
             if (now < physicalDiveRecoveryEndsAt) return;
             if (!chasing || (ballTarget == null && !hasPositionTarget)) return;
             Vector3 targetPosition = ballTarget != null ? ballTarget.position : positionTarget;
@@ -199,6 +205,7 @@ namespace IPLLegends.Presentation
             {
                 physicalDiveDirection = offset / distance;
                 physicalDiveActive = true;
+                recoveryAnimationPlayed = false;
                 physicalDiveEndsAt = now + Mathf.Max(0.05f, physicalDiveDuration);
                 nextDiveAllowedAt = now + Mathf.Max(diveRecoveryCooldown,
                     physicalDiveDuration + physicalDiveRecoveryDuration);

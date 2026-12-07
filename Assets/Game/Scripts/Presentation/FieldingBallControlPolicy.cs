@@ -17,6 +17,12 @@ namespace IPLLegends.Presentation
                    currentTime >= nextAttemptTime;
         }
 
+        public static bool ShouldPlayRecoveryAnimation(bool recoveryWindowActive, bool alreadyPlayed, double currentTime, double recoveryEndsAt)
+        {
+            if (double.IsNaN(currentTime) || double.IsInfinity(currentTime) || double.IsNaN(recoveryEndsAt) || double.IsInfinity(recoveryEndsAt)) return false;
+            return recoveryWindowActive && !alreadyPlayed && currentTime >= recoveryEndsAt;
+        }
+
         public static bool CanStartDiveBurst(bool hasActiveChase, float distanceToTarget,
             float triggerDistance, double currentTime, double nextAllowedTime)
         {
