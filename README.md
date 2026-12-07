@@ -131,4 +131,4 @@ The match-flow coordinator now creates a stable delivery ID and derives over ide
 
 
 ### M33 umpire dismissal controls
-The generated scorekeeper panel includes Bowled, LBW, Stumped and Hit Wicket controls. They are enabled only for an eligible settled delivery with no unresolved running attempt, completed runs or boundary evidence. Caught and run-out remain evidence-only dismissals. The authoritative delivery adjudicator validates dismissal legality.
+The generated scorekeeper panel includes Bowled, LBW, Stumped and Hit Wicket controls. They are enabled only for an eligible settled delivery with no unresolved running attempt, completed runs, boundary evidence or a physical catch/run-out decision is present. Caught and run-out remain evidence-only dismissals. The authoritative delivery adjudicator validates dismissal legality.

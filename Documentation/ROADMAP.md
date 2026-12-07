@@ -149,3 +149,5 @@ See [M33 implementation scope](M33_FIELDING_AND_CREASE_ADJUDICATION.md).
 - Keep caught and run-out decisions exclusively on the physical fielding-evidence path; DeliveryAdjudicator remains authoritative for dismissal legality.
 - Add EditMode coverage for dismissal-control eligibility.
 - Unity compilation and test execution remain pending.
+
+- [x] Prevent non-fielding dismissal controls from overriding a delivery that already has physical catch/run-out evidence; add regression coverage.
