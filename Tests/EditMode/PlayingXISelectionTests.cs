@@ -77,6 +77,33 @@ namespace IPLLegends.Tests
             for(int i=0;i<5;i++){players[i].countryCode="AUS";players[i].countryName="Australia";}
             Assert.IsFalse(PlayingXISelectionPolicy.Validate(career,s).IsValid);
         }
+
+        [Test]
+        public void InvalidSaveDoesNotReplacePreviouslySavedXI()
+        {
+            PlayingXISelection valid = Valid();
+            Assert.IsTrue(service.Save(career.careerId, valid).IsValid);
+            PlayingXISelection invalid = Valid();
+            invalid.playerIds.RemoveAt(10);
+            PlayingXIValidationResult result = service.Save(career.careerId, invalid);
+            Assert.IsFalse(result.IsValid);
+            Assert.AreEqual(11, service.Load(career.careerId).playerIds.Count);
+        }
+
+        [Test]
+        public void RequiresEveryStartingRoleAssignment()
+        {
+            PlayingXISelection selection = Valid();
+            selection.captainId = "";
+            selection.wicketKeeperId = "";
+            selection.openingStrikerId = "";
+            selection.openingNonStrikerId = "";
+            selection.openingBowlerId = "";
+            PlayingXIValidationResult result = PlayingXISelectionPolicy.Validate(career, selection);
+            Assert.IsFalse(result.IsValid);
+            Assert.GreaterOrEqual(result.Errors.Count, 5);
+        }
+
         [Test]
         public void RequiresKeeperDistinctOpenersAndEligibleBowler()
         {
