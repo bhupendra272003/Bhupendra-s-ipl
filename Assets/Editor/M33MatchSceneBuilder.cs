@@ -287,6 +287,7 @@ namespace IPLLegends.EditorTools
             SetArray(positioning, "fielders", fieldingControllerObjects);
             MatchFlowCoordinator matchFlow = matchObject.AddComponent<MatchFlowCoordinator>();
             MatchCommentaryPresenter commentaryPresenter = matchObject.AddComponent<MatchCommentaryPresenter>();
+            BuildCommentaryHud(systems.transform, commentaryPresenter);
             CommentarySpeechController speechController = matchObject.AddComponent<CommentarySpeechController>();
             SetObject(speechController, "commentaryPresenter", commentaryPresenter);
             matchObject.AddComponent<IPLLegends.Persistence.CareerMatchAutosaveController>();
@@ -743,6 +744,62 @@ namespace IPLLegends.EditorTools
             marker.transform.SetParent(parent, false);
             marker.transform.position = position;
             return marker.transform;
+        }
+
+        private static void BuildCommentaryHud(Transform parent, MatchCommentaryPresenter presenter)
+        {
+            GameObject canvasObject = new GameObject("OfflineCommentaryHUD",
+                typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvasObject.transform.SetParent(parent, false);
+            Canvas canvas = canvasObject.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 30;
+            CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+
+            GameObject panel = new GameObject("CommentaryPanel", typeof(RectTransform), typeof(Image));
+            panel.transform.SetParent(canvasObject.transform, false);
+            RectTransform panelRect = panel.GetComponent<RectTransform>();
+            panelRect.anchorMin = new Vector2(0.08f, 1f);
+            panelRect.anchorMax = new Vector2(0.92f, 1f);
+            panelRect.pivot = new Vector2(0.5f, 1f);
+            panelRect.anchoredPosition = new Vector2(0f, -16f);
+            panelRect.sizeDelta = new Vector2(0f, 150f);
+            panel.GetComponent<Image>().color = new Color(0.035f, 0.055f, 0.09f, 0.82f);
+
+            Text latest = CreateCommentaryText("LatestCommentary", panel.transform,
+                new Vector2(0.03f, 0.48f), new Vector2(0.97f, 0.96f), 28, TextAnchor.MiddleLeft);
+            Text feed = CreateCommentaryText("CommentaryFeed", panel.transform,
+                new Vector2(0.03f, 0.06f), new Vector2(0.97f, 0.50f), 17, TextAnchor.UpperLeft);
+            Text language = CreateCommentaryText("CommentaryLanguage", panel.transform,
+                new Vector2(0.78f, 0.78f), new Vector2(0.97f, 0.98f), 13, TextAnchor.UpperRight);
+            language.color = new Color(1f, 0.78f, 0.32f, 1f);
+            SetObject(presenter, "latestCommentaryText", latest);
+            SetObject(presenter, "commentaryFeedText", feed);
+            SetObject(presenter, "languageLabel", language);
+        }
+
+        private static Text CreateCommentaryText(string name, Transform parent,
+            Vector2 anchorMin, Vector2 anchorMax, int fontSize, TextAnchor alignment)
+        {
+            GameObject textObject = new GameObject(name, typeof(RectTransform), typeof(Text));
+            textObject.transform.SetParent(parent, false);
+            RectTransform rect = textObject.GetComponent<RectTransform>();
+            rect.anchorMin = anchorMin;
+            rect.anchorMax = anchorMax;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            Text text = textObject.GetComponent<Text>();
+            text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            text.fontSize = fontSize;
+            text.alignment = alignment;
+            text.color = Color.white;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Truncate;
+            text.supportRichText = false;
+            return text;
         }
 
         private static void BuildStadiumBlockout(Transform parent)
