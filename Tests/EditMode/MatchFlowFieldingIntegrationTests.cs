@@ -59,6 +59,28 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void LiveMatchCoordinatorRequiresFieldingEvidenceForCaughtAndRunOutDismissals()
+        {
+            GameObject host;
+            MatchFlowCoordinator coordinator = CreateCoordinator(out host);
+            try
+            {
+                Assert.Throws<System.InvalidOperationException>(() =>
+                    coordinator.SubmitAdjudication(new DeliveryAdjudicationInput
+                    {
+                        strikerId = "batter_01", bowlerId = "bowler_01",
+                        call = DeliveryCall.Fair, isWicket = true,
+                        wicketKind = WicketKind.Caught, dismissedPlayerId = "batter_01"
+                    }));
+                Assert.AreEqual(0, coordinator.Score.wickets);
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+            }
+        }
+
+        [Test]
         public void LiveMatchCoordinatorCreditsRunToDeliveryStrikerAndRunOutToBatterAtAttackedEnd()
         {
             GameObject host;
