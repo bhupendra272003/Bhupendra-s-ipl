@@ -5,6 +5,8 @@ namespace IPLLegends.Presentation
     /// <summary>Pure validation and trajectory helpers for controlled fielder ball handling.</summary>
     public static class FieldingBallControlPolicy
     {
+        private const float MaximumThrowErrorDegrees = 15f;
+
         public static bool CanCollect(Vector3 fielderPosition, Vector3 ballPosition,
             Vector3 ballVelocity, float collectionRadius, float maximumCollectionSpeed)
         {
@@ -20,17 +22,49 @@ namespace IPLLegends.Presentation
         public static bool TryCalculateThrowVelocity(Vector3 origin, Vector3 target,
             float releaseSpeed, float loft, out Vector3 velocity)
         {
+            return TryCalculateThrowVelocity(origin, target, releaseSpeed, loft, 100f, 0f, out velocity);
+        }
+
+        /// <summary>
+        /// Accuracy 100 is a direct throw; lower ratings introduce a bounded lateral error.
+        /// signedError is a deterministic per-fielder value in [-1, 1], avoiding frame-dependent
+        /// randomness and keeping offline match replays reproducible.
+        /// </summary>
+        public static bool TryCalculateThrowVelocity(Vector3 origin, Vector3 target,
+            float releaseSpeed, float loft, float accuracy, float signedError, out Vector3 velocity)
+        {
             velocity = Vector3.zero;
             if (!IsFinite(origin) || !IsFinite(target) || !IsFinite(releaseSpeed) ||
-                !IsFinite(loft) || releaseSpeed <= 0f || loft < 0f || loft > 1f)
+                !IsFinite(loft) || !IsFinite(accuracy) || !IsFinite(signedError) ||
+                releaseSpeed <= 0f || loft < 0f || loft > 1f ||
+                accuracy < 0f || accuracy > 100f || signedError < -1f || signedError > 1f)
                 return false;
 
             Vector3 direction = target - origin;
             if (direction.sqrMagnitude < 0.0001f) return false;
             direction.Normalize();
+
+            float errorDegrees = (1f - accuracy / 100f) * MaximumThrowErrorDegrees * signedError;
+            Vector3 rotationAxis = Vector3.Cross(direction, Vector3.up);
+            if (rotationAxis.sqrMagnitude < 0.0001f)
+                rotationAxis = Vector3.Cross(direction, Vector3.right);
+            direction = Quaternion.AngleAxis(errorDegrees, rotationAxis.normalized) * direction;
+
             Vector3 launchDirection = (direction + Vector3.up * loft).normalized;
             velocity = launchDirection * releaseSpeed;
             return IsFinite(velocity);
+        }
+
+        public static float StableFielderError(string fielderId)
+        {
+            if (string.IsNullOrWhiteSpace(fielderId)) return 0f;
+            unchecked
+            {
+                uint hash = 2166136261;
+                for (int i = 0; i < fielderId.Length; i++)
+                    hash = (hash ^ fielderId[i]) * 16777619;
+                return ((hash & 0xFFFF) / 32767.5f) - 1f;
+            }
         }
 
         private static bool IsFinite(float value) =>
