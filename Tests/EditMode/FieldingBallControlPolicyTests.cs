@@ -7,6 +7,28 @@ namespace IPLLegends.Tests
     public sealed class FieldingBallControlPolicyTests
     {
         [Test]
+        public void AutomaticCollectionRetriesOnlyWhenDeliveryAndReferencesAreReady()
+        {
+            Assert.IsTrue(FieldingBallControlPolicy.ShouldAttemptAutomaticCollection(
+                false, true, true, true, true, 2.0, 1.8));
+            Assert.IsFalse(FieldingBallControlPolicy.ShouldAttemptAutomaticCollection(
+                false, true, true, true, true, 1.7, 1.8));
+            Assert.IsFalse(FieldingBallControlPolicy.ShouldAttemptAutomaticCollection(
+                true, true, true, true, true, 2.0, 1.0));
+            Assert.IsFalse(FieldingBallControlPolicy.ShouldAttemptAutomaticCollection(
+                false, false, true, true, true, 2.0, 1.0));
+            Assert.IsFalse(FieldingBallControlPolicy.ShouldAttemptAutomaticCollection(
+                false, true, true, true, false, 2.0, 1.0));
+        }
+
+        [Test]
+        public void AutomaticCollectionRejectsNonFiniteRetryTimes()
+        {
+            Assert.IsFalse(FieldingBallControlPolicy.ShouldAttemptAutomaticCollection(
+                false, true, true, true, true, double.NaN, 0.0));
+        }
+
+        [Test]
         public void AllowsCollectionInsideRadiusAtControlledSpeed()
         {
             Assert.IsTrue(FieldingBallControlPolicy.CanCollect(
