@@ -5,6 +5,18 @@ using IPLLegends.Rules;
 
 namespace IPLLegends.Presentation
 {
+    public enum FielderSceneActionKind { Collection, Throw }
+
+    [Serializable]
+    public sealed class FielderSceneActionEvidence
+    {
+        public string deliveryId;
+        public string fielderId;
+        public FielderSceneActionKind action;
+        public double timestamp;
+        public Vector3 ballPosition;
+    }
+
     /// <summary>
     /// Scene-facing evidence adapter for M33. Animation events and crease/wicket trigger
     /// relays report physical facts here; this component never changes the score directly.
@@ -26,6 +38,7 @@ namespace IPLLegends.Presentation
         public string ActiveDeliveryId => deliveryId;
         public BatterRunningState RunningState => batters;
         public int GroundingEvidenceCount => grounding.Count;
+        public event Action<FielderSceneActionEvidence> FielderActionReported;
 
         private void OnEnable()
         {
@@ -67,6 +80,38 @@ namespace IPLLegends.Presentation
         /// Called by the fielder-hand trigger or catch animation event only after the ball is
         /// demonstrably secured. Reaching the ball area alone is not sufficient.
         /// </summary>
+        /// <summary>Report a controlled pickup; chase proximity alone is not a collection.</summary>
+        public bool ReportFielderCollection(string fielderId, Vector3 ballPosition, bool controlled)
+        {
+            return ReportFielderAction(fielderId, FielderSceneActionKind.Collection, ballPosition, controlled);
+        }
+
+        /// <summary>Report a throw only from the animation/physics release event.</summary>
+        public bool ReportFielderThrow(string fielderId, Vector3 ballPosition, bool ballReleased)
+        {
+            return ReportFielderAction(fielderId, FielderSceneActionKind.Throw, ballPosition, ballReleased);
+        }
+
+        private bool ReportFielderAction(string fielderId, FielderSceneActionKind action, Vector3 ballPosition, bool confirmed)
+        {
+            if (!HasActiveDelivery || !confirmed || string.IsNullOrWhiteSpace(fielderId) ||
+                float.IsNaN(ballPosition.x) || float.IsInfinity(ballPosition.x) ||
+                float.IsNaN(ballPosition.y) || float.IsInfinity(ballPosition.y) ||
+                float.IsNaN(ballPosition.z) || float.IsInfinity(ballPosition.z)) return false;
+            Action<FielderSceneActionEvidence> handlers = FielderActionReported;
+            if (handlers != null)
+            {
+                var evidence = new FielderSceneActionEvidence
+                { deliveryId = deliveryId, fielderId = fielderId, action = action,
+                  timestamp = Time.timeAsDouble, ballPosition = ballPosition };
+                foreach (Action<FielderSceneActionEvidence> handler in handlers.GetInvocationList())
+                {
+                    try { handler(evidence); }
+                    catch { /* Presentation observers cannot affect adjudication or scoring. */ }
+                }
+            }
+            return true;
+        }
         public bool ReportCatchControl(string batterId, string fielderId, bool controlled)
         {
             if (!HasActiveDelivery || !controlled || string.IsNullOrWhiteSpace(batterId) ||
