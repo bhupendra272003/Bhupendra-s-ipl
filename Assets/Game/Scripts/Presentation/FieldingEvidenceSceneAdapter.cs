@@ -49,6 +49,11 @@ namespace IPLLegends.Presentation
                 ballGroundContact.GroundContactRecorded += HandleBallGroundContact;
             if (boundaryDetector != null)
                 boundaryDetector.BoundaryCrossed += HandleBoundaryCrossed;
+            if (matchFlow != null)
+            {
+                matchFlow.StateChanged += HandleMatchFlowStateChanged;
+                if (matchFlow.State == MatchFlowState.BallInFlight) BeginCurrentDelivery();
+            }
         }
 
         private void OnDisable()
@@ -57,8 +62,22 @@ namespace IPLLegends.Presentation
                 ballGroundContact.GroundContactRecorded -= HandleBallGroundContact;
             if (boundaryDetector != null)
                 boundaryDetector.BoundaryCrossed -= HandleBoundaryCrossed;
+            if (matchFlow != null)
+                matchFlow.StateChanged -= HandleMatchFlowStateChanged;
         }
 
+        /// <summary>Start a delivery using the active player identities exposed by MatchFlowCoordinator.</summary>
+        public bool BeginCurrentDelivery()
+        {
+            if (matchFlow == null) return false;
+            return BeginDelivery(Guid.NewGuid().ToString("N"), matchFlow.ActiveStrikerId, matchFlow.ActiveNonStrikerId);
+        }
+
+        private void HandleMatchFlowStateChanged(MatchFlowState state)
+        {
+            if (state == MatchFlowState.BallInFlight && !HasActiveDelivery)
+                BeginCurrentDelivery();
+        }
         /// <summary>Call once after the match coordinator successfully launches a delivery.</summary>
         public bool BeginDelivery(string id, string strikerId, string nonStrikerId)
         {
