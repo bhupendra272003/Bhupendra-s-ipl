@@ -55,6 +55,7 @@ namespace IPLLegends.Presentation
         private string activeDeliveryId;
 
         public string ActiveDeliveryId => activeDeliveryId;
+        public int InningsOvers => inningsOvers;
         public string ActiveOverId => matchId + "|I1|O" + ((scoring != null ? scoring.Snapshot.legalBalls : 0) / 6 + 1);
 
         public MatchFlowState State => flow.State;

@@ -89,3 +89,12 @@ The new `M33FieldingPhaseRuleProvider` deliberately starts unconfigured. The act
 The current graybox's 11 player roots are placeholder positions, not a final tactical field setup. All are initially within the configured 27.43 m circle for safe baseline testing. A real match setup must calibrate the circle center/plane and fielder root transforms, then provide the competition's actual phase allowance. The new scene release event only automates the capture point; it does not create the missing phase schedule or the other independent bowling-action/bouncer providers. Until every enabled provider has reported, the competition-rule tracker correctly leaves additional legality evidence incomplete.
 
 New EditMode tests cover phase-rule absence, explicit phase configuration, invalid limits and clearing a phase. Unity compilation, EditMode/PlayMode execution, and a generated-scene runtime check remain pending.
+
+
+## IPL season phase schedule integration (M33 follow-up)
+
+`M33FieldingPhaseScheduleResolver` now reads the active `IPLSeasonRuleProfile` instead of hardcoding the fielding-circle allowances. For the supplied 2026 profile it selects the powerplay allowance while legal-ball progress is below the configured powerplay boundary, then switches at the exact boundary to the post-powerplay allowance.
+
+`M33FieldingPhaseScheduleController` subscribes to `MatchFlowCoordinator.ScoreUpdated` and refreshes `M33FieldingPhaseRuleProvider` from the authoritative legal-ball count. Configure it with the selected season profile at match setup. It rejects profile/innings format mismatches and clears the provider rather than guessing when no compatible profile is supplied. The current scene match-flow coordinator represents one innings; wiring the second-innings coordinator and selecting season profiles for custom 5/10-over formats remain separate integration work.
+
+Six EditMode tests cover the phase boundary, profile-sourced allowances, unsupported formats and invalid progress. Unity compilation and test execution remain pending.

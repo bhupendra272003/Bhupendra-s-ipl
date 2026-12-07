@@ -178,3 +178,12 @@ See [M33 implementation scope](M33_FIELDING_AND_CREASE_ADJUDICATION.md).
 - [x] Capture the fielding-circle count synchronously at delivery release and reject missing phase configuration.
 - [ ] Connect the actual IPL/competition phase schedule to SetActivePhase and validate phase transitions in a live innings.
 - [ ] Calibrate tactical fielder positions and circle geometry in Unity; run scene, EditMode and PlayMode tests.
+
+
+### M33 season-driven fielding phase schedule
+- [x] Resolve powerplay/post-powerplay fielding allowances from the validated IPL season profile and legal-ball progress.
+- [x] Switch phase at the exact configured powerplay boundary and keep custom-format/profile mismatches unconfigured.
+- [x] Add a scene controller that refreshes the phase provider from authoritative match score updates.
+- [x] Author six EditMode tests for phase transition, profile values and invalid inputs.
+- [ ] Configure the generated Match scene with the selected season profile; integrate second-innings lifecycle and explicit custom 5/10-over fielding profiles.
+- [ ] Execute Unity compilation/EditMode/PlayMode tests and validate release-time sampling in the generated scene.
