@@ -197,7 +197,7 @@ namespace IPLLegends.Presentation
             {
                 Rigidbody ballBody = ballTarget.GetComponent<Rigidbody>();
                 if (ballBody == null) ballBody = ballTarget.GetComponentInParent<Rigidbody>();
-                if (ballBody != null) fieldingPositioning.Configure(ballBody, fielders, ballTarget.position.y - 0.036f);
+                if (ballBody != null) fieldingPositioning.Configure(ballBody, fielders, GetFieldGroundY());
             }
             if (fieldingPhaseBridge != null && seasonRuleProfile != null &&
                 fieldingPhaseBridge.Configure(seasonRuleProfile, inningsOvers))
@@ -573,6 +573,14 @@ namespace IPLLegends.Presentation
             lastStatus = "Ready";
             RenderHud(); SetState(flow.State);
             return true;
+        }
+
+        private float GetFieldGroundY()
+        {
+            if (fielders != null)
+                foreach (FielderChaseController fielder in fielders)
+                    if (fielder != null) return fielder.transform.position.y;
+            return 0f;
         }
 
         private void ApplyActivePlayerTuning()
