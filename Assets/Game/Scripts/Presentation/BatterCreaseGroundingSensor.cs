@@ -33,7 +33,8 @@ namespace IPLLegends.Presentation
         private void OnTriggerExit(Collider other)
         {
             BatterGroundingIdentity identity = other != null ? other.GetComponentInParent<BatterGroundingIdentity>() : null;
-            if (identity == null || !identity.IsGrounded) return;
+            if (identity == null) return;
+            // Leaving the approach volume means this batter is no longer grounded in the safe zone.
             Report(identity, false);
         }
 
