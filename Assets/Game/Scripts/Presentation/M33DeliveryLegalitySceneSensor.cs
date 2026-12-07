@@ -41,8 +41,7 @@ namespace IPLLegends.Presentation
         public bool IsConfigured => ball != null && batterPlane != null &&
             batterWaistReference != null && batterHeadReference != null &&
             groundContact != null && wideGuidelineHalfWidth > 0f &&
-            normalStrokeReachHalfWidth > 0f &&
-            normalStrokeReachHalfWidth <= wideGuidelineHalfWidth;
+            normalStrokeReachHalfWidth > 0f;
 
         public string ActiveDeliveryId => activeDeliveryId;
         public bool HasBatterPlaneObservation => batterPlaneCrossed;
