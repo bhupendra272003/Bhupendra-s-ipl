@@ -59,6 +59,8 @@ namespace IPLLegends.Presentation
         private int currentOverLegalBalls;
         private string lastStatus = "Ready";
         private string activeDeliveryId;
+        private List<PlayerRecord> activeBattingXI;
+        private List<PlayerRecord> activeBowlingXI;
 
         public string ActiveDeliveryId => activeDeliveryId;
         public int InningsOvers => inningsOvers;
@@ -127,6 +129,8 @@ namespace IPLLegends.Presentation
                 if (player == null || string.IsNullOrWhiteSpace(player.playerId) || !matchPlayerIds.Add(player.playerId))
                     return false;
 
+            activeBattingXI = new List<PlayerRecord>(data.firstBattingXI);
+            activeBowlingXI = new List<PlayerRecord>(data.secondBattingXI);
             inningsOvers = data.oversPerInnings;
             matchId = data.matchId;
             battingTeam = data.firstBattingTeamId;
@@ -160,6 +164,7 @@ namespace IPLLegends.Presentation
             currentOverRuns = currentOverWickets = currentOverLegalBalls = 0;
             activeDeliveryId = null;
             runIntent = false;
+            ApplyActivePlayerTuning();
             lastStatus = "Match ready — " + data.firstBattingTeamName + " batting first";
             RenderHud();
             SetState(flow.State);
@@ -462,6 +467,9 @@ namespace IPLLegends.Presentation
                 throw new InvalidOperationException("The match session could not start its second innings.");
 
             activeInningsNumber = 2;
+            List<PlayerRecord> previousBattingXI = activeBattingXI;
+            activeBattingXI = activeBowlingXI;
+            activeBowlingXI = previousBattingXI;
             string previousBattingTeam = battingTeam;
             battingTeam = bowlingTeam;
             bowlingTeam = previousBattingTeam;
@@ -480,6 +488,7 @@ namespace IPLLegends.Presentation
             matchSession.Performance.RegisterPlayerDisplayName(strikerId, battingTeam, strikerName);
             matchSession.Performance.RegisterPlayerDisplayName(nonStrikerId, battingTeam, nonStrikerName);
             matchSession.Performance.RegisterPlayerDisplayName(bowlerId, bowlingTeam, bowlerName);
+            ApplyActivePlayerTuning();
 
             pendingBatterChange = false;
             pendingBowlerChange = false;
@@ -534,6 +543,7 @@ namespace IPLLegends.Presentation
             else { nonStrikerId = playerId; nonStrikerName = displayName; }
             matchSession.Performance.RegisterBatterParticipation(playerId, battingTeam);
             matchSession.Performance.RegisterPlayerDisplayName(playerId, battingTeam, displayName);
+            ApplyActivePlayerTuning();
             strikerSlotEmpty = false;
             pendingBatterChange = false;
             if (!flow.CompleteBatterChange()) return false;
@@ -548,11 +558,28 @@ namespace IPLLegends.Presentation
             if (!BowlingRules.CanStartOver(inningsOvers, matchSession.GetBowlerLegalBalls(playerId) / 6)) return false;
             bowlerId = playerId; bowlerName = displayName;
             matchSession.Performance.RegisterPlayerDisplayName(playerId, bowlingTeam, displayName);
+            ApplyActivePlayerTuning();
             pendingBowlerChange = false;
             if (!flow.CompleteBowlerChange()) return false;
             lastStatus = "Ready";
             RenderHud(); SetState(flow.State);
             return true;
+        }
+
+        private void ApplyActivePlayerTuning()
+        {
+            PlayerRecord striker = FindPlayer(activeBattingXI, strikerId);
+            PlayerRecord bowler = FindPlayer(activeBowlingXI, bowlerId);
+            if (battingContact != null)
+                battingContact.ConfigurePlayerAttributes(striker != null ? striker.attributes : null);
+            if (bowlingLauncher != null)
+                bowlingLauncher.ConfigurePlayerAttributes(bowler != null ? bowler.attributes : null);
+        }
+
+        private static PlayerRecord FindPlayer(List<PlayerRecord> roster, string playerId)
+        {
+            if (roster == null || string.IsNullOrWhiteSpace(playerId)) return null;
+            return roster.Find(player => player != null && player.playerId == playerId);
         }
 
         private void HandleDeliveryRequested(BowlingDeliveryCommand command) => TryStartDelivery(command);
