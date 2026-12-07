@@ -437,6 +437,7 @@ namespace IPLLegends.Presentation
             if (bowlingLauncher != null && !snapshot.isComplete) bowlingLauncher.ResetBall();
             runIntent = false;
             DeliveryScored?.Invoke(outcome);
+            ApplyActivePlayerTuning();
             HandleScoreChanged(snapshot);
             SetState(flow.State);
             activeDeliveryId = null;
