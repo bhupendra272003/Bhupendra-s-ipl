@@ -649,8 +649,12 @@ namespace IPLLegends.Presentation
             {
                 int count = Math.Min(fielders.Length, activeBowlingXI.Count);
                 for (int i = 0; i < count; i++)
-                    if (fielders[i] != null && activeBowlingXI[i] != null)
-                        fielders[i].ConfigurePlayer(activeBowlingXI[i]);
+                {
+                    if (fielders[i] == null || activeBowlingXI[i] == null) continue;
+                    fielders[i].ConfigurePlayer(activeBowlingXI[i]);
+                    FielderBallControlController control = fielders[i].GetComponent<FielderBallControlController>();
+                    if (control != null) control.ConfigurePlayer(activeBowlingXI[i]);
+                }
             }
 
             // Keep generated physical rigs synchronized with the selected fielding XI.
