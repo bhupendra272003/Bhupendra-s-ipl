@@ -41,7 +41,7 @@ namespace IPLLegends.Tests
             Set(sensor, "batterHeadReference", head.transform);
             Set(sensor, "groundContact", ground);
             Set(sensor, "wideGuidelineHalfWidth", 0.9f);
-            Set(sensor, "normalStrokeReachHalfWidth", 0.72f);
+            Set(sensor, "normalStrokeReachHalfWidth", 1.1f);
             Set(sensor, "otherConfiguredRuleChecksConfirmed", true);
 
             Assert.IsTrue(sensor.IsConfigured);
@@ -56,6 +56,11 @@ namespace IPLLegends.Tests
             Assert.IsTrue(evidence.evidenceComplete);
             Assert.IsTrue(evidence.crossedWideGuidelineAtBatterPlane);
             Assert.IsFalse(evidence.batterCouldReachBallWithNormalStroke);
+
+            // A ball beyond the guideline but still within calibrated stroke reach is not wide.
+            Set(sensor, "normalStrokeReachHalfWidth", 1.3f);
+            Assert.IsTrue(sensor.TryBuildEvidence(out evidence));
+            Assert.IsTrue(evidence.batterCouldReachBallWithNormalStroke);
             Assert.IsTrue(evidence.waistHighFullTossConfirmed);
 
             sensor.EndDelivery("sensor-test-01");
