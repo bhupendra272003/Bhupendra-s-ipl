@@ -29,10 +29,15 @@ namespace IPLLegends.Presentation
         [SerializeField, Min(0.05f)] private float groundProbeDistance = 1.2f;
         [SerializeField] private LayerMask groundLayers = ~0;
         [SerializeField, Min(1f)] private float physicalDiveSpeedMultiplier = 2.15f;
+        [SerializeField, Min(0.1f)] private float maximumDiveBallHeight = 1.25f;
+        [SerializeField, Min(0.5f)] private float maximumDiveBallDistance = 4.5f;
         private double physicalDiveEndsAt;
         private double physicalDiveRecoveryEndsAt;
         private Vector3 physicalDiveDirection;
         private bool physicalDiveActive;
+        private Vector3 trackedBallPosition;
+        private Vector3 trackedBallVelocity;
+        private bool hasBallInterceptionContext;
         private double diveBurstEndsAt;
         private double nextDiveAllowedAt;
         private float fieldingMovementMultiplier = 1f;
@@ -77,6 +82,18 @@ namespace IPLLegends.Presentation
         {
             if (body == null) body = GetComponent<Rigidbody>();
             if (animationBridge == null) animationBridge = GetComponent<FielderAnimationBridge>();
+        }
+
+        public void SetBallInterceptionContext(Vector3 ballPosition, Vector3 ballVelocity)
+        {
+            trackedBallPosition = ballPosition;
+            trackedBallVelocity = ballVelocity;
+            hasBallInterceptionContext = true;
+        }
+
+        public void ClearBallInterceptionContext()
+        {
+            hasBallInterceptionContext = false;
         }
 
         public void SetTarget(Transform target)
@@ -127,9 +144,22 @@ namespace IPLLegends.Presentation
 
                 if (body != null && !body.isKinematic)
                 {
-                    Vector3 step = physicalDiveDirection * Mathf.Max(moveSpeed, 0.1f) *
-                        Mathf.Max(1f, physicalDiveSpeedMultiplier) * Time.fixedDeltaTime;
-                    body.MovePosition(body.position + step);
+                    Vector3 liveTarget = ballTarget != null ? ballTarget.position : positionTarget;
+                    Vector3 toTarget = liveTarget - body.position;
+                    toTarget.y = 0f;
+                    float remaining = toTarget.magnitude;
+                    if (remaining <= stoppingDistance)
+                    {
+                        physicalDiveActive = false;
+                        physicalDiveRecoveryEndsAt = now + Mathf.Max(0.05f, physicalDiveRecoveryDuration);
+                        return;
+                    }
+
+                    physicalDiveDirection = toTarget / remaining;
+                    float stepDistance = Mathf.Min(remaining,
+                        Mathf.Max(moveSpeed, 0.1f) * Mathf.Max(1f, physicalDiveSpeedMultiplier) *
+                        Time.fixedDeltaTime);
+                    body.MovePosition(body.position + physicalDiveDirection * stepDistance);
                 }
                 return;
             }
@@ -150,8 +180,15 @@ namespace IPLLegends.Presentation
                 return;
             }
 
+            float ballHeight = hasBallInterceptionContext
+                ? trackedBallPosition.y : float.PositiveInfinity;
+            float ballDistance = hasBallInterceptionContext
+                ? Vector3.Distance(transform.position, trackedBallPosition) : float.PositiveInfinity;
+            bool lowBallOpportunity = FieldingBallControlPolicy.CanAttemptLowBallDive(
+                hasBallInterceptionContext, ballHeight, maximumDiveBallHeight,
+                ballDistance, maximumDiveBallDistance);
             if (automaticDiveBurstEnabled && body != null && !body.isKinematic &&
-                IsGrounded() && FieldingBallControlPolicy.CanStartPhysicalDive(
+                IsGrounded() && lowBallOpportunity && FieldingBallControlPolicy.CanStartPhysicalDive(
                     true, true, true, true, distance, diveTriggerDistance, now, nextDiveAllowedAt))
             {
                 physicalDiveDirection = offset / distance;
