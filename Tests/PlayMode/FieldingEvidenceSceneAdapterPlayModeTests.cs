@@ -131,6 +131,28 @@ namespace IPLLegends.Tests.PlayMode
                 UnityEngine.Object.DestroyImmediate(matchObject);
             }
         }
+        [Test]
+        public void BoundarySensorEvidencePreservesFourOrSixClassification()
+        {
+            GameObject matchObject = new GameObject("M33_MatchFlow");
+            GameObject adapterObject = new GameObject("M33_FieldingEvidenceAdapter");
+            try
+            {
+                MatchFlowCoordinator match = matchObject.AddComponent<MatchFlowCoordinator>();
+                FieldingEvidenceSceneAdapter adapter = adapterObject.AddComponent<FieldingEvidenceSceneAdapter>();
+                SetPrivateField(adapter, "matchFlow", match);
+                MatchFlowStateMachine flow = (MatchFlowStateMachine)GetPrivateField(match, "flow");
+                Assert.IsTrue(flow.TryStartDelivery());
+                Assert.IsTrue(adapter.BeginDelivery("delivery-boundary", "batter_01", "batter_02"));
+                Assert.IsTrue(adapter.ReportBoundaryCrossing(new BoundaryCrossing(true)));
+                Assert.AreEqual(BoundaryResult.Four, adapter.SceneBoundaryResult.Value);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(adapterObject);
+                UnityEngine.Object.DestroyImmediate(matchObject);
+            }
+        }
         private static object GetPrivateField(object target, string name)
         {
             FieldInfo field = target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
