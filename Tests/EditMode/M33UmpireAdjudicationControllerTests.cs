@@ -122,6 +122,18 @@ namespace IPLLegends.Tests
                 "An unresolved running attempt must disable manual non-fielding dismissals.");
         }
 
+        [Test]
+        public void NonFieldingDismissalCannotOverrideCatchEvidence()
+        {
+            Assert.IsTrue(adapter.ReportCatchControl("batter_01", "fielder_01", true));
+            SettleBall();
+
+            Assert.IsFalse(controller.CanSubmitNonFieldingDismissal);
+            Assert.IsFalse(controller.SubmitBowled());
+            Assert.AreEqual(0, match.Score.wickets,
+                "A manual dismissal must not replace or bypass a physical catch decision.");
+        }
+
         private void SettleBall()
         {
             MethodInfo method = typeof(MatchFlowCoordinator).GetMethod(

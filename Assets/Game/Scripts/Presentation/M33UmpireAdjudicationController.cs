@@ -30,7 +30,9 @@ namespace IPLLegends.Presentation
                     evidenceAdapter.HasActiveDelivery && evidenceAdapter.RunningState != null &&
                     evidenceAdapter.RunningState.AttemptState != RunningAttemptState.Running &&
                     evidenceAdapter.RunningState.CompletedRuns == 0 &&
-                    !evidenceAdapter.SceneBoundaryResult.HasValue;
+                    !evidenceAdapter.SceneBoundaryResult.HasValue &&
+                    !evidenceAdapter.HasCleanCatchDecision(DeliveryCall.Fair) &&
+                    !evidenceAdapter.HasRunOutDecision;
             }
         }
 
@@ -97,8 +99,10 @@ namespace IPLLegends.Presentation
             if (evidenceAdapter.RunningState == null ||
                 evidenceAdapter.RunningState.AttemptState == RunningAttemptState.Running ||
                 evidenceAdapter.RunningState.CompletedRuns > 0 ||
-                evidenceAdapter.SceneBoundaryResult.HasValue)
-                return Reject("Resolve the running attempt and boundary evidence before a non-fielding dismissal.");
+                evidenceAdapter.SceneBoundaryResult.HasValue ||
+                evidenceAdapter.HasCleanCatchDecision(DeliveryCall.Fair) ||
+                evidenceAdapter.HasRunOutDecision)
+                return Reject("Resolve the running attempt, boundary or fielding-dismissal evidence before a non-fielding dismissal.");
 
             try
             {
