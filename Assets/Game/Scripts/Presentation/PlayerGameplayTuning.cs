@@ -55,6 +55,30 @@ namespace IPLLegends.Presentation
             return Lerp(0.75f, 1.25f, Clamp01(attributes.catching / 100f));
         }
 
+        public static float ThrowAccuracyRating(PlayerAttributes attributes)
+        {
+            return attributes == null ? 50f : Clamp(attributes.accuracy, 0f, 100f);
+        }
+
+        public static float WicketkeepingCollectionRadiusMultiplier(PlayerAttributes attributes)
+        {
+            if (attributes == null) return 1f;
+            return Lerp(0.9f, 1.3f, Clamp01(attributes.wicketKeeping / 100f));
+        }
+
+        public static float WicketkeepingCollectionSpeedMultiplier(PlayerAttributes attributes)
+        {
+            if (attributes == null) return 1f;
+            return Lerp(0.85f, 1.25f, Clamp01(attributes.wicketKeeping / 100f));
+        }
+
+        public static float WicketkeepingThrowSpeedMultiplier(PlayerAttributes attributes)
+        {
+            if (attributes == null) return 1f;
+            return Lerp(0.9f, 1.15f, Clamp01(attributes.wicketKeeping / 100f));
+        }
+
+        private static float Clamp(float value, float min, float max) => Math.Max(min, Math.Min(max, value));
         private static float Clamp01(float value) => Math.Max(0f, Math.Min(1f, value));
         private static float Lerp(float a, float b, float t) => a + (b - a) * t;
     }

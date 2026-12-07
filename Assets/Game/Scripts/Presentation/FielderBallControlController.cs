@@ -1,4 +1,5 @@
 using UnityEngine;
+using IPLLegends.Players;
 
 namespace IPLLegends.Presentation
 {
@@ -17,9 +18,11 @@ namespace IPLLegends.Presentation
         [SerializeField, Min(1f)] private float throwReleaseSpeed = 22f;
         [SerializeField, Range(0f, 1f)] private float throwLoft = 0.12f;
         [SerializeField, Range(0f, 100f)] private float throwAccuracy = 82f;
+        private bool isWicketkeeper;
 
         public bool HasPossession { get; private set; }
         public float ThrowAccuracy => throwAccuracy;
+        public bool IsWicketkeeper => isWicketkeeper;
 
         public void Configure(CricketBallPhysics matchBall, FieldingEvidenceSceneAdapter adapter,
             FielderChaseController owner, Transform hand)
@@ -33,6 +36,29 @@ namespace IPLLegends.Presentation
         public void SetThrowAccuracy(float accuracy)
         {
             throwAccuracy = Mathf.Clamp(accuracy, 0f, 100f);
+        }
+
+        /// <summary>Bind saved squad attributes to this fielder's collection and throwing profile.</summary>
+        public void ConfigurePlayer(PlayerRecord player)
+        {
+            if (player == null) throw new System.ArgumentNullException(nameof(player));
+            if (fielder == null) fielder = GetComponent<FielderChaseController>();
+            if (fielder == null) throw new System.InvalidOperationException("A fielder chase controller is required.");
+            fielder.ConfigurePlayer(player);
+            throwAccuracy = PlayerGameplayTuning.ThrowAccuracyRating(player.attributes);
+            isWicketkeeper = player.role == PlayerRole.WicketKeeperBatter;
+            if (isWicketkeeper)
+            {
+                collectionRadius = 1.15f * PlayerGameplayTuning.WicketkeepingCollectionRadiusMultiplier(player.attributes);
+                maximumCollectionSpeed = 8f * PlayerGameplayTuning.WicketkeepingCollectionSpeedMultiplier(player.attributes);
+                throwReleaseSpeed = 22f * PlayerGameplayTuning.WicketkeepingThrowSpeedMultiplier(player.attributes);
+            }
+        }
+
+        /// <summary>Keeper-only release toward the striker's wicket; final dismissal remains adjudicated.</summary>
+        public bool TryStumpAt(Transform strikerWicket)
+        {
+            return isWicketkeeper && HasPossession && strikerWicket != null && TryThrowAt(strikerWicket);
         }
 
         public bool TryCollectBall()

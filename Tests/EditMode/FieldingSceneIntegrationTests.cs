@@ -1,6 +1,8 @@
 using NUnit.Framework;
+using System.Collections.Generic;
 using UnityEngine;
 using IPLLegends.Presentation;
+using IPLLegends.Players;
 
 namespace IPLLegends.Tests
 {
@@ -50,6 +52,18 @@ namespace IPLLegends.Tests
                 }
                 Assert.AreSame(strikerWicket, integration.SelectNearestWicket(Vector3.zero));
                 Assert.AreSame(bowlerWicket, integration.SelectNearestWicket(Vector3.forward * 20f));
+
+                var xi = new List<PlayerRecord>();
+                for (int i = 0; i < 11; i++)
+                    xi.Add(PlayerRecord.Create("Player " + i, "IN", "India", 25, PlayerRole.Batter));
+                xi[6].role = PlayerRole.WicketKeeperBatter;
+                xi[6].attributes.accuracy = 91;
+                xi[6].attributes.wicketKeeping = 95;
+                Assert.AreEqual(11, integration.ConfigurePlayers(xi));
+                Assert.AreEqual(xi[6].playerId, integration.ActiveFielders[6].FielderPlayerId);
+                FielderBallControlController keeperControl = integration.ActiveFielders[6].GetComponent<FielderBallControlController>();
+                Assert.IsTrue(keeperControl.IsWicketkeeper);
+                Assert.AreEqual(91f, keeperControl.ThrowAccuracy, 0.001f);
             }
             finally
             {
