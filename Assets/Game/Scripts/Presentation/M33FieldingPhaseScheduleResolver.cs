@@ -21,7 +21,9 @@ namespace IPLLegends.Presentation
                 legalBalls < 0 || legalBalls > inningsOvers * 6)
                 return false;
 
-            profile.Validate();
+            try { profile.Validate(); }
+            catch { return false; }
+
             bool powerplay = legalBalls < profile.powerplayOvers * 6;
             phaseId = profile.profileId + (powerplay ? "/powerplay" : "/after-powerplay");
             maxOutsideCircle = powerplay

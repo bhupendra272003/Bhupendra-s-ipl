@@ -261,6 +261,11 @@ namespace IPLLegends.EditorTools
             SetObject(fieldingReleaseObserver, "fieldingSensor", fieldingRestrictionSensor);
             SetObject(fieldingReleaseObserver, "phaseRules", fieldingPhaseRules);
 
+            M33FieldingPhaseScheduleController phaseScheduleController =
+                systems.gameObject.AddComponent<M33FieldingPhaseScheduleController>();
+            SetObject(phaseScheduleController, "matchFlow", matchFlow);
+            SetObject(phaseScheduleController, "phaseRules", fieldingPhaseRules);
+
             GameObject touchHudObject = new GameObject("M33_TouchHUD");
             touchHudObject.transform.SetParent(systems.transform, false);
             M33UmpireAdjudicationController umpireController =
