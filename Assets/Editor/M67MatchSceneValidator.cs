@@ -51,6 +51,7 @@ namespace IPLLegends.EditorTools
             var warnings = new List<string>();
 
             Require<MatchFlowCoordinator>(scene, errors);
+            Require<IPLLegends.Persistence.CareerMatchAutosaveController>(scene, errors);
             Require<OfflineCpuOpponentTurnDirector>(scene, errors);
             Require<MatchBootstrapSceneBridge>(scene, errors);
             Require<MatchRosterIdentityBinder>(scene, errors);
