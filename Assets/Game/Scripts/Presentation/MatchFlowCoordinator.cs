@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using IPLLegends.Rules;
 using IPLLegends.Players;
@@ -35,6 +36,9 @@ namespace IPLLegends.Presentation
         [SerializeField] private FielderChaseController[] fielders;
 
         private InningsScoringEngine scoring;
+        private readonly FieldingDeliveryPipeline fieldingPipeline = new FieldingDeliveryPipeline();
+        private BatterRunningState activeFieldingBatters;
+        private string pendingFieldingDismissedId;
         private readonly PlayerPerformanceLedger performanceLedger = new PlayerPerformanceLedger();
         private readonly MatchFlowStateMachine flow = new MatchFlowStateMachine();
         private bool runIntent;
@@ -48,14 +52,23 @@ namespace IPLLegends.Presentation
         private int currentOverLegalBalls;
         private int currentOverBowlerRuns;
         private string lastStatus = "Ready";
+        private string activeDeliveryId;
+
+        public string ActiveDeliveryId => activeDeliveryId;
+        public int InningsOvers => inningsOvers;
+        public string ActiveOverId => matchId + "|I1|O" + ((scoring != null ? scoring.Snapshot.legalBalls : 0) / 6 + 1);
 
         public MatchFlowState State => flow.State;
+        public string ActiveStrikerId => strikerId;
+        public string ActiveNonStrikerId => nonStrikerId;
+        public string ActiveBowlerId => bowlerId;
         public InningsSnapshot Score => scoring != null ? scoring.Snapshot : default;
         public PlayerPerformanceLedger Performance => performanceLedger;
         public bool RunIntent => runIntent;
         public event Action<MatchFlowState> StateChanged;
         public event Action<InningsSnapshot> ScoreUpdated;
         public event Action<DeliveryOutcome> DeliveryScored;
+        public event Action<string> DeliveryReleased;
 
         private void Awake()
         {
@@ -110,10 +123,12 @@ namespace IPLLegends.Presentation
                 string.IsNullOrWhiteSpace(bowlerId) || bowlingLauncher == null) return false;
             if (!BowlingRules.CanStartOver(inningsOvers, scoring.GetBowlerLegalBalls(bowlerId) / 6)) return false;
             if (!flow.TryStartDelivery()) return false;
+            activeDeliveryId = Guid.NewGuid().ToString("N");
 
             if (!bowlingLauncher.TryLaunch(command))
             {
                 flow.CancelUnlaunchedDelivery();
+                activeDeliveryId = null;
                 lastStatus = "Unable to launch — check ball setup";
                 RenderHud();
                 SetState(flow.State);
@@ -122,28 +137,102 @@ namespace IPLLegends.Presentation
             runIntent = false;
             if (inputRouter != null) inputRouter.SetBattingTurn(true);
             SetState(flow.State);
+            DeliveryReleased?.Invoke(activeDeliveryId);
             return true;
         }
 
         /// <summary>Submit umpire/AI evidence only after BallSettled has fired.</summary>
         public InningsSnapshot SubmitAdjudication(DeliveryAdjudicationInput evidence)
         {
-            if (flow.State != MatchFlowState.AwaitingAdjudication)
-                throw new InvalidOperationException("Wait until the ball has settled before adjudicating.");
-            if (evidence == null) throw new ArgumentNullException(nameof(evidence));
-            if (evidence.strikerId != strikerId || evidence.bowlerId != bowlerId)
-                throw new InvalidOperationException("Evidence player IDs must match the active striker and bowler.");
+            ValidateAdjudicationRequest(evidence);
+            if (evidence.isWicket && (evidence.wicketKind == WicketKind.Caught || evidence.wicketKind == WicketKind.RunOut))
+                throw new InvalidOperationException("Caught and run-out dismissals must use SubmitFieldingAdjudication with fielding evidence.");
             if (evidence.isWicket && evidence.dismissedPlayerId != strikerId && evidence.dismissedPlayerId != nonStrikerId)
                 throw new InvalidOperationException("The dismissed player must be one of the two active batters.");
 
             InningsSnapshot before = scoring.Snapshot;
             string commentaryStrikerId = strikerId;
-            string commentaryStrikerName = evidence.isWicket && evidence.dismissedPlayerId == nonStrikerId
-                ? nonStrikerName : strikerName;
-            string commentaryBowlerName = bowlerName;
             int previousBatterRuns = scoring.GetBatterRuns(commentaryStrikerId);
             DeliveryOutcome outcome = DeliveryAdjudicator.Adjudicate(evidence);
             InningsSnapshot snapshot = scoring.RegisterDelivery(outcome);
+            return CompleteAcceptedDelivery(evidence, outcome, before, commentaryStrikerId, previousBatterRuns, snapshot);
+        }
+
+        /// <summary>
+        /// Submit timestamped catch/run-out/crease evidence through the same live HUD,
+        /// commentary, player-ledger and match-flow path used by ordinary deliveries.
+        /// </summary>
+        public InningsSnapshot SubmitFieldingAdjudication(string deliveryId,
+            DeliveryAdjudicationInput evidence, CatchEvidence catchEvidence,
+            BatterRunningState batters, WicketBreakEvidence wicketBreak,
+            IList<CreaseGroundingEvidence> groundingEvidence)
+        {
+            ValidateAdjudicationRequest(evidence);
+            if (batters == null) throw new ArgumentNullException(nameof(batters));
+            if (evidence.isWicket)
+                throw new InvalidOperationException("Fielding dismissals must be resolved from evidence, not pre-filled on the input.");
+            if (batters.StrikerAtDeliveryStart != strikerId ||
+                batters.NonStrikerAtDeliveryStart != nonStrikerId)
+                throw new InvalidOperationException("Running state must identify the active batters at the start of this delivery.");
+            if (evidence.boundary != BoundaryResult.None && batters.CompletedRuns > 0)
+                throw new InvalidOperationException("This rules profile does not combine a boundary award with separately completed running runs.");
+
+            var fieldingEvidence = new DeliveryAdjudicationInput
+            {
+                strikerId = batters.StrikerAtDeliveryStart,
+                bowlerId = evidence.bowlerId,
+                batterRuns = evidence.batterRuns,
+                completedRuns = batters.CompletedRuns,
+                runningExtraRuns = evidence.runningExtraRuns,
+                runningExtraType = evidence.runningExtraType,
+                call = evidence.call,
+                boundary = evidence.boundary,
+                isWicket = false,
+                wicketKind = WicketKind.None
+            };
+
+            InningsSnapshot before = scoring.Snapshot;
+            string commentaryStrikerId = strikerId;
+            int previousBatterRuns = scoring.GetBatterRuns(commentaryStrikerId);
+            FieldingDeliveryResult fieldingResult = fieldingPipeline.ResolveAndRegister(
+                deliveryId, fieldingEvidence, catchEvidence, batters, wicketBreak,
+                groundingEvidence, scoring);
+
+            InningsSnapshot snapshot = CompleteAcceptedDelivery(fieldingEvidence,
+                fieldingResult.Outcome, before, commentaryStrikerId, previousBatterRuns,
+                fieldingResult.Snapshot);
+
+            if (batters.AttemptState == RunningAttemptState.Running)
+                batters.CancelRun();
+            bool overEnded = OverProgress.HasOverCompleted(before.legalBalls, snapshot.legalBalls);
+            if (!snapshot.isComplete && overEnded)
+                batters.SwapStrikeForOverEnd();
+            batters.ResetForNextDelivery();
+
+            if (fieldingResult.Outcome.isWicket && !snapshot.isComplete)
+            {
+                activeFieldingBatters = batters;
+                pendingFieldingDismissedId = fieldingResult.Outcome.dismissedPlayerId;
+            }
+            return snapshot;
+        }
+
+        private void ValidateAdjudicationRequest(DeliveryAdjudicationInput evidence)
+        {
+            if (flow.State != MatchFlowState.AwaitingAdjudication)
+                throw new InvalidOperationException("Wait until the ball has settled before adjudicating.");
+            if (evidence == null) throw new ArgumentNullException(nameof(evidence));
+            if (evidence.strikerId != strikerId || evidence.bowlerId != bowlerId)
+                throw new InvalidOperationException("Evidence player IDs must match the active striker and bowler.");
+        }
+
+        private InningsSnapshot CompleteAcceptedDelivery(DeliveryAdjudicationInput evidence,
+            DeliveryOutcome outcome, InningsSnapshot before, string commentaryStrikerId,
+            int previousBatterRuns, InningsSnapshot snapshot)
+        {
+            string commentaryStrikerName = outcome.isWicket && outcome.dismissedPlayerId == nonStrikerId
+                ? nonStrikerName : strikerName;
+            string commentaryBowlerName = bowlerName;
             performanceLedger.RegisterDelivery(outcome, battingTeam, bowlingTeam);
             currentOverBowlerRuns += outcome.BowlerConcededRuns;
             int previousPartnershipRuns = partnershipRuns;
@@ -247,6 +336,7 @@ namespace IPLLegends.Presentation
             DeliveryScored?.Invoke(outcome);
             RenderHud();
             SetState(flow.State);
+            activeDeliveryId = null;
             return snapshot;
         }
 
@@ -254,6 +344,13 @@ namespace IPLLegends.Presentation
         {
             if (!pendingBatterChange || string.IsNullOrWhiteSpace(playerId) ||
                 playerId == strikerId || playerId == nonStrikerId) return false;
+            if (!string.IsNullOrWhiteSpace(pendingFieldingDismissedId))
+            {
+                if (activeFieldingBatters == null) return false;
+                activeFieldingBatters.ReplaceBatter(pendingFieldingDismissedId, playerId);
+                activeFieldingBatters = null;
+                pendingFieldingDismissedId = null;
+            }
             if (strikerSlotEmpty) { strikerId = playerId; strikerName = displayName; }
             else { nonStrikerId = playerId; nonStrikerName = displayName; }
             performanceLedger.RegisterBatterParticipation(playerId, battingTeam);

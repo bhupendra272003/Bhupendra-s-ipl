@@ -87,3 +87,56 @@ Adjudicated match outcomes now feed player batting, bowling and fielding records
 - [x] Fixture result event continues through the offline tournament + season-ledger autosave chain.
 - [x] One unsuccessful review per Super Over innings; review counts persist in round snapshots.
 - [ ] Per-delivery Super Over checkpoint/resume, nomination/review UI, scene wiring and Android validation.
+
+
+## M33 — Fielding, running and crease adjudication
+- Added deterministic two-batter running, timestamped crease/run-out evidence, clean-catch validation and boundary precedence.
+- Added `FieldingDeliveryPipeline` and `MatchFlowSessionBridge` to route one adjudicated outcome through the existing `DeliveryAdjudicator`, `MatchFlowStateMachine` and `MatchSessionCoordinator`.
+- Added `MatchFlowCoordinator.SubmitFieldingAdjudication` to feed fielding evidence into the live Unity HUD, commentary, player-ledger and batter/bowler-change flow.
+- Match deliveries now publish a canonical `MatchDeliveryEvent` after authoritative innings scoring and `PlayerPerformanceLedger` updates.
+- Added completed-run strike rotation, over-end strike rotation and dismissed-batter replacement at the batter-change gate.
+- Authored 28 EditMode tests covering domain decisions, scoring, ledger events, flow transitions, duplicate delivery rejection and end-of-over wicket handling.
+- Added `FieldingEvidenceSceneAdapter` as a scene-facing evidence collector, timestamped ball-ground-contact publication, and six adapter, two animation-relay, two wicket-break sensor and three batter crease-grounding PlayMode tests (authored, not executed).
+- Added canonical `MatchCompleted` / `MatchResultUpdated` notifications and `MatchDeliveryCareerAutosaveBridge` to save accepted delivery metadata, season performance and final match results to the local career JSON slot.
+- Added two EditMode autosave tests (authored, not executed). These delivery snapshots are audit/checkpoint metadata, not a complete resumable innings save.
+- Added `FieldingEvidenceAnimationRelay` for run, fielder collection/throw, catch, wicket-break and crease-grounding Animation Events, plus `WicketBreakStateSensor` for bail/stump displacement evidence.
+- Added `BatterGroundContactSensor`, `BatterGroundingIdentity` and `BatterCreaseGroundingSensor` for physical bat/foot ground contact and safe/unsafe crease-state transitions.
+- Actual Match scene Inspector wiring, ground-layer and crease-geometry calibration, Unity test execution and Android device validation remain pending.
+- See [M33 Fielding and Crease Adjudication](Documentation/M33_FIELDING_AND_CREASE_ADJUDICATION.md).
+
+
+## M33 fielding and crease evidence (feature branch)
+The M33 prototype includes delivery-scoped fielding evidence and a `UnifiedMatchSceneEvidenceController` composition layer. The controller validates that the same adapter is used by both crease sensors, both wicket-break sensors and the configured animation relays. It signals when the ball has settled but deliberately requires umpire/AI input before scoring. See [M33 fielding and crease adjudication](Documentation/M33_FIELDING_AND_CREASE_ADJUDICATION.md). The code and tests are on the open draft PR; actual Match scene wiring and Unity/device validation remain pending.
+
+
+## Generate the M33 Match scene graybox
+An Editor-only scene builder is available at `Assets/Editor/M33MatchSceneBuilder.cs`. Open the project in Unity 6 LTS, wait for script compilation, then run **IPLLegends → M33 → Build Match Scene Graybox**. It creates `Assets/Scenes/M33_MatchScene.unity` with a pitch/ground blockout, ball physics, bowling launch markers, placeholder batter/fielders, both wicket and crease evidence rigs, four boundary trigger segments, the fielding evidence adapter and the unified scene controller. The generated scene is a wiring scaffold, not final art or a fully playable scored match. It now includes a runtime touch HUD for bowling, batting, running, placeholder batter/bowler changes and a post-delivery umpire/scorekeeper panel. Physical boundary classification and catch/run-out evidence are resolved through the existing fielding pipeline; the scorekeeper records batter runs and calls that are not yet inferred from physical sensors. See [M33 Touch HUD](Documentation/M33_TOUCH_HUD.md). Player rigs/animations, fielder hand/throw triggers, camera polish, physical tuning and Unity validation remain required. Commit the generated scene and its Unity-created `.meta` files after inspecting them in the Editor.
+
+
+## M33 delivery legality resolver
+The M33 branch now includes an evidence-based legality resolver for front-foot faults, configured illegal-delivery conditions, bouncer/fielding-restriction breaches and wide calls. No-ball takes precedence over wide; incomplete or unidentified evidence does not silently become a fair ball. Resolved wide/no-ball calls can be submitted through the existing umpire controller, which rejects stale delivery IDs. The resolver does not infer these facts from raw coordinates: calibrated sensors and current competition rules must supply the observations. See [M33 Delivery Legality](Documentation/M33_DELIVERY_LEGALITY.md). Unity compilation, sensor calibration and test execution remain pending.
+
+
+### M33 calibrated delivery-legality scene sensors
+The match graybox now wires a delivery-scoped ball-plane sensor, batter waist/head reference markers, configured bat/batter collision targets, and a grounded bowler-front-foot landing trigger. The sensor interpolates the ball's batter-plane crossing, measures full-toss height against the configured batter references, and evaluates lateral wide-guideline position separately from calibrated normal-stroke reach. It feeds the active delivery ID into the existing legality resolver and umpire controller. The scene builder also adds a movable bowler-foot proxy for calibration. The sensor accepts a per-delivery completion signal plus illegal-action, bouncer-limit and fielding-restriction evidence from the authoritative rules subsystem; it refuses to call a delivery complete until that subsystem confirms every enabled rule check. See [M33 Delivery Legality](Documentation/M33_DELIVERY_LEGALITY.md). Unity compilation, trigger/physics calibration and test execution remain pending.
+
+
+### M33 competition legality
+M33 includes a configurable per-over competition-rule evidence tracker and a delivery-identity-checked scene bridge for bouncer limits, illegal bowling actions and fielding restrictions. The active match/over controller supplies delivery/over identity, while independent bowling-action, bouncer-classification and fielding-position providers report through M33CompetitionRuleObservationRelay. Each enabled provider must report for the active delivery; these checks are not inferred from ball coordinates. See Documentation/M33_DELIVERY_LEGALITY.md.
+
+
+
+### M33 lifecycle and dismissal follow-up
+The match-flow coordinator now creates a stable delivery ID and derives over identity from legal-ball progress. Fielding, legality and competition-rule systems share that ID; unresolved rule observations are cancelled without incrementing the bouncer counter. The graybox builder wires the competition-rule bridge to the ball legality sensor. The umpire controller exposes validated Bowled/LBW/Stumped/Hit Wicket methods, now wired to gated generated HUD buttons; the relay is wired, while calibrated physical bowling-action and fielder-position observation sources remain pending.
+
+
+### M33 umpire dismissal controls
+The generated scorekeeper panel includes Bowled, LBW, Stumped and Hit Wicket controls. They are enabled only for an eligible settled delivery with no unresolved running attempt, completed runs, boundary evidence or a physical catch/run-out decision is present. Caught and run-out remain evidence-only dismissals. The authoritative delivery adjudicator validates dismissal legality.
+
+
+### M33 fielding-restriction scene sensor
+A calibrated `M33FieldingRestrictionSceneSensor` now counts the unique fielder transforms outside the inner circle at delivery release. The active competition/phase controller supplies the permitted outside-circle count; the sensor does not hardcode a powerplay rule. Missing or duplicate player transforms and stale/duplicate delivery reports remain unresolved. The current graybox has only one placeholder fielder, so the sensor is not wired there yet. See [M33 Delivery Legality](Documentation/M33_DELIVERY_LEGALITY.md). Unity compilation and test execution remain pending.
+
+
+### M33 11-player fielding restriction integration
+The M33 graybox now creates 11 individual fielder roots and samples their positions at the delivery-release event. A new explicit phase-rule provider supplies the maximum permitted outside-circle count; it starts unconfigured, so no competition-specific allowance is guessed. The fielding sensor remains incomplete until the actual match/competition controller supplies its phase schedule. The generated positions are graybox placeholders, not final tactics. See [M33 Delivery Legality](Documentation/M33_DELIVERY_LEGALITY.md).

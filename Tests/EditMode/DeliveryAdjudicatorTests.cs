@@ -157,6 +157,29 @@ namespace IPLLegends.Tests
             Assert.AreEqual(1, outcome.BowlerConcededRuns);
         }
 
+        [TestCase(WicketKind.Bowled)]
+        [TestCase(WicketKind.LBW)]
+        [TestCase(WicketKind.Stumped)]
+        [TestCase(WicketKind.HitWicket)]
+        public void NonFieldingDismissalsAreAcceptedOnFairDelivery(WicketKind kind)
+        {
+            var input = Input(); input.isWicket = true; input.wicketKind = kind; input.dismissedPlayerId = "bat1";
+            DeliveryOutcome outcome = DeliveryAdjudicator.Adjudicate(input);
+            Assert.IsTrue(outcome.isWicket); Assert.AreEqual(kind, outcome.wicketKind);
+            Assert.AreEqual("bat1", outcome.dismissedPlayerId);
+        }
+
+        [TestCase(WicketKind.Bowled)]
+        [TestCase(WicketKind.LBW)]
+        [TestCase(WicketKind.Stumped)]
+        [TestCase(WicketKind.HitWicket)]
+        public void NonFieldingDismissalsAreRejectedOnNoBall(WicketKind kind)
+        {
+            var input = Input(); input.call = DeliveryCall.NoBall; input.isWicket = true;
+            input.wicketKind = kind; input.dismissedPlayerId = "bat1";
+            Assert.Throws<InvalidOperationException>(() => DeliveryAdjudicator.Adjudicate(input));
+        }
+
         [Test]
         public void CatchRequiresCleanControlBeforeGroundContact()
         {

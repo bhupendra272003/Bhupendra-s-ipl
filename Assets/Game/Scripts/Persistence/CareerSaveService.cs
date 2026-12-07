@@ -5,6 +5,7 @@ using System.Text;
 using UnityEngine;
 using IPLLegends.Core;
 using IPLLegends.Franchise;
+using IPLLegends.Rules;
 using IPLLegends.Tournament;
 
 namespace IPLLegends.Persistence
@@ -137,6 +138,20 @@ namespace IPLLegends.Persistence
             career.seasonPerformance = IPLLegends.Players.PlayerPerformanceLedger.FromSnapshot(career.seasonPerformance).ExportSnapshot();
             if (career.tournament == null) career.tournament = new TournamentSnapshot();
             career.tournament = TournamentService.FromSnapshot(career.tournament).ExportSnapshot();
+            if (career.latestMatchDelivery != null)
+            {
+                MatchDeliveryEvent delivery = career.latestMatchDelivery;
+                if (string.IsNullOrWhiteSpace(delivery.matchId) || string.IsNullOrWhiteSpace(delivery.deliveryId) ||
+                    delivery.inningsNumber < 1 || delivery.inningsNumber > 2 || delivery.outcome == null ||
+                    delivery.score.runs < 0 || delivery.score.wickets < 0 || delivery.score.legalBalls < 0)
+                    throw new InvalidDataException("Latest match delivery checkpoint is invalid.");
+                delivery.outcome.Validate();
+            }
+            if (career.latestMatchResult != null &&
+                (string.IsNullOrWhiteSpace(career.latestMatchResult.matchId) ||
+                 career.latestMatchResult.oversPerSide != 5 && career.latestMatchResult.oversPerSide != 10 &&
+                 career.latestMatchResult.oversPerSide != 20))
+                throw new InvalidDataException("Latest match result is invalid.");
             career.completedMilestones = career.completedMilestones ?? new List<string>();
             career.schemaVersion = CurrentSchemaVersion;
             FranchiseService.ValidateBranding(career.franchise.branding);

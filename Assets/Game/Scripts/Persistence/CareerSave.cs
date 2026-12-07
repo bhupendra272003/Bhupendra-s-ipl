@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using IPLLegends.Core;
 using IPLLegends.Franchise;
 using IPLLegends.Players;
+using IPLLegends.Rules;
 using IPLLegends.Tournament;
 
 namespace IPLLegends.Persistence
@@ -21,6 +22,9 @@ namespace IPLLegends.Persistence
         public FranchiseRecord franchise;
         public PlayerPerformanceLedgerSnapshot seasonPerformance = new PlayerPerformanceLedgerSnapshot();
         public TournamentSnapshot tournament = new TournamentSnapshot();
+        // Audit/checkpoint metadata for the latest accepted delivery; this is not a resumable innings state.
+        public MatchDeliveryEvent latestMatchDelivery;
+        public MatchResult latestMatchResult;
         public List<string> completedMilestones = new List<string>();
 
         public static CareerSave Create(string careerName, GameMode gameMode, string seasonId, FranchiseRecord franchise)

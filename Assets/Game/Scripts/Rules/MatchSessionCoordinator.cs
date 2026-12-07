@@ -39,6 +39,19 @@ namespace IPLLegends.Rules
         public SuperOverSeriesSnapshot superOverSeries;
     }
 
+    [Serializable]
+    public sealed class MatchDeliveryEvent
+    {
+        public string matchId;
+        public string deliveryId;
+        public int inningsNumber;
+        public string battingTeamId;
+        public string bowlingTeamId;
+        public DeliveryOutcome outcome;
+        public InningsSnapshot score;
+        public MatchSessionPhase phase;
+    }
+
     /// <summary>
     /// Deterministic two-innings match lifecycle. The scene coordinator supplies active batter
     /// identities and drives this model after umpire adjudication; this class owns innings order,
@@ -76,6 +89,12 @@ namespace IPLLegends.Rules
         public InningsSnapshot CurrentScore => scoring == null ? default : scoring.Snapshot;
         public PlayerPerformanceLedger Performance => performanceLedger;
         public MatchResult Result { get; private set; }
+
+        /// <summary>Raised after authoritative score and season-performance updates are committed.</summary>
+        public event Action<MatchDeliveryEvent> DeliveryRegistered;
+        public event Action<MatchResult> MatchCompleted;
+        public event Action<MatchResult> MatchResultUpdated;
+        public event Action<Exception> DeliveryObserverFailed;
 
         public MatchSessionCoordinator(string matchId, string teamOneId, string teamTwoId,
             string firstBattingTeamId, int oversPerSide, int maxWickets = 10,
@@ -116,6 +135,11 @@ namespace IPLLegends.Rules
 
         public InningsSnapshot RegisterDelivery(DeliveryOutcome outcome, string nonStrikerId)
         {
+            return RegisterDelivery(outcome, nonStrikerId, null);
+        }
+
+        public InningsSnapshot RegisterDelivery(DeliveryOutcome outcome, string nonStrikerId, string deliveryId)
+        {
             if (Phase != MatchSessionPhase.FirstInnings && Phase != MatchSessionPhase.SecondInnings)
                 throw new InvalidOperationException("The match is not accepting deliveries in its current phase.");
             if (outcome == null) throw new ArgumentNullException(nameof(outcome));
@@ -150,6 +174,18 @@ namespace IPLLegends.Rules
                 Phase = Phase == MatchSessionPhase.FirstInnings
                     ? MatchSessionPhase.FirstInningsAwaitingClose
                     : MatchSessionPhase.SecondInningsAwaitingClose;
+
+            PublishDeliveryRegistered(new MatchDeliveryEvent
+            {
+                matchId = matchId,
+                deliveryId = deliveryId,
+                inningsNumber = currentInningsNumber,
+                battingTeamId = BattingTeamId,
+                bowlingTeamId = BowlingTeamId,
+                outcome = outcome,
+                score = snapshot,
+                phase = Phase
+            });
             return snapshot;
         }
 
@@ -177,6 +213,7 @@ namespace IPLLegends.Rules
                 secondInningsAllOut = finished.completionReason == "All out";
                 Result = BuildResult();
                 Phase = MatchSessionPhase.Completed;
+                PublishMatchResult(MatchCompleted, Result);
             }
         }
 
@@ -213,6 +250,7 @@ namespace IPLLegends.Rules
                 Result.summary = "Match tied after the Super Over was abandoned.";
             }
             Result.superOverSeries = snapshot;
+            PublishMatchResult(MatchResultUpdated, Result);
         }
 
         public void StartSecondInnings()
@@ -228,6 +266,45 @@ namespace IPLLegends.Rules
             currentOverLegalBalls = 0;
             scoring = new InningsScoringEngine(oversPerSide, maxWickets, checked(firstInningsRuns + 1));
             Phase = MatchSessionPhase.SecondInnings;
+        }
+
+        private void PublishDeliveryRegistered(MatchDeliveryEvent deliveryEvent)
+        {
+            Action<MatchDeliveryEvent> handlers = DeliveryRegistered;
+            if (handlers == null) return;
+            foreach (Action<MatchDeliveryEvent> handler in handlers.GetInvocationList())
+            {
+                try { handler(deliveryEvent); }
+                catch (Exception exception)
+                {
+                    Action<Exception> failures = DeliveryObserverFailed;
+                    if (failures == null) continue;
+                    foreach (Action<Exception> failure in failures.GetInvocationList())
+                    {
+                        try { failure(exception); }
+                        catch { /* Observer failures must never roll back a committed delivery. */ }
+                    }
+                }
+            }
+        }
+
+        private void PublishMatchResult(Action<MatchResult> handlers, MatchResult result)
+        {
+            if (handlers == null) return;
+            foreach (Action<MatchResult> handler in handlers.GetInvocationList())
+            {
+                try { handler(result); }
+                catch (Exception exception)
+                {
+                    Action<Exception> failures = DeliveryObserverFailed;
+                    if (failures == null) continue;
+                    foreach (Action<Exception> failure in failures.GetInvocationList())
+                    {
+                        try { failure(exception); }
+                        catch { /* Observer failures must never roll back a committed match result. */ }
+                    }
+                }
+            }
         }
 
         private MatchResult BuildResult()
