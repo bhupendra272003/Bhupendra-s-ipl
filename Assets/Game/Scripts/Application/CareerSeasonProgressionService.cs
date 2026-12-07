@@ -61,6 +61,8 @@ namespace IPLLegends.Application
                     result.ExpiredStaffContracts.Add(staff.contractId);
                     career.franchise.finance.staffSalaryCommitment =
                         Math.Max(0, career.franchise.finance.staffSalaryCommitment - staff.annualSalary);
+                    career.franchise.finance.remainingBudget =
+                        checked(career.franchise.finance.remainingBudget + staff.annualSalary);
                     career.franchise.staff.RemoveAt(i);
                 }
             }
