@@ -124,6 +124,37 @@ namespace IPLLegends.EditorTools
             GameObject nonStriker = CreateBatter("NonStriker", "batter_02", players.transform,
                 new Vector3(0f, 0f, -8.15f), groundLayer);
 
+            SetArray(legalitySensor, "batAndBatterColliders", new Object[]
+            {
+                battingContact.GetComponent<Collider>(),
+                striker.GetComponentInChildren<Collider>(),
+                nonStriker.GetComponentInChildren<Collider>()
+            });
+
+            GameObject bowlerFoot = new GameObject("BowlerFrontFoot_Proxy");
+            bowlerFoot.transform.SetParent(players.transform, false);
+            bowlerFoot.transform.position = new Vector3(0f, 0.10f, -9.2f);
+            Rigidbody bowlerFootBody = bowlerFoot.AddComponent<Rigidbody>();
+            bowlerFootBody.isKinematic = true;
+            BoxCollider bowlerFootCollider = bowlerFoot.AddComponent<BoxCollider>();
+            bowlerFootCollider.size = new Vector3(0.24f, 0.16f, 0.42f);
+            GameObject soleProbe = new GameObject("SoleGroundProbe");
+            soleProbe.transform.SetParent(bowlerFoot.transform, false);
+            soleProbe.transform.localPosition = new Vector3(0f, -0.09f, 0f);
+
+            GameObject frontFootLine = new GameObject("FrontFoot_NoBallLine");
+            frontFootLine.transform.SetParent(pitch.transform, false);
+            frontFootLine.transform.localPosition = new Vector3(0f, 0.55f, -9.0f);
+            BoxCollider frontFootLineCollider = frontFootLine.AddComponent<BoxCollider>();
+            frontFootLineCollider.isTrigger = true;
+            frontFootLineCollider.size = new Vector3(2.4f, 1.1f, 0.12f);
+            M33FrontFootLineTrigger frontFootTrigger =
+                frontFootLine.AddComponent<M33FrontFootLineTrigger>();
+            SetObject(frontFootTrigger, "legalitySensor", legalitySensor);
+            SetObject(frontFootTrigger, "designatedFrontFoot", bowlerFootCollider);
+            SetObject(frontFootTrigger, "soleGroundProbe", soleProbe.transform);
+            SetLayerMask(frontFootTrigger, "groundLayers", 1 << groundLayer);
+
             GameObject fielder = new GameObject("Fielder_01");
             fielder.transform.SetParent(players.transform, false);
             fielder.transform.position = new Vector3(8f, 0.5f, 0f);
