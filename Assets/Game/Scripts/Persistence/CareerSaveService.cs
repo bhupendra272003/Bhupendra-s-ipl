@@ -12,7 +12,7 @@ namespace IPLLegends.Persistence
 {
     public sealed class CareerSaveService
     {
-        private const int CurrentSchemaVersion = 4;
+        private const int CurrentSchemaVersion = 5;
         private readonly string directory;
         public CareerSaveService(string rootDirectory = null)
         {
@@ -115,6 +115,11 @@ namespace IPLLegends.Persistence
             if (career.tournament == null) career.tournament = new TournamentSnapshot();
             career.tournament = TournamentService.FromSnapshot(career.tournament).ExportSnapshot();
             career.squad = career.squad ?? new List<PlayerRecord>();
+            if (career.playingXI != null)
+            {
+                PlayingXIValidationResult xiValidation = PlayingXISelectionPolicy.Validate(career, career.playingXI);
+                if (!xiValidation.IsValid) throw new InvalidDataException("Career playing XI is invalid: " + string.Join(" ", xiValidation.Errors));
+            }
             foreach (PlayerRecord player in career.squad)
             {
                 if (player == null) throw new InvalidDataException("Career squad contains an empty player record.");
