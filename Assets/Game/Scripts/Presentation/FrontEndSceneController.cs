@@ -338,7 +338,7 @@ namespace IPLLegends.Presentation
 
             if (GUILayout.Button("VALIDATE TEAMS & START OFFLINE MATCH", GUILayout.Height(54)))
             {
-                MatchBootstrapResult result = MatchBootstrapService.Create(home, opponent, selectedOvers, true);
+                MatchBootstrapResult result = MatchBootstrapService.Create(home, opponent, selectedOvers, homeBatsFirst);
                 if (!result.IsValid)
                 {
                     message = string.Join(" ", result.Errors);
