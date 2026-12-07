@@ -1,0 +1,151 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using IPLLegends.Application;
+using IPLLegends.Core;
+using IPLLegends.Franchise;
+using IPLLegends.Persistence;
+using IPLLegends.Rules;
+
+namespace IPLLegends.Presentation
+{
+    public static class FrontEndMatchSetupPolicy
+    {
+        public static MatchRuleset CreateRuleset(int overs)
+        {
+            if (overs != 5 && overs != 10 && overs != 20)
+                throw new ArgumentOutOfRangeException(nameof(overs), "Choose 5, 10 or 20 overs.");
+            var result = new MatchRuleset {
+                rulesetId = "ipl-legends-" + overs + "over",
+                format = (MatchFormat)overs,
+                inningsOvers = overs,
+                maxOversPerBowler = BowlingRules.GetMaxOversPerBowler(overs)
+            };
+            result.Validate();
+            return result;
+        }
+    }
+
+    /// <summary>Offline, touch-friendly navigation UI. Uses existing career/franchise persistence and never fabricates squads.</summary>
+    public sealed class FrontEndSceneController : MonoBehaviour
+    {
+        private const string Hub = "IPLLegends_FranchiseHub";
+        private const string Teams = "IPLLegends_TeamSelection";
+        private const string Setup = "IPLLegends_MatchSetup";
+        private const string Preview = "IPLLegends_Match_Blockout";
+        private static string selectedCareerId;
+        private static int selectedOvers = 20;
+        private readonly CareerSaveService saves = new CareerSaveService();
+        private List<CareerSave> careers = new List<CareerSave>();
+        private string careerName = "My IPL Career", franchiseName = "My Franchise", shortName = "MYFC";
+        private string city = "Udaipur", groundId = "home-ground", groundName = "Home Stadium";
+        private string message = "";
+        private Vector2 scroll;
+
+        private void Start() { Refresh(); }
+
+        private void OnGUI()
+        {
+            float w = Mathf.Min(720, Screen.width - 28);
+            GUILayout.BeginArea(new Rect((Screen.width-w)/2, 14, w, Screen.height-28), GUI.skin.box);
+            scroll = GUILayout.BeginScrollView(scroll);
+            GUILayout.Space(12);
+            GUILayout.Label("IPL LEGENDS", new GUIStyle(GUI.skin.label) { fontSize=30, fontStyle=FontStyle.Bold, alignment=TextAnchor.MiddleCenter });
+            GUILayout.Label("OFFLINE CRICKET FRANCHISE SIMULATOR", new GUIStyle(GUI.skin.label) { alignment=TextAnchor.MiddleCenter });
+            GUILayout.Space(20);
+            string page = SceneManager.GetActiveScene().name;
+            if (page == "IPLLegends_MainMenu") MainMenu();
+            else if (page == Hub) FranchiseHub();
+            else if (page == Teams) TeamSelection();
+            else if (page == Setup) MatchSetup();
+            else StadiumPreview();
+            if (!string.IsNullOrEmpty(message)) GUILayout.Label(message, GUI.skin.box);
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
+        }
+
+        private void MainMenu()
+        {
+            GUILayout.Label("YOUR FRANCHISE. YOUR LEGACY.");
+            GUILayout.Label("Create a club, manage a local career and enter the stadium. No network connection required.");
+            if (GUILayout.Button("CONTINUE CAREER", GUILayout.Height(52))) { Refresh(); if (careers.Count>0) selectedCareerId=careers[0].careerId; SceneNavigator.Load(Hub); }
+            if (GUILayout.Button("NEW FRANCHISE", GUILayout.Height(52))) SceneNavigator.Load(Hub);
+        }
+
+        private void FranchiseHub()
+        {
+            GUILayout.Label("FRANCHISE HUB");
+            GUILayout.Label("Create a locally saved career", GUI.skin.box);
+            careerName=Field("Career name",careerName); franchiseName=Field("Franchise name",franchiseName);
+            shortName=Field("Short name (max 5)",shortName); city=Field("City",city);
+            groundId=Field("Home ground ID",groundId); groundName=Field("Home ground name",groundName);
+            if (GUILayout.Button("CREATE & SAVE FRANCHISE",GUILayout.Height(48))) CreateCareer();
+            GUILayout.Space(16); GUILayout.Label("SAVED CAREERS",GUI.skin.box); Refresh();
+            if (careers.Count==0) GUILayout.Label("No saved careers yet.");
+            foreach (var c in careers)
+                if (c!=null && c.franchise!=null && c.franchise.branding!=null &&
+                    GUILayout.Button(c.careerName+"  •  "+c.franchise.branding.franchiseName,GUILayout.Height(42)))
+                { selectedCareerId=c.careerId; SceneNavigator.Load(Teams); }
+            if (GUILayout.Button("MAIN MENU")) SceneNavigator.Load("IPLLegends_MainMenu");
+        }
+
+        private void TeamSelection()
+        {
+            GUILayout.Label("TEAM SELECTION");
+            CareerSave c=SelectedCareer();
+            if (c==null) { GUILayout.Label("Select a valid saved career first."); if(GUILayout.Button("FRANCHISE HUB")) SceneNavigator.Load(Hub); return; }
+            var b=c.franchise.branding;
+            GUILayout.Label("YOUR FRANCHISE",GUI.skin.box); GUILayout.Label(b.franchiseName+" ("+b.shortName+")");
+            GUILayout.Label("City: "+b.city+"   |   Home: "+b.homeGroundName);
+            GUILayout.Label("Career: "+c.careerName);
+            GUILayout.Space(12); GUILayout.Label("SQUAD DATA",GUI.skin.box);
+            GUILayout.Label("PlayerRecord models exist, but no career squad/player-catalog provider or opponent roster is connected yet. Player selection is withheld; no fake players or IDs are generated.");
+            if(GUILayout.Button("CONTINUE TO MATCH SETUP",GUILayout.Height(50))) SceneNavigator.Load(Setup);
+            if(GUILayout.Button("CHANGE CAREER")) SceneNavigator.Load(Hub);
+        }
+
+        private void MatchSetup()
+        {
+            GUILayout.Label("MATCH SETUP");
+            CareerSave c=SelectedCareer();
+            if(c==null) { GUILayout.Label("Select a saved franchise first."); if(GUILayout.Button("TEAM SELECTION")) SceneNavigator.Load(Teams); return; }
+            GUILayout.Label("Home team: "+c.franchise.branding.franchiseName);
+            GUILayout.Label("INNINGS FORMAT");
+            GUILayout.BeginHorizontal();
+            Format(5); Format(10); Format(20);
+            GUILayout.EndHorizontal();
+            MatchRuleset rules=FrontEndMatchSetupPolicy.CreateRuleset(selectedOvers);
+            GUILayout.Label(selectedOvers+" overs per innings  •  "+rules.maxOversPerBowler+" overs maximum per bowler");
+            GUILayout.Label("Quota is read from the shared BowlingRules authority.");
+            GUILayout.Space(12); GUILayout.Label("ROSTER STATUS",GUI.skin.box);
+            GUILayout.Label("A real playing XI and opponent roster are not yet available from the career data layer. This action opens the committed stadium blockout preview only, not a playable match.");
+            if(GUILayout.Button("OPEN STADIUM SCENE PREVIEW",GUILayout.Height(54))) SceneNavigator.Load(Preview);
+            if(GUILayout.Button("BACK TO TEAM SELECTION")) SceneNavigator.Load(Teams);
+        }
+
+        private void StadiumPreview()
+        {
+            GUILayout.Label("STADIUM BLOCKOUT PREVIEW");
+            GUILayout.Label("The stadium scene is loaded. Match roster wiring and the playable match-session bootstrap remain pending.");
+            if(GUILayout.Button("RETURN TO MATCH SETUP",GUILayout.Height(48))) SceneNavigator.Load(Setup);
+            if(GUILayout.Button("MAIN MENU")) SceneNavigator.Load("IPLLegends_MainMenu");
+        }
+
+        private void Format(int value) { if(GUILayout.Button((selectedOvers==value?"✓ ":"")+value+" OVERS",GUILayout.Height(46))) selectedOvers=value; }
+        private static string Field(string label,string value) { GUILayout.Label(label); return GUILayout.TextField(value??"",GUILayout.Height(34)); }
+
+        private void CreateCareer()
+        {
+            try {
+                var branding=new FranchiseBranding { franchiseName=franchiseName, shortName=shortName, city=city,
+                    homeGroundId=groundId, homeGroundName=groundName, homeGroundCity=city };
+                FranchiseRecord franchise=FranchiseService.CreateFranchise(branding,1000000000L,800000000L,100000000L,FranchiseAcquisitionType.Created);
+                CareerSave career=saves.CreateCareer(careerName,GameMode.FranchiseAuction,"IPL-2026",franchise);
+                selectedCareerId=career.careerId; Refresh(); SceneNavigator.Load(Teams);
+            } catch(Exception ex) { message="Could not save career: "+ex.Message; }
+        }
+        private void Refresh() { try { careers=saves.ListCareers(); } catch(Exception ex) { message="Career save error: "+ex.Message; } if(careers==null) careers=new List<CareerSave>(); }
+        private CareerSave SelectedCareer() { if(string.IsNullOrEmpty(selectedCareerId)) return null; try{return saves.LoadCareer(selectedCareerId);}catch(Exception ex){message=ex.Message;return null;} }
+    }
+}
