@@ -35,12 +35,22 @@ namespace IPLLegends.Presentation
             if (!evidenceAdapter.HasActiveDelivery || evidenceAdapter.RunningState == null)
                 return Reject("No active delivery evidence is available.");
 
+            if (evidenceAdapter.RunningState.AttemptState == RunningAttemptState.Running)
+                return Reject("Resolve or cancel the active running attempt before adjudicating this delivery.");
+
             int completedRuns = evidenceAdapter.RunningState.CompletedRuns;
             if (evidenceAdapter.SceneBoundaryResult.HasValue)
                 boundary = evidenceAdapter.SceneBoundaryResult.Value;
             if (boundary != BoundaryResult.None && completedRuns > 0)
                 return Reject("This rules profile cannot combine a boundary award with separately completed runs.");
 
+            bool cleanCatchEvidenceCanDismiss = evidenceAdapter.HasCatchEvidence && call == DeliveryCall.Fair && boundary == BoundaryResult.None;
+            bool wicketBreakEvidenceCanDismiss = evidenceAdapter.HasWicketBreakEvidence && boundary == BoundaryResult.None;
+            bool physicalDismissalEvidencePresent = cleanCatchEvidenceCanDismiss || wicketBreakEvidenceCanDismiss;
+
+            // Manual run buttons must not add batter runs on top of a physical catch/run-out.
+            // Completed runs remain available for a run-out because they are backed by crease evidence.
+            if (cleanCatchEvidenceCanDismiss) { extraType = ExtraType.None; defaultExtraRuns = 0; }
             int extraRuns = defaultExtraRuns;
             if ((extraType == ExtraType.Bye || extraType == ExtraType.LegBye) && completedRuns > 0)
                 extraRuns = completedRuns;
@@ -50,7 +60,8 @@ namespace IPLLegends.Presentation
             {
                 input = M33UmpireDecisionBuilder.Build(matchFlow.ActiveStrikerId,
                     matchFlow.ActiveBowlerId, call, boundary,
-                    completedRuns > 0 ? 0 : batterRuns, completedRuns, extraType, extraRuns);
+                    completedRuns > 0 || physicalDismissalEvidencePresent ? 0 : batterRuns,
+                    completedRuns, extraType, extraRuns);
                 InningsSnapshot result = evidenceAdapter.SubmitAfterBallSettled(input);
                 SetMessage("Recorded: " + result.runs + "/" + result.wickets + " after " +
                     (result.legalBalls / 6) + "." + (result.legalBalls % 6) + " overs.");
