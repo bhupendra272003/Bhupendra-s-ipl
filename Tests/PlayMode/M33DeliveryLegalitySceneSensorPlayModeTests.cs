@@ -43,11 +43,11 @@ namespace IPLLegends.Tests
             Set(sensor, "groundContact", ground);
             Set(sensor, "wideGuidelineHalfWidth", 0.9f);
             Set(sensor, "normalStrokeReachHalfWidth", 1.1f);
-            Set(sensor, "otherConfiguredRuleChecksConfirmed", true);
 
             Assert.IsTrue(sensor.IsConfigured);
             Assert.IsTrue(sensor.BeginDelivery("sensor-test-01"));
             Assert.IsTrue(sensor.ReportFrontFootObservation("sensor-test-01", true, false));
+            Assert.IsTrue(sensor.ReportAdditionalRuleEvidence("sensor-test-01", false, false, false, true));
 
             ball.transform.position = new Vector3(1.2f, 1.2f, 1f);
             yield return new WaitForFixedUpdate();
