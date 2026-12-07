@@ -374,7 +374,8 @@ namespace IPLLegends.Rules
                 strikerId = batters == null ? input.strikerId : batters.StrikerId,
                 bowlerId = input.bowlerId,
                 batterRuns = input.batterRuns,
-                completedRuns = batters == null ? input.completedRuns : batters.CompletedRuns,
+                completedRuns = input.boundary != BoundaryResult.None ? 0 :
+                    (batters == null ? input.completedRuns : batters.CompletedRuns),
                 runningExtraRuns = input.runningExtraRuns,
                 runningExtraType = input.runningExtraType,
                 call = input.call,
