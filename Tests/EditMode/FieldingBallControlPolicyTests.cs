@@ -39,6 +39,32 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void PhysicalDiveRequiresDynamicBodyGroundContactAndEligibleChase()
+        {
+            Assert.IsTrue(FieldingBallControlPolicy.CanStartPhysicalDive(
+                true, true, true, true, 2.0f, 3.2f, 5.0, 4.0));
+            Assert.IsFalse(FieldingBallControlPolicy.CanStartPhysicalDive(
+                false, true, true, true, 2.0f, 3.2f, 5.0, 4.0));
+            Assert.IsFalse(FieldingBallControlPolicy.CanStartPhysicalDive(
+                true, false, true, true, 2.0f, 3.2f, 5.0, 4.0));
+            Assert.IsFalse(FieldingBallControlPolicy.CanStartPhysicalDive(
+                true, true, false, true, 2.0f, 3.2f, 5.0, 4.0));
+            Assert.IsFalse(FieldingBallControlPolicy.CanStartPhysicalDive(
+                true, true, true, false, 2.0f, 3.2f, 5.0, 4.0));
+        }
+
+        [Test]
+        public void PhysicalDiveRespectsDistanceCooldownAndInvalidValues()
+        {
+            Assert.IsFalse(FieldingBallControlPolicy.CanStartPhysicalDive(
+                true, true, true, true, 4.0f, 3.2f, 5.0, 4.0));
+            Assert.IsFalse(FieldingBallControlPolicy.CanStartPhysicalDive(
+                true, true, true, true, 2.0f, 3.2f, 3.0, 4.0));
+            Assert.IsFalse(FieldingBallControlPolicy.CanStartPhysicalDive(
+                true, true, true, true, float.NaN, 3.2f, 5.0, 4.0));
+        }
+
+        [Test]
         public void RelaySelectionChoosesForwardCandidateClosestToThrowCorridor()
         {
             Vector3[] positions =

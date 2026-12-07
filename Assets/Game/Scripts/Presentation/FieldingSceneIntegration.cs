@@ -104,6 +104,12 @@ namespace IPLLegends.Presentation
                 rig.transform.position = anchor.position + Vector3.up * 0.9f;
                 rig.transform.localScale = new Vector3(0.55f, 0.9f, 0.55f);
 
+                Rigidbody fielderBody = rig.AddComponent<Rigidbody>();
+                fielderBody.mass = 75f;
+                fielderBody.interpolation = RigidbodyInterpolation.Interpolate;
+                fielderBody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                fielderBody.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+
                 rig.AddComponent<FielderAnimationBridge>();
                 FielderChaseController chase = rig.AddComponent<FielderChaseController>();
                 string fielderId = "fielder-" + i.ToString("00");
