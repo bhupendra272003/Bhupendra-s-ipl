@@ -320,6 +320,7 @@ namespace IPLLegends.EditorTools
             SetObject(rosterBinder, "strikerEndRelay", strikerRelay);
             SetObject(rosterBinder, "nonStrikerEndRelay", nonStrikerRelay);
             SetObject(matchFlow, "bowlingLauncher", launcher);
+            SetObject(matchFlow, "fieldingEvidenceAdapter", adapter);
             SetObject(matchFlow, "battingContact", battingContact);
             SetObject(matchFlow, "inputRouter", inputRouter);
             SetObject(matchFlow, "ballTarget", ball.transform);
