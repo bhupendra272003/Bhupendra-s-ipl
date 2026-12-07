@@ -136,3 +136,7 @@ The generated scorekeeper panel includes Bowled, LBW, Stumped and Hit Wicket con
 
 ### M33 fielding-restriction scene sensor
 A calibrated `M33FieldingRestrictionSceneSensor` now counts the unique fielder transforms outside the inner circle at delivery release. The active competition/phase controller supplies the permitted outside-circle count; the sensor does not hardcode a powerplay rule. Missing or duplicate player transforms and stale/duplicate delivery reports remain unresolved. The current graybox has only one placeholder fielder, so the sensor is not wired there yet. See [M33 Delivery Legality](Documentation/M33_DELIVERY_LEGALITY.md). Unity compilation and test execution remain pending.
+
+
+### M33 11-player fielding restriction integration
+The M33 graybox now creates 11 individual fielder roots and samples their positions at the delivery-release event. A new explicit phase-rule provider supplies the maximum permitted outside-circle count; it starts unconfigured, so no competition-specific allowance is guessed. The fielding sensor remains incomplete until the actual match/competition controller supplies its phase schedule. The generated positions are graybox placeholders, not final tactics. See [M33 Delivery Legality](Documentation/M33_DELIVERY_LEGALITY.md).
