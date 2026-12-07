@@ -118,3 +118,10 @@ This is a fresh GitHub static audit of source, branch history, pull requests, sc
 - PR #57 remains open and draft, based on M65.
 - Latest PR head has no GitHub Actions workflow runs and no commit status checks. This is not a passing build.
 - Main remains untouched.
+
+
+### M70–M76 implementation refinements
+- Human run-button intent now starts the same delivery-scoped running evidence used by CPU running; both batter proxies use the same crease-to-crease movement controllers.
+- M71 adds an offline fielder action director. After controlled possession, it targets the nearer wicket during a live run or returns the ball toward the bowler end otherwise. Run-out outcomes still require actual wicket-break and crease evidence.
+- M76 now builds a visible commentary overlay with latest line, feed and language indicator in addition to offline Android TTS.
+- M68 scene validation now validates serialized arrays by checking their length and each object reference; it does not treat array fields as single object references.
