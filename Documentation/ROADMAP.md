@@ -94,6 +94,6 @@ Milestones are gated by tests and playable acceptance criteria. No complete-game
 - [x] Derive striker, non-striker and completed runs from BatterRunningState; rotate strike after completed runs and at over end, including replacement handling for a wicket on the final ball.
 - [ ] Wire Unity scene evidence adapters for fielder collection/throws, wicket breaks, crease grounding and catches; connect those adapters to `SubmitFieldingAdjudication`.
 - [ ] Connect match-result/season autosave subscribers to the accepted delivery and match-completion events.
-- [ ] Execute the 26 authored EditMode tests and existing PlayMode suite, wire the Unity match scene and validate on Android ARM64 offline.
+- [ ] Execute the 27 authored EditMode tests and existing PlayMode suite, wire the Unity match scene and validate on Android ARM64 offline.
 
 See [M33 implementation scope](M33_FIELDING_AND_CREASE_ADJUDICATION.md).
