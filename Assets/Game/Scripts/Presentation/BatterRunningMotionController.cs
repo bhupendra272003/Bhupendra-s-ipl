@@ -1,4 +1,5 @@
 using UnityEngine;
+using IPLLegends.Rules;
 
 namespace IPLLegends.Presentation
 {
@@ -10,18 +11,15 @@ namespace IPLLegends.Presentation
     public sealed class BatterRunningMotionController : MonoBehaviour
     {
         [SerializeField] private FieldingEvidenceSceneAdapter evidenceAdapter;
-        [SerializeField] private BatterGroundingIdentity identity;
         [SerializeField] private Collider strikerSafeZone;
         [SerializeField] private Collider nonStrikerSafeZone;
         [SerializeField, Min(0.5f)] private float runningSpeed = 7.5f;
         [SerializeField, Min(0.05f)] private float arrivalRadius = 0.16f;
 
         private Rigidbody body;
-        private bool wasRunning;
 
         private void Awake()
         {
-            if (identity == null) identity = GetComponent<BatterGroundingIdentity>();
             body = GetComponent<Rigidbody>();
             if (body != null) body.isKinematic = true;
         }
@@ -30,9 +28,8 @@ namespace IPLLegends.Presentation
         {
             if (evidenceAdapter == null || !evidenceAdapter.HasActiveDelivery ||
                 evidenceAdapter.RunningState == null ||
-                evidenceAdapter.RunningState.AttemptState != IPLLegends.Rules.RunningAttemptState.Running)
+                evidenceAdapter.RunningState.AttemptState != RunningAttemptState.Running)
             {
-                wasRunning = false;
                 return;
             }
 
@@ -46,7 +43,6 @@ namespace IPLLegends.Presentation
             Vector3 next = Vector3.MoveTowards(current, target, runningSpeed * Time.fixedDeltaTime);
             if (body != null) body.MovePosition(next);
             else transform.position = next;
-            wasRunning = true;
             if ((next - target).sqrMagnitude <= arrivalRadius * arrivalRadius)
             {
                 if (body != null) body.MovePosition(target);
