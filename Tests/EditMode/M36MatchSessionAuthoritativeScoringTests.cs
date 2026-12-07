@@ -5,6 +5,12 @@ namespace IPLLegends.Tests
 {
     public sealed class M36MatchSessionAuthoritativeScoringTests
     {
+        private static IPLLegends.Players.PlayerPerformanceRecord FindPlayer(MatchSessionCoordinator session, string playerId)
+        {
+            foreach (var player in session.Performance.Players)
+                if (player.playerId == playerId) return player;
+            return null;
+        }
         [Test]
         public void SessionExposesTheSameCommittedBatterAndBowlerFiguresAsItsScoringEngine()
         {
@@ -25,7 +31,7 @@ namespace IPLLegends.Tests
             Assert.AreEqual(1, session.GetBowlerLegalBalls("bowler-1"));
             Assert.AreEqual(3, session.GetBowlerConcededRuns("bowler-1"));
             Assert.AreEqual(0, session.GetBowlerWickets("bowler-1"));
-            Assert.AreEqual(3, session.Performance.Players[0].runs);
+            Assert.AreEqual(3, FindPlayer(session, "batter-1").runs);
         }
 
         [Test]
@@ -48,7 +54,7 @@ namespace IPLLegends.Tests
             Assert.AreEqual(0, session.CurrentScore.runs);
             Assert.AreEqual(3, session.CurrentScore.target);
             Assert.AreEqual(0, session.GetBatterRuns("away-batter"));
-            Assert.AreEqual(2, session.Performance.Players.Find(p => p.playerId == "home-batter").runs);
+            Assert.AreEqual(2, FindPlayer(session, "home-batter").runs);
         }
     }
 }
