@@ -78,3 +78,14 @@ Milestones are gated by tests and playable acceptance criteria. No complete-game
 - [x] Fixture result event continues through the offline tournament + season-ledger autosave chain.
 - [x] One unsuccessful review per Super Over innings; review counts persist in round snapshots.
 - [ ] Per-delivery Super Over checkpoint/resume, nomination/review UI, scene wiring and Android validation.
+
+
+## M33 — Fielding, running and crease adjudication
+- [x] Define deterministic domain boundaries for running, crease evidence, fielding evidence and catch/run-out adjudication.
+- [x] Define EditMode acceptance tests and Unity/Android validation gates.
+- [ ] Inspect and extend existing M32 match-flow/domain services without creating duplicate scoring or event systems.
+- [ ] Implement two-batter running state, completed-run accounting and crease-aware run-out resolution.
+- [ ] Integrate catch and fielding evidence with one terminal outcome per delivery.
+- [ ] Add EditMode/PlayMode tests, wire the Unity match scene and validate on Android ARM64 offline.
+
+See [M33 implementation scope](M33_FIELDING_AND_CREASE_ADJUDICATION.md).
