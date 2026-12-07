@@ -55,7 +55,7 @@ namespace IPLLegends.Presentation
         /// <summary>Call once after the match coordinator successfully launches a delivery.</summary>
         public bool BeginDelivery(string id, string strikerId, string nonStrikerId)
         {
-            if (matchFlow == null || matchFlow.State != MatchFlowState.BallInFlight ||
+            if (HasActiveDelivery || matchFlow == null || matchFlow.State != MatchFlowState.BallInFlight ||
                 string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(strikerId) ||
                 string.IsNullOrWhiteSpace(nonStrikerId) || strikerId == nonStrikerId)
                 return false;
@@ -76,10 +76,6 @@ namespace IPLLegends.Presentation
             return HasActiveDelivery && batters != null && batters.StartRun(Time.timeAsDouble);
         }
 
-        /// <summary>
-        /// Called by the fielder-hand trigger or catch animation event only after the ball is
-        /// demonstrably secured. Reaching the ball area alone is not sufficient.
-        /// </summary>
         /// <summary>Report a controlled pickup; chase proximity alone is not a collection.</summary>
         public bool ReportFielderCollection(string fielderId, Vector3 ballPosition, bool controlled)
         {
@@ -112,6 +108,7 @@ namespace IPLLegends.Presentation
             }
             return true;
         }
+        /// <summary>Called by the fielder-hand trigger only after the ball is demonstrably secured.</summary>
         public bool ReportCatchControl(string batterId, string fielderId, bool controlled)
         {
             if (!HasActiveDelivery || !controlled || string.IsNullOrWhiteSpace(batterId) ||
