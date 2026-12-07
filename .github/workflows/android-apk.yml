@@ -27,7 +27,6 @@ jobs:
         with:
           testMode: EditMode
           artifactsPath: artifacts
-          coverageEnabled: false
           containerRegistryImageVersion: 4
           githubToken: ${{ secrets.GITHUB_TOKEN }}
 
