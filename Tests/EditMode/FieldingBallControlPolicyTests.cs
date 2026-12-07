@@ -50,6 +50,31 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void PressureReducesThrowAccuracyWithinConfiguredBound()
+        {
+            Assert.IsTrue(FieldingBallControlPolicy.TryCalculatePressureAdjustedAccuracy(
+                90f, 0f, 18f, out float calm));
+            Assert.AreEqual(90f, calm, 0.001f);
+            Assert.IsTrue(FieldingBallControlPolicy.TryCalculatePressureAdjustedAccuracy(
+                90f, 0.5f, 18f, out float pressured));
+            Assert.AreEqual(81f, pressured, 0.001f);
+            Assert.IsTrue(FieldingBallControlPolicy.TryCalculatePressureAdjustedAccuracy(
+                10f, 1f, 18f, out float minimum));
+            Assert.AreEqual(0f, minimum, 0.001f);
+        }
+
+        [Test]
+        public void PressureAccuracyRejectsOutOfRangeAndNonFiniteInputs()
+        {
+            Assert.IsFalse(FieldingBallControlPolicy.TryCalculatePressureAdjustedAccuracy(
+                90f, 1.1f, 18f, out _));
+            Assert.IsFalse(FieldingBallControlPolicy.TryCalculatePressureAdjustedAccuracy(
+                float.NaN, 0.5f, 18f, out _));
+            Assert.IsFalse(FieldingBallControlPolicy.TryCalculatePressureAdjustedAccuracy(
+                90f, 0.5f, -1f, out _));
+        }
+
+        [Test]
         public void DiveBurstRequiresActiveChaseCloseRangeAndExpiredCooldown()
         {
             Assert.IsTrue(FieldingBallControlPolicy.CanStartDiveBurst(true, 2.5f, 3.2f, 5.0, 4.0));

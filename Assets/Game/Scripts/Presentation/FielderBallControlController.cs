@@ -19,6 +19,7 @@ namespace IPLLegends.Presentation
         [SerializeField, Min(1f)] private float throwReleaseSpeed = 22f;
         [SerializeField, Range(0f, 1f)] private float throwLoft = 0.12f;
         [SerializeField, Range(0f, 100f)] private float throwAccuracy = 82f;
+        [SerializeField, Range(0f, 100f)] private float maximumPressureAccuracyPenalty = 18f;
         [SerializeField] private bool automaticCollectionEnabled = true;
         [SerializeField, Min(0.05f)] private float automaticCollectionRetryInterval = 0.12f;
         private double nextAutomaticCollectionTime;
@@ -123,18 +124,25 @@ namespace IPLLegends.Presentation
             return true;
         }
 
-        public bool TryThrowAt(Transform target)
+        public bool TryThrowAt(Transform target) => TryThrowAt(target, 0f);
+
+        /// <summary>Pressure is normalized 0..1; higher pressure applies a bounded accuracy penalty.</summary>
+        public bool TryThrowAt(Transform target, float pressure)
         {
             if (!HasPossession || target == null || ball == null ||
                 evidenceAdapter == null || fielder == null ||
                 !evidenceAdapter.HasActiveDelivery)
                 return false;
 
+            if (!FieldingBallControlPolicy.TryCalculatePressureAdjustedAccuracy(
+                throwAccuracy, pressure, maximumPressureAccuracyPenalty, out float effectiveAccuracy))
+                return false;
+
             Vector3 releasePosition = ball.transform.position;
             float error = FieldingBallControlPolicy.StableFielderError(fielder.FielderPlayerId);
             if (!FieldingBallControlPolicy.TryCalculateThrowVelocity(
                 releasePosition, target.position, throwReleaseSpeed, throwLoft,
-                throwAccuracy, error, out Vector3 releaseVelocity))
+                effectiveAccuracy, error, out Vector3 releaseVelocity))
                 return false;
 
             if (!evidenceAdapter.ReportFielderThrow(
