@@ -4,7 +4,7 @@ namespace IPLLegends.Presentation
 {
     public enum BowlingPlanType { Fast, Swing, Seam, OffSpin, LegSpin }
     public enum BowlingLengthPlan { Yorker, Full, Good, Short }
-    public enum BowlingLinePlan { OffStump, MiddleStump, LegStump }
+    public enum BowlingLinePlan { OffStump, MiddleStump, LegStump, Body }
 
     public struct BowlingRecommendation
     {
