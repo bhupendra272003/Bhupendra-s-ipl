@@ -1,0 +1,141 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using IPLLegends.Presentation;
+
+namespace IPLLegends.EditorTools
+{
+    /// <summary>
+    /// Validates the generated match-scene wiring without silently repairing or mutating it.
+    /// </summary>
+    public static class M67MatchSceneValidator
+    {
+        private const string ScenePath = "Assets/Scenes/IPLLegends_Match_Blockout.unity";
+
+        [MenuItem("IPLLegends/M67/Build And Validate Match Scene")]
+        public static void BuildAndValidate()
+        {
+            M33MatchSceneBuilder.BuildMatchScene();
+            Scene active = SceneManager.GetActiveScene();
+            if (active.path != ScenePath)
+            {
+                Debug.LogWarning("M67 validation skipped: the registered match scene was not opened by the builder.");
+                return;
+            }
+            ValidateScene(active);
+        }
+
+        [MenuItem("IPLLegends/M67/Validate Registered Match Scene")]
+        public static void ValidateRegisteredScene()
+        {
+            if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath))
+            {
+                Debug.LogError("M67 validation failed: registered match scene is missing at " + ScenePath);
+                return;
+            }
+
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+            try { ValidateScene(scene); }
+            finally { EditorSceneManager.CloseScene(scene, true); }
+        }
+
+        private static void ValidateScene(Scene scene)
+        {
+            var errors = new List<string>();
+            var warnings = new List<string>();
+
+            Require<MatchFlowCoordinator>(scene, errors);
+            Require<MatchBootstrapSceneBridge>(scene, errors);
+            Require<MatchRosterIdentityBinder>(scene, errors);
+            Require<MatchLifecycleScreenPresenter>(scene, errors);
+            Require<UnifiedMatchSceneEvidenceController>(scene, errors);
+            Require<M33UmpireAdjudicationController>(scene, errors);
+            Require<M33MatchTouchHud>(scene, errors);
+            Require<FieldingEvidenceSceneAdapter>(scene, errors);
+            Require<CricketBallPhysics>(scene, errors);
+            Require<BattingContactController>(scene, errors);
+            Require<BowlingDeliveryLaunchController>(scene, errors);
+            Require<Canvas>(scene, errors);
+            Require<EventSystem>(scene, errors);
+            Require<Camera>(scene, errors);
+
+            FielderChaseController[] fielders = FindAll<FielderChaseController>(scene);
+            if (fielders.Length != 11)
+                errors.Add("Expected exactly 11 generated fielder controllers; found " + fielders.Length + ".");
+
+            WicketBreakStateSensor[] wickets = FindAll<WicketBreakStateSensor>(scene);
+            if (wickets.Length != 2)
+                errors.Add("Expected two wicket-break sensors; found " + wickets.Length + ".");
+
+            MatchFlowCoordinator flow = FindAll<MatchFlowCoordinator>(scene).FirstOrDefault();
+            if (flow != null)
+            {
+                RequireReference(flow, "bowlingLauncher", errors);
+                RequireReference(flow, "battingContact", errors);
+                RequireReference(flow, "inputRouter", errors);
+                RequireReference(flow, "ballTarget", errors);
+                RequireReference(flow, "fieldingPositioning", errors);
+                SerializedObject serialized = new SerializedObject(flow);
+                SerializedProperty array = serialized.FindProperty("fielders");
+                if (array == null || !array.isArray || array.arraySize != 11)
+                    errors.Add("MatchFlowCoordinator.fielders must contain exactly 11 entries.");
+                else
+                    for (int i = 0; i < array.arraySize; i++)
+                        if (array.GetArrayElementAtIndex(i).objectReferenceValue == null)
+                            errors.Add("MatchFlowCoordinator.fielders contains a missing reference at index " + i + ".");
+            }
+
+            BowlingDeliveryLaunchController launcher =
+                FindAll<BowlingDeliveryLaunchController>(scene).FirstOrDefault();
+            if (launcher != null)
+            {
+                RequireReference(launcher, "ball", errors);
+                RequireReference(launcher, "releasePoint", errors);
+                RequireReference(launcher, "yorkerEnd", errors);
+                RequireReference(launcher, "shortEnd", errors);
+                RequireReference(launcher, "pitchRightReference", errors);
+            }
+
+            if (!EditorBuildSettings.scenes.Any(x => x.enabled && x.path == ScenePath))
+                errors.Add("Registered match scene is not enabled in Build Settings.");
+
+            if (errors.Count == 0)
+                Debug.Log("M67 MATCH SCENE VALIDATION PASSED — required components and serialized references are present. This does not replace Play Mode or Android testing.", scene.GetRootGameObjects().FirstOrDefault());
+            else
+                Debug.LogError("M67 MATCH SCENE VALIDATION FAILED (" + errors.Count + " errors):\n- " + string.Join("\n- ", errors));
+
+            foreach (string warning in warnings) Debug.LogWarning(warning);
+        }
+
+        private static void Require<T>(Scene scene, List<string> errors) where T : Component
+        {
+            if (FindAll<T>(scene).Length == 0)
+                errors.Add("Missing required scene component: " + typeof(T).Name + ".");
+        }
+
+        private static T[] FindAll<T>(Scene scene) where T : Component
+        {
+            var found = new List<T>();
+            foreach (GameObject root in scene.GetRootGameObjects())
+                found.AddRange(root.GetComponentsInChildren<T>(true));
+            return found.ToArray();
+        }
+
+        private static void RequireReference(Component component, string propertyName, List<string> errors)
+        {
+            SerializedObject serialized = new SerializedObject(component);
+            SerializedProperty property = serialized.FindProperty(propertyName);
+            if (property == null || property.propertyType != SerializedPropertyType.ObjectReference ||
+                property.objectReferenceValue == null)
+                errors.Add(typeof(Component).Name + "." + component.GetType().Name +
+                    " has a missing serialized reference: " + propertyName + ".");
+        }
+    }
+}
+#endif
