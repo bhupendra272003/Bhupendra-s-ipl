@@ -17,9 +17,26 @@ namespace IPLLegends.Presentation
         [SerializeField, Min(0.5f)] private float wicketkeeperDepthBehindStumps = 2.5f;
         [SerializeField, Min(1f)] private float wicketkeeperEngagementRadius = 8f;
 
+        [SerializeField, Min(1f)] private float relayMaximumPassDistance = 18f;
+        [SerializeField, Min(0f)] private float relayCorridorHalfWidth = 5f;
+        private FielderBallControlController pendingRelayReceiver;
+        private Transform pendingRelayWicket;
         private FielderChaseController[] activeFielders;
         public FielderChaseController[] ActiveFielders => activeFielders;
         public int ActiveFielderCount => activeFielders == null ? 0 : activeFielders.Length;
+
+        private void Update()
+        {
+            if (pendingRelayReceiver == null) return;
+            if (evidenceAdapter == null || !evidenceAdapter.HasActiveDelivery)
+            {
+                ClearPendingRelay();
+                return;
+            }
+            if (pendingRelayReceiver.HasPossession && pendingRelayWicket != null &&
+                pendingRelayReceiver.TryThrowAt(pendingRelayWicket))
+                ClearPendingRelay();
+        }
 
         /// <summary>Applies the selected fielding XI in anchor order, including specialist keeper ratings.</summary>
         public int ConfigurePlayers(IList<PlayerRecord> fieldingXI)
@@ -109,6 +126,50 @@ namespace IPLLegends.Presentation
             return activeFielders.Length > 0;
         }
 
+        /// <summary>
+        /// Starts one controlled relay: carrier throws to a forward teammate's hand anchor;
+        /// once that teammate physically collects the ball, it is released toward the wicket.
+        /// All collection/throw observations still flow through the evidence adapter.
+        /// </summary>
+        public bool TryBeginRelayThrow(FielderBallControlController carrier)
+        {
+            if (carrier == null || !carrier.HasPossession || pendingRelayReceiver != null ||
+                evidenceAdapter == null || !evidenceAdapter.HasActiveDelivery ||
+                activeFielders == null || activeFielders.Length == 0) return false;
+
+            Transform wicket = SelectNearestWicket(carrier.transform.position);
+            if (wicket == null) return false;
+            var positions = new Vector3[activeFielders.Length];
+            var eligible = new bool[activeFielders.Length];
+            var controls = new FielderBallControlController[activeFielders.Length];
+            for (int i = 0; i < activeFielders.Length; i++)
+            {
+                FielderChaseController chase = activeFielders[i];
+                FielderBallControlController control = chase != null
+                    ? chase.GetComponent<FielderBallControlController>() : null;
+                controls[i] = control;
+                positions[i] = chase != null ? chase.transform.position : Vector3.zero;
+                eligible[i] = control != null && control != carrier && control.CanReceiveRelay;
+            }
+
+            if (!FieldingBallControlPolicy.TrySelectRelayTarget(carrier.transform.position,
+                wicket.position, positions, eligible, relayMaximumPassDistance,
+                relayCorridorHalfWidth, out int selectedIndex)) return false;
+
+            FielderBallControlController receiver = controls[selectedIndex];
+            if (receiver == null || receiver.HandAnchor == null ||
+                !carrier.TryThrowAt(receiver.HandAnchor)) return false;
+            pendingRelayReceiver = receiver;
+            pendingRelayWicket = wicket;
+            return true;
+        }
+
+        private void ClearPendingRelay()
+        {
+            pendingRelayReceiver = null;
+            pendingRelayWicket = null;
+        }
+
         public bool TryThrowAtNearestWicket(FielderBallControlController fielder)
         {
             if (fielder == null || !fielder.HasPossession) return false;
@@ -134,6 +195,7 @@ namespace IPLLegends.Presentation
 
         public void StopFielding()
         {
+            ClearPendingRelay();
             if (positioningCoordinator != null) positioningCoordinator.StopFieldingMovement();
             if (activeFielders == null) return;
             foreach (FielderChaseController fielder in activeFielders)
