@@ -78,6 +78,9 @@ namespace IPLLegends.Rules
 
         public bool CompleteBatterChange(string incomingBatterId)
         {
+            if (flow.State != MatchFlowState.AwaitingBatterChange &&
+                flow.State != MatchFlowState.AwaitingBatterAndBowlerChange)
+                throw new InvalidOperationException("The match flow is not awaiting a batter change.");
             if (!string.IsNullOrWhiteSpace(pendingDismissedBatterId))
             {
                 if (activeBatters == null)
