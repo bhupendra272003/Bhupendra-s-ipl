@@ -65,6 +65,30 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void LowBallDiveRequiresGroundedOpportunityWithinHeightDistanceAndSpeedLimits()
+        {
+            Assert.IsTrue(FieldingBallControlPolicy.CanAttemptLowBallDive(
+                true, 0.6f, 1.25f, 2.0f, 4.5f, 8f, 24f));
+            Assert.IsFalse(FieldingBallControlPolicy.CanAttemptLowBallDive(
+                false, 0.6f, 1.25f, 2.0f, 4.5f, 8f, 24f));
+            Assert.IsFalse(FieldingBallControlPolicy.CanAttemptLowBallDive(
+                true, 1.8f, 1.25f, 2.0f, 4.5f, 8f, 24f));
+            Assert.IsFalse(FieldingBallControlPolicy.CanAttemptLowBallDive(
+                true, 0.6f, 1.25f, 5.0f, 4.5f, 8f, 24f));
+            Assert.IsFalse(FieldingBallControlPolicy.CanAttemptLowBallDive(
+                true, 0.6f, 1.25f, 2.0f, 4.5f, 28f, 24f));
+        }
+
+        [Test]
+        public void LowBallDiveRejectsNonFiniteAndNegativeMeasurements()
+        {
+            Assert.IsFalse(FieldingBallControlPolicy.CanAttemptLowBallDive(
+                true, float.NaN, 1.25f, 2.0f, 4.5f, 8f, 24f));
+            Assert.IsFalse(FieldingBallControlPolicy.CanAttemptLowBallDive(
+                true, 0.6f, 1.25f, -1f, 4.5f, 8f, 24f));
+        }
+
+        [Test]
         public void RelaySelectionChoosesForwardCandidateClosestToThrowCorridor()
         {
             Vector3[] positions =
