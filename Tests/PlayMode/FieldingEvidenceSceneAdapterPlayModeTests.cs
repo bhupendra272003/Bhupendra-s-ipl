@@ -179,6 +179,37 @@ namespace IPLLegends.Tests.PlayMode
                 UnityEngine.Object.DestroyImmediate(matchObject);
             }
         }
+        [Test]
+        public void UnsafeCreaseEvidenceDoesNotCountAsACompletedRun()
+        {
+            GameObject matchObject = new GameObject("M33_MatchFlow");
+            GameObject adapterObject = new GameObject("M33_FieldingEvidenceAdapter");
+            try
+            {
+                MatchFlowCoordinator match = matchObject.AddComponent<MatchFlowCoordinator>();
+                FieldingEvidenceSceneAdapter adapter = adapterObject.AddComponent<FieldingEvidenceSceneAdapter>();
+                SetPrivateField(adapter, "matchFlow", match);
+                MatchFlowStateMachine flow = (MatchFlowStateMachine)GetPrivateField(match, "flow");
+                Assert.IsTrue(flow.TryStartDelivery());
+                adapter.enabled = false;
+                adapter.enabled = true;
+                Assert.IsTrue(adapter.ReportRunStarted());
+
+                Assert.IsTrue(adapter.ReportCreaseGrounding("batter_01", BattingEnd.NonStriker, false));
+                Assert.IsTrue(adapter.ReportCreaseGrounding("batter_02", BattingEnd.Striker, true));
+                Assert.AreEqual(0, adapter.RunningState.CompletedRuns,
+                    "A short-of-crease transition is evidence for a possible run-out, not a completed run.");
+
+                Assert.IsTrue(adapter.ReportCreaseGrounding("batter_01", BattingEnd.NonStriker, true));
+                Assert.AreEqual(1, adapter.RunningState.CompletedRuns);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(adapterObject);
+                UnityEngine.Object.DestroyImmediate(matchObject);
+            }
+        }
+
         private static object GetPrivateField(object target, string name)
         {
             FieldInfo field = target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
