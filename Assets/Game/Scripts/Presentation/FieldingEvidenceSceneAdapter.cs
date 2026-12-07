@@ -28,6 +28,7 @@ namespace IPLLegends.Presentation
         [SerializeField] private BallGroundContactTracker ballGroundContact;
         [SerializeField] private BoundaryLineDetector boundaryDetector;
         [SerializeField] private WicketBreakStateSensor[] wicketBreakSensors;
+        [SerializeField] private M33DeliveryLegalitySceneSensor legalitySensor;
 
         private readonly List<CreaseGroundingEvidence> grounding = new List<CreaseGroundingEvidence>();
         private readonly List<FielderSceneActionEvidence> fielderActions = new List<FielderSceneActionEvidence>();
@@ -41,6 +42,7 @@ namespace IPLLegends.Presentation
         public MatchFlowCoordinator MatchFlow => matchFlow;
         public BallGroundContactTracker BallGroundContact => ballGroundContact;
         public BoundaryLineDetector BoundaryDetector => boundaryDetector;
+        public M33DeliveryLegalitySceneSensor LegalitySensor => legalitySensor;
         public WicketBreakStateSensor[] WicketBreakSensors => wicketBreakSensors;
         public bool HasActiveDelivery => !string.IsNullOrWhiteSpace(deliveryId);
         public bool HasCatchEvidence => catchEvidence != null;
@@ -115,6 +117,7 @@ namespace IPLLegends.Presentation
             fielderActions.Clear();
             if (ballGroundContact != null) ballGroundContact.ResetGroundContact();
             if (boundaryDetector != null) boundaryDetector.ResetForNextDelivery();
+            if (legalitySensor != null && !legalitySensor.BeginDelivery(id)) return false;
             if (wicketBreakSensors != null)
                 foreach (WicketBreakStateSensor sensor in wicketBreakSensors)
                     if (sensor != null) sensor.ResetForNextDelivery();
