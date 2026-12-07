@@ -56,6 +56,7 @@ namespace IPLLegends.EditorTools
                 new Vector3(0f, -0.2f, 0f), new Vector3(90f, 0.4f, 90f), groundLayer);
             CreatePrimitive("PitchSurface", PrimitiveType.Cube, pitch.transform,
                 new Vector3(0f, 0.015f, 0f), new Vector3(3.05f, 0.03f, 20.12f), groundLayer);
+            BuildStadiumBlockout(environment.transform);
 
             Transform strikerWicket = CreateWicket("StrikerEnd_Wicket", wickets.transform, new Vector3(0f, 0f, 9.0f));
             Transform nonStrikerWicket = CreateWicket("NonStrikerEnd_Wicket", wickets.transform, new Vector3(0f, 0f, -9.0f));
@@ -125,6 +126,12 @@ namespace IPLLegends.EditorTools
                 new Vector3(0f, 0f, 8.15f), groundLayer);
             GameObject nonStriker = CreateBatter("NonStriker", "batter_02", players.transform,
                 new Vector3(0f, 0f, -8.15f), groundLayer);
+            striker.AddComponent<CricketPlayerBlockoutRig>().BuildRig();
+            nonStriker.AddComponent<CricketPlayerBlockoutRig>().BuildRig();
+            GameObject bowlerVisual = new GameObject("Bowler_BlockoutVisual");
+            bowlerVisual.transform.SetParent(players.transform, false);
+            bowlerVisual.transform.position = new Vector3(0f, 0f, -10.2f);
+            bowlerVisual.AddComponent<CricketPlayerBlockoutRig>().BuildRig();
 
             SetArray(legalitySensor, "batAndBatterColliders", new Object[]
             {
@@ -184,6 +191,7 @@ namespace IPLLegends.EditorTools
                 CapsuleCollider fielderCollider = fielder.AddComponent<CapsuleCollider>();
                 fielderCollider.height = 1.8f;
                 FielderAnimationBridge animation = fielder.AddComponent<FielderAnimationBridge>();
+                fielder.AddComponent<CricketPlayerBlockoutRig>().BuildRig();
                 FielderChaseController chase = fielder.AddComponent<FielderChaseController>();
                 SetObject(chase, "ballTarget", ball.transform);
                 SetObject(chase, "body", fielderBody);
@@ -278,6 +286,9 @@ namespace IPLLegends.EditorTools
             SetObject(positioning, "ballBody", ballBody);
             SetArray(positioning, "fielders", fieldingControllerObjects);
             MatchFlowCoordinator matchFlow = matchObject.AddComponent<MatchFlowCoordinator>();
+            MatchCommentaryPresenter commentaryPresenter = matchObject.AddComponent<MatchCommentaryPresenter>();
+            CommentarySpeechController speechController = matchObject.AddComponent<CommentarySpeechController>();
+            SetObject(speechController, "commentaryPresenter", commentaryPresenter);
             matchObject.AddComponent<IPLLegends.Persistence.CareerMatchAutosaveController>();
             OfflineCpuOpponentTurnDirector cpuDirector = matchObject.AddComponent<OfflineCpuOpponentTurnDirector>();
             SetObject(cpuDirector, "coordinator", matchFlow);
@@ -298,6 +309,7 @@ namespace IPLLegends.EditorTools
             SetObject(matchFlow, "inputRouter", inputRouter);
             SetObject(matchFlow, "ballTarget", ball.transform);
             SetObject(matchFlow, "fieldingPositioning", positioning);
+            SetObject(matchFlow, "commentaryPresenter", commentaryPresenter);
             SetArray(matchFlow, "fielders", fieldingControllerObjects);
 
             M33FieldingRestrictionReleaseObserver fieldingReleaseObserver =
@@ -717,6 +729,45 @@ namespace IPLLegends.EditorTools
             marker.transform.SetParent(parent, false);
             marker.transform.position = position;
             return marker.transform;
+        }
+
+        private static void BuildStadiumBlockout(Transform parent)
+        {
+            Color standColor = new Color(0.12f, 0.16f, 0.25f);
+            Color tierColor = new Color(0.78f, 0.56f, 0.22f);
+            for (int tier = 0; tier < 4; tier++)
+            {
+                float height = 1.2f + tier * 1.25f;
+                float offset = 31f + tier * 1.9f;
+                GameObject north = CreatePrimitive("North_Stand_Tier_" + tier, PrimitiveType.Cube,
+                    parent, new Vector3(0f, height, offset), new Vector3(72f, 1.1f, 5.5f), DefaultLayer);
+                GameObject south = CreatePrimitive("South_Stand_Tier_" + tier, PrimitiveType.Cube,
+                    parent, new Vector3(0f, height, -offset), new Vector3(72f, 1.1f, 5.5f), DefaultLayer);
+                GameObject east = CreatePrimitive("East_Stand_Tier_" + tier, PrimitiveType.Cube,
+                    parent, new Vector3(offset, height, 0f), new Vector3(5.5f, 1.1f, 52f), DefaultLayer);
+                GameObject west = CreatePrimitive("West_Stand_Tier_" + tier, PrimitiveType.Cube,
+                    parent, new Vector3(-offset, height, 0f), new Vector3(5.5f, 1.1f, 52f), DefaultLayer);
+                Color color = tier % 2 == 0 ? standColor : tierColor;
+                north.GetComponent<Renderer>().material.color = color;
+                south.GetComponent<Renderer>().material.color = color;
+                east.GetComponent<Renderer>().material.color = color;
+                west.GetComponent<Renderer>().material.color = color;
+            }
+
+            Vector3[] corners =
+            {
+                new Vector3(-39f, 11f, -39f), new Vector3(39f, 11f, -39f),
+                new Vector3(-39f, 11f, 39f), new Vector3(39f, 11f, 39f)
+            };
+            for (int i = 0; i < corners.Length; i++)
+            {
+                GameObject pole = CreatePrimitive("Floodlight_Pole_" + (i + 1), PrimitiveType.Cylinder,
+                    parent, corners[i], new Vector3(0.35f, 11f, 0.35f), DefaultLayer);
+                pole.GetComponent<Renderer>().material.color = new Color(0.22f, 0.24f, 0.28f);
+                GameObject lamp = CreatePrimitive("Floodlight_Head_" + (i + 1), PrimitiveType.Cube,
+                    parent, corners[i] + Vector3.up * 11f, new Vector3(2.2f, 0.45f, 1.1f), DefaultLayer);
+                lamp.GetComponent<Renderer>().material.color = new Color(0.92f, 0.88f, 0.72f);
+            }
         }
 
         private static void PositionDefaultCamera()
