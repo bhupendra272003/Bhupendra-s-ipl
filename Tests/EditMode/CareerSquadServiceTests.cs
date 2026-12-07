@@ -37,7 +37,7 @@ namespace IPLLegends.Tests
             Assert.IsTrue(result.Success);
             Assert.AreEqual(1, squads.GetSquad(career.careerId).Count);
             Assert.AreEqual(player.playerId, saves.LoadCareer(career.careerId).squad[0].playerId);
-            Assert.AreEqual(4, saves.LoadCareer(career.careerId).schemaVersion);
+            Assert.AreEqual(5, saves.LoadCareer(career.careerId).schemaVersion);
         }
         [Test]
         public void RejectsPlayerWithoutMatchingActiveFranchiseContract()
@@ -71,6 +71,32 @@ namespace IPLLegends.Tests
             Assert.IsFalse(squads.ReleasePlayer(career.careerId, player.playerId));
             Assert.AreEqual(0, squads.GetSquad(career.careerId).Count);
         }
+
+        [Test]
+        public void ReleasingSelectedPlayerClearsSavedPlayingXI()
+        {
+            var xiService = new PlayingXISelectionService(saves);
+            PlayerRecord[] players = new PlayerRecord[11];
+            for (int i = 0; i < players.Length; i++)
+            {
+                PlayerRole role = i == 0 ? PlayerRole.WicketKeeperBatter :
+                    (i >= 8 ? PlayerRole.Bowler : PlayerRole.Batter);
+                players[i] = ContractedPlayer("XI Player " + i, "IND", role);
+                Assert.IsTrue(squads.RegisterPlayer(career.careerId, players[i]).Success);
+            }
+            var selection = new PlayingXISelection();
+            foreach (PlayerRecord player in players) selection.playerIds.Add(player.playerId);
+            selection.captainId = players[1].playerId;
+            selection.wicketKeeperId = players[0].playerId;
+            selection.openingStrikerId = players[1].playerId;
+            selection.openingNonStrikerId = players[2].playerId;
+            selection.openingBowlerId = players[8].playerId;
+            Assert.IsTrue(xiService.Save(career.careerId, selection).IsValid);
+            Assert.IsTrue(squads.ReleasePlayer(career.careerId, players[0].playerId));
+            Assert.IsNull(xiService.Load(career.careerId));
+            Assert.AreEqual(10, squads.GetSquad(career.careerId).Count);
+        }
+
         private PlayerRecord ContractedPlayer(string name, string country, PlayerRole role)
         {
             PlayerRecord player = PlayerRecord.Create(name, country, country == "IND" ? "India" : country, 24, role);
