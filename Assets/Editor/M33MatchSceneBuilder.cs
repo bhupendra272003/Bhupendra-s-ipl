@@ -155,16 +155,38 @@ namespace IPLLegends.EditorTools
             SetObject(frontFootTrigger, "soleGroundProbe", soleProbe.transform);
             SetLayerMask(frontFootTrigger, "groundLayers", 1 << groundLayer);
 
-            GameObject fielder = new GameObject("Fielder_01");
-            fielder.transform.SetParent(players.transform, false);
-            fielder.transform.position = new Vector3(8f, 0.5f, 0f);
-            Rigidbody fielderBody = fielder.AddComponent<Rigidbody>();
-            fielderBody.isKinematic = true;
-            CapsuleCollider fielderCollider = fielder.AddComponent<CapsuleCollider>();
-            fielderCollider.height = 1.8f;
-            FielderChaseController chase = fielder.AddComponent<FielderChaseController>();
-            SetObject(chase, "ballTarget", ball.transform);
-            SetObject(chase, "body", fielderBody);
+            Vector3[] fielderSpawnPositions =
+            {
+                new Vector3(18f, 0.9f, 0f),
+                new Vector3(10f, 0.9f, 15f),
+                new Vector3(0f, 0.9f, 20f),
+                new Vector3(-10f, 0.9f, 15f),
+                new Vector3(-18f, 0.9f, 0f),
+                new Vector3(-10f, 0.9f, -15f),
+                new Vector3(0f, 0.9f, -20f),
+                new Vector3(10f, 0.9f, -15f),
+                new Vector3(-5f, 0.9f, 5f),
+                new Vector3(5f, 0.9f, 5f),
+                new Vector3(0f, 0.9f, -5f)
+            };
+            FielderChaseController[] fieldingControllers = new FielderChaseController[11];
+            Transform[] fieldingPositions = new Transform[11];
+            FieldingEvidenceAnimationRelay[] fielderRelays = new FieldingEvidenceAnimationRelay[11];
+            for (int i = 0; i < fieldingPositions.Length; i++)
+            {
+                GameObject fielder = new GameObject("Fielder_" + (i + 1).ToString("00"));
+                fielder.transform.SetParent(players.transform, false);
+                fielder.transform.position = fielderSpawnPositions[i];
+                Rigidbody fielderBody = fielder.AddComponent<Rigidbody>();
+                fielderBody.isKinematic = true;
+                CapsuleCollider fielderCollider = fielder.AddComponent<CapsuleCollider>();
+                fielderCollider.height = 1.8f;
+                FielderChaseController chase = fielder.AddComponent<FielderChaseController>();
+                SetObject(chase, "ballTarget", ball.transform);
+                SetObject(chase, "body", fielderBody);
+                fieldingControllers[i] = chase;
+                fieldingPositions[i] = fielder.transform;
+            }
 
             WicketBreakStateSensor strikerWicketSensor = strikerWicket.gameObject.AddComponent<WicketBreakStateSensor>();
             SetObject(strikerWicketSensor, "bailA", strikerWicket.Find("Bail_A"));
@@ -187,6 +209,20 @@ namespace IPLLegends.EditorTools
             M33CompetitionRuleObservationRelay ruleObservationRelay =
                 systems.gameObject.AddComponent<M33CompetitionRuleObservationRelay>();
             SetObject(ruleObservationRelay, "evidenceAdapter", adapter);
+            Transform fieldingCircleCenter = Marker("FieldingCircle_Center", environment.transform, Vector3.zero);
+            M33FieldingRestrictionSceneSensor fieldingRestrictionSensor =
+                systems.gameObject.AddComponent<M33FieldingRestrictionSceneSensor>();
+            SetObject(fieldingRestrictionSensor, "circleCenter", fieldingCircleCenter);
+            SetArray(fieldingRestrictionSensor, "fielderPositions", new Object[]
+            {
+                fieldingPositions[0], fieldingPositions[1], fieldingPositions[2],
+                fieldingPositions[3], fieldingPositions[4], fieldingPositions[5],
+                fieldingPositions[6], fieldingPositions[7], fieldingPositions[8],
+                fieldingPositions[9], fieldingPositions[10]
+            });
+            SetObject(fieldingRestrictionSensor, "observationRelay", ruleObservationRelay);
+            M33FieldingPhaseRuleProvider fieldingPhaseRules =
+                systems.gameObject.AddComponent<M33FieldingPhaseRuleProvider>();
             SetObject(adapter, "competitionRuleBridge", competitionRuleBridge);
             SetObject(adapter, "ballGroundContact", groundTracker);
             SetObject(adapter, "legalitySensor", legalitySensor);
@@ -200,8 +236,12 @@ namespace IPLLegends.EditorTools
 
             FieldingEvidenceAnimationRelay strikerRelay = AddRelay(striker, adapter, null, "batter_01");
             FieldingEvidenceAnimationRelay nonStrikerRelay = AddRelay(nonStriker, adapter, null, "batter_02");
-            FieldingEvidenceAnimationRelay fielderRelay = AddRelay(fielder, adapter, ball.transform, null);
-            SetPrivateString(fielderRelay, "fielderId", "fielder_01");
+            for (int i = 0; i < fielderRelays.Length; i++)
+            {
+                GameObject fielderObject = fieldingPositions[i].gameObject;
+                fielderRelays[i] = AddRelay(fielderObject, adapter, ball.transform, null);
+                SetPrivateString(fielderRelays[i], "fielderId", "fielder_" + (i + 1).ToString("00"));
+            }
 
             GameObject matchObject = new GameObject("MatchFlowCoordinator");
             matchObject.transform.SetParent(systems.transform, false);
@@ -210,7 +250,16 @@ namespace IPLLegends.EditorTools
             SetObject(matchFlow, "battingContact", battingContact);
             SetObject(matchFlow, "inputRouter", inputRouter);
             SetObject(matchFlow, "ballTarget", ball.transform);
-            SetArray(matchFlow, "fielders", new Object[] { chase });
+            Object[] fieldingControllerObjects = new Object[fieldingControllers.Length];
+            for (int i = 0; i < fieldingControllers.Length; i++)
+                fieldingControllerObjects[i] = fieldingControllers[i];
+            SetArray(matchFlow, "fielders", fieldingControllerObjects);
+
+            M33FieldingRestrictionReleaseObserver fieldingReleaseObserver =
+                systems.gameObject.AddComponent<M33FieldingRestrictionReleaseObserver>();
+            SetObject(fieldingReleaseObserver, "matchFlow", matchFlow);
+            SetObject(fieldingReleaseObserver, "fieldingSensor", fieldingRestrictionSensor);
+            SetObject(fieldingReleaseObserver, "phaseRules", fieldingPhaseRules);
 
             GameObject touchHudObject = new GameObject("M33_TouchHUD");
             touchHudObject.transform.SetParent(systems.transform, false);
@@ -236,7 +285,12 @@ namespace IPLLegends.EditorTools
             SetObject(unified, "evidenceAdapter", adapter);
             SetArray(unified, "creaseSensors", new Object[] { strikerCrease, nonStrikerCrease });
             SetArray(unified, "wicketSensors", new Object[] { strikerWicketSensor, nonStrikerWicketSensor });
-            SetArray(unified, "animationRelays", new Object[] { strikerRelay, nonStrikerRelay, fielderRelay });
+            Object[] allAnimationRelays = new Object[2 + fielderRelays.Length];
+            allAnimationRelays[0] = strikerRelay;
+            allAnimationRelays[1] = nonStrikerRelay;
+            for (int i = 0; i < fielderRelays.Length; i++)
+                allAnimationRelays[i + 2] = fielderRelays[i];
+            SetArray(unified, "animationRelays", allAnimationRelays);
 
             root.SetActive(true);
             inputRouter.SetBattingTurn(false);
