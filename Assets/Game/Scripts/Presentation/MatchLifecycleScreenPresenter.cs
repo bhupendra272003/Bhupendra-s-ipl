@@ -208,7 +208,7 @@ namespace IPLLegends.Presentation
             }
         }
 
-        private static void PopulateDropdown(Dropdown dropdown, IList<PlayerRecord> players, string placeholder)
+        private void PopulateDropdown(Dropdown dropdown, IList<PlayerRecord> players, string placeholder)
         {
             if (dropdown == null) return;
             var labels = new List<string> { placeholder };
@@ -221,9 +221,9 @@ namespace IPLLegends.Presentation
             dropdown.onValueChanged.AddListener(HandleDropdownChanged);
         }
 
-        private static void HandleDropdownChanged(int ignored)
+        private void HandleDropdownChanged(int ignored)
         {
-            // Dropdown state is read when the button's interactability is refreshed.
+            RefreshStartButton();
         }
 
         private static PlayerRecord SelectedPlayer(Dropdown dropdown, IList<PlayerRecord> options)
