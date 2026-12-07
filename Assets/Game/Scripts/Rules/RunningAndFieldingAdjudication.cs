@@ -157,7 +157,8 @@ namespace IPLLegends.Rules
             if (batters == null) throw new ArgumentNullException(nameof(batters));
             if (resolved.TryGetValue(deliveryId, out RunOutDecision prior)) return prior;
             if (wicketBreak == null || !wicketBreak.wicketActuallyBroken ||
-                wicketBreak.deliveryId != deliveryId || double.IsNaN(wicketBreak.timestamp) ||
+                wicketBreak.deliveryId != deliveryId || string.IsNullOrWhiteSpace(wicketBreak.fielderId) ||
+                !Enum.IsDefined(typeof(BattingEnd), wicketBreak.attackedEnd) || double.IsNaN(wicketBreak.timestamp) ||
                 double.IsInfinity(wicketBreak.timestamp) || wicketBreak.timestamp < 0)
                 return Safe("No valid wicket-break evidence.", wicketBreak);
 
