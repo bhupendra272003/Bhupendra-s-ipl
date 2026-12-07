@@ -73,9 +73,9 @@ The umpire controller exposes SubmitBowled, SubmitLBW, SubmitStumped and SubmitH
 - The report is sent through a delivery-identity-checked overload on `M33CompetitionRuleObservationRelay`; a stale delivery ID or duplicate evaluation is rejected.
 - `ResetForNewMatch()` clears the per-match duplicate guard.
 
-The observation must be captured at release, before fielders react to the ball. Do not call it later from an animation completion event. A real scene still needs 11 calibrated fielder transforms and a match/competition controller that supplies the correct phase allowance. The graybox currently has only one placeholder fielder, so this sensor is not wired or enabled in that generated scene and cannot produce a valid fielding-restriction verdict there.
+The observation must be captured at release, before fielders react to the ball. Do not call it later from an animation completion event. A real scene still needs 11 calibrated fielder transforms and a match/competition controller that supplies the correct phase allowance. The initial graybox had one placeholder fielder. The latest builder creates 11 placeholder fielder roots and wires the sensor to their transforms; the phase provider still starts unconfigured, and the positions require calibration.
 
-Three authored tests cover circle counting, the boundary convention, missing/duplicate fielder transforms, measurement-plane handling and stale delivery identity. Unity compilation and test execution remain pending.
+Four authored PlayMode tests cover circle counting, the boundary convention, missing/duplicate fielder transforms, measurement-plane handling and stale delivery identity. Unity compilation and test execution remain pending.
 
 
 ## Eleven-player release-time fielding integration
