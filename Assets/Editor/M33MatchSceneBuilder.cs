@@ -24,7 +24,18 @@ namespace IPLLegends.EditorTools
         [MenuItem("IPLLegends/M46/Rebuild Registered Match Blockout Scene")]
         public static void BuildMatchScene()
         {
-            if (File.Exists(ScenePath) &&
+            BuildMatchScene(true);
+        }
+
+        /// <summary>Non-interactive deterministic rebuild for CI and APK production.</summary>
+        public static void BuildMatchSceneForBuild()
+        {
+            BuildMatchScene(false);
+        }
+
+        private static void BuildMatchScene(bool confirmOverwrite)
+        {
+            if (confirmOverwrite && File.Exists(ScenePath) &&
                 !EditorUtility.DisplayDialog("Replace M33 Match Scene?",
                     "The generated scene already exists. Replace it with a fresh graybox?", "Replace", "Cancel"))
                 return;
