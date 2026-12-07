@@ -45,14 +45,14 @@ namespace IPLLegends.Persistence
                 LastSaveSucceeded = true;
                 LastSaveError = null;
                 LastSavedUtcTicks = DateTime.UtcNow.Ticks;
-                SaveSucceeded?.Invoke();
+                PublishSaveSucceeded();
                 return true;
             }
             catch (Exception exception)
             {
                 LastSaveSucceeded = false;
                 LastSaveError = exception.Message;
-                SaveFailed?.Invoke(exception);
+                PublishSaveFailed(exception);
                 return false;
             }
         }
@@ -112,6 +112,28 @@ namespace IPLLegends.Persistence
                 score = source.score,
                 phase = source.phase
             };
+        }
+
+        private void PublishSaveSucceeded()
+        {
+            Action handlers = SaveSucceeded;
+            if (handlers == null) return;
+            foreach (Action handler in handlers.GetInvocationList())
+            {
+                try { handler(); }
+                catch { /* A UI observer cannot turn a completed disk save into a failed save. */ }
+            }
+        }
+
+        private void PublishSaveFailed(Exception exception)
+        {
+            Action<Exception> handlers = SaveFailed;
+            if (handlers == null) return;
+            foreach (Action<Exception> handler in handlers.GetInvocationList())
+            {
+                try { handler(exception); }
+                catch { /* A failure observer cannot interrupt the remaining observers. */ }
+            }
         }
 
         private void ThrowIfDisposed()
