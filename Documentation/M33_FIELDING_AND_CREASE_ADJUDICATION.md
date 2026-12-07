@@ -66,6 +66,10 @@ Use the existing repository namespaces and naming conventions after inspecting t
 - Manual input and AI-generated evidence use the same adjudication services.
 - Existing bowling quotas and Super Over result integration remain unchanged.
 
+## Current implementation boundary
+
+The feature branch now contains the deterministic running/crease/catch domain, a delivery-scoped terminal guard, and a FieldingDeliveryPipeline that sends catch/run-out outcomes through the existing DeliveryAdjudicator and InningsScoringEngine. The pipeline has authored EditMode tests for scoring integration and duplicate-delivery rejection. This is not yet connected to MatchFlowStateMachine/MatchSessionCoordinator, canonical scorecard/commentary/statistics/save events, or Unity scene evidence adapters. Test execution and Android validation are still pending.
+
 ## Unity and Android acceptance gates
 
 - Wire fielder, wicket, crease and ball-evidence adapters in a dedicated match scene.
