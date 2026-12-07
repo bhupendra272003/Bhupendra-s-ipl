@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  checks: write
 
 jobs:
   build-android:
@@ -26,6 +27,8 @@ jobs:
         with:
           testMode: EditMode
           artifactsPath: artifacts
+          coverageEnabled: false
+          containerRegistryImageVersion: 4
           githubToken: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload test results
@@ -45,6 +48,7 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           targetPlatform: Android
+          containerRegistryImageVersion: 4
           buildMethod: IPLLegends.EditorTools.AndroidBuildPipeline.BuildAndroidApk
           allowDirtyBuild: true
           customParameters: -logFile -
