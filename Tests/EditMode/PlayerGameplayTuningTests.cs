@@ -39,6 +39,22 @@ namespace IPLLegends.Tests
             Assert.AreEqual(0.7f, PlayerGameplayTuning.AccuracySpreadMultiplier(high), 0.0001f);
         }
 
+
+        [Test]
+        public void FieldingAndCatchingAttributesProduceBoundedMultipliers()
+        {
+            var low = new PlayerAttributes { fielding = 0, catching = 0 };
+            var neutral = new PlayerAttributes { fielding = 50, catching = 50 };
+            var high = new PlayerAttributes { fielding = 100, catching = 100 };
+
+            Assert.AreEqual(0.82f, PlayerGameplayTuning.FieldingMovementMultiplier(low), 0.0001f);
+            Assert.AreEqual(1f, PlayerGameplayTuning.FieldingMovementMultiplier(neutral), 0.0001f);
+            Assert.AreEqual(1.18f, PlayerGameplayTuning.FieldingMovementMultiplier(high), 0.0001f);
+            Assert.AreEqual(0.75f, PlayerGameplayTuning.CatchingControlMultiplier(low), 0.0001f);
+            Assert.AreEqual(1f, PlayerGameplayTuning.CatchingControlMultiplier(neutral), 0.0001f);
+            Assert.AreEqual(1.25f, PlayerGameplayTuning.CatchingControlMultiplier(high), 0.0001f);
+        }
+
         [Test]
         public void MissingAttributesUseNeutralTuning()
         {
@@ -48,6 +64,8 @@ namespace IPLLegends.Tests
             Assert.AreEqual(1f, PlayerGameplayTuning.SwingMultiplier(null), 0.0001f);
             Assert.AreEqual(1f, PlayerGameplayTuning.SpinMultiplier(null), 0.0001f);
             Assert.AreEqual(1f, PlayerGameplayTuning.AccuracySpreadMultiplier(null), 0.0001f);
+            Assert.AreEqual(1f, PlayerGameplayTuning.FieldingMovementMultiplier(null), 0.0001f);
+            Assert.AreEqual(1f, PlayerGameplayTuning.CatchingControlMultiplier(null), 0.0001f);
         }
     }
 }
