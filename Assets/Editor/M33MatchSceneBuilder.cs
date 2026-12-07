@@ -43,9 +43,16 @@ namespace IPLLegends.EditorTools
             int groundLayer = EnsureGroundLayer();
             if (groundLayer < 0)
             {
-                EditorUtility.DisplayDialog("Ground layer unavailable",
-                    "No free user layer was available for the dedicated Ground layer. Free a user layer and try again.", "OK");
-                return;
+                const string message = "No free user layer was available for the dedicated Ground layer. Free a user layer and try again.";
+                if (confirmOverwrite)
+                {
+                    EditorUtility.DisplayDialog("Ground layer unavailable", message, "OK");
+                    return;
+                }
+
+                // CI/build automation has no interactive dialog surface. Fail clearly
+                // instead of hanging the batchmode editor on a modal prompt.
+                throw new System.InvalidOperationException(message);
             }
 
             if (!AssetDatabase.IsValidFolder(SceneFolder))
