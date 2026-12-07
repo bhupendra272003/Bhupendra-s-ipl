@@ -27,6 +27,7 @@ namespace IPLLegends.Presentation
         [SerializeField] private MatchFlowCoordinator matchFlow;
         [SerializeField] private BallGroundContactTracker ballGroundContact;
         [SerializeField] private BoundaryLineDetector boundaryDetector;
+        [SerializeField] private WicketBreakStateSensor wicketBreakSensor;
 
         private readonly List<CreaseGroundingEvidence> grounding = new List<CreaseGroundingEvidence>();
         private readonly List<FielderSceneActionEvidence> fielderActions = new List<FielderSceneActionEvidence>();
@@ -51,6 +52,8 @@ namespace IPLLegends.Presentation
                 ballGroundContact.GroundContactRecorded += HandleBallGroundContact;
             if (boundaryDetector != null)
                 boundaryDetector.BoundaryCrossed += HandleBoundaryCrossed;
+            if (wicketBreakSensor != null)
+                wicketBreakSensor.WicketActuallyBroken += HandleWicketActuallyBroken;
             if (matchFlow != null)
             {
                 matchFlow.StateChanged += HandleMatchFlowStateChanged;
@@ -64,6 +67,8 @@ namespace IPLLegends.Presentation
                 ballGroundContact.GroundContactRecorded -= HandleBallGroundContact;
             if (boundaryDetector != null)
                 boundaryDetector.BoundaryCrossed -= HandleBoundaryCrossed;
+            if (wicketBreakSensor != null)
+                wicketBreakSensor.WicketActuallyBroken -= HandleWicketActuallyBroken;
             if (matchFlow != null)
                 matchFlow.StateChanged -= HandleMatchFlowStateChanged;
         }
@@ -98,6 +103,7 @@ namespace IPLLegends.Presentation
             fielderActions.Clear();
             if (ballGroundContact != null) ballGroundContact.ResetGroundContact();
             if (boundaryDetector != null) boundaryDetector.ResetForNextDelivery();
+            if (wicketBreakSensor != null) wicketBreakSensor.ResetForNextDelivery();
             return true;
         }
 
@@ -129,6 +135,10 @@ namespace IPLLegends.Presentation
             { deliveryId = deliveryId, fielderId = fielderId, action = action,
               timestamp = Time.timeAsDouble, ballPosition = ballPosition };
             fielderActions.Add(evidence);
+            if (wicketBreakSensor != null && action == FielderSceneActionKind.Collection)
+                wicketBreakSensor.SetResponsibleFielder(fielderId);
+            if (wicketBreakSensor != null && action == FielderSceneActionKind.Throw)
+                wicketBreakSensor.SetResponsibleFielder(fielderId);
             Action<FielderSceneActionEvidence> handlers = FielderActionReported;
             if (handlers != null)
             {
@@ -252,6 +262,23 @@ namespace IPLLegends.Presentation
         {
             if (matchFlow != null && matchFlow.State == MatchFlowState.BallInFlight)
                 ClearDelivery();
+        }
+
+        private void HandleWicketActuallyBroken(string fielderId, BattingEnd attackedEnd, double timestamp)
+        {
+            if (!HasActiveDelivery || string.IsNullOrWhiteSpace(fielderId) ||
+                !Enum.IsDefined(typeof(BattingEnd), attackedEnd) ||
+                double.IsNaN(timestamp) || double.IsInfinity(timestamp))
+                return;
+
+            wicketBreak = new WicketBreakEvidence
+            {
+                deliveryId = deliveryId,
+                fielderId = fielderId,
+                attackedEnd = attackedEnd,
+                timestamp = timestamp,
+                wicketActuallyBroken = true
+            };
         }
 
         private void HandleBallGroundContact(double timestamp)
