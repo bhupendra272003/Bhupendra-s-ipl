@@ -86,6 +86,22 @@ namespace IPLLegends.Tests.PlayMode
         }
 
         [Test]
+        public void ObservationRelayRejectsStaleDeliveryIdentity()
+        {
+            GameObject host = new GameObject("RuleObservationRelay");
+            try
+            {
+                FieldingEvidenceSceneAdapter adapter = host.AddComponent<FieldingEvidenceSceneAdapter>();
+                M33CompetitionRuleObservationRelay relay =
+                    host.AddComponent<M33CompetitionRuleObservationRelay>();
+                Set(relay, "evidenceAdapter", adapter);
+                Assert.IsFalse(relay.ReportFieldingRestriction("stale-delivery", false));
+                Assert.IsFalse(relay.LastReportAccepted);
+            }
+            finally { Object.DestroyImmediate(host); }
+        }
+
+        [Test]
         public void CircleMeasurementUsesItsConfiguredPlane()
         {
             GameObject host = new GameObject("FieldingRestrictionSensor");
