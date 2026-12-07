@@ -53,6 +53,25 @@ namespace IPLLegends.Tests
             Assert.AreEqual(away.playingXI.openingBowlerId, result.Data.openingBowlerId);
         }
 
+
+        [Test]
+        public void SupportsOpponentBattingFirstAndUsesHomeOpeningBowler()
+        {
+            CareerSave home = CreateCareer("Home", "HOM");
+            CareerSave away = CreateCareer("Away", "AWY");
+            RegisterValidXI(home);
+            RegisterValidXI(away);
+
+            MatchBootstrapResult result = MatchBootstrapService.Create(
+                saves.LoadCareer(home.careerId), saves.LoadCareer(away.careerId), 5, false);
+
+            Assert.IsTrue(result.IsValid, string.Join(" ", result.Errors));
+            Assert.AreEqual(away.franchise.franchiseId, result.Data.firstBattingTeamId);
+            Assert.AreEqual(home.franchise.franchiseId, result.Data.secondBattingTeamId);
+            Assert.AreEqual(away.playingXI.openingStrikerId, result.Data.openingStrikerId);
+            Assert.AreEqual(home.playingXI.openingBowlerId, result.Data.openingBowlerId);
+        }
+
         [Test]
         public void RejectsOpponentWithoutValidatedPlayingXI()
         {
