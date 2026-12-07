@@ -575,6 +575,16 @@ namespace IPLLegends.Presentation
                 battingContact.ConfigurePlayerAttributes(striker != null ? striker.attributes : null);
             if (bowlingLauncher != null)
                 bowlingLauncher.ConfigurePlayerAttributes(bowler != null ? bowler.attributes : null);
+
+            // The serialized fielder array is ordered to match the selected fielding XI.
+            // Each available graybox fielder proxy receives the corresponding real player.
+            if (fielders != null && activeBowlingXI != null)
+            {
+                int count = Math.Min(fielders.Length, activeBowlingXI.Count);
+                for (int i = 0; i < count; i++)
+                    if (fielders[i] != null && activeBowlingXI[i] != null)
+                        fielders[i].ConfigurePlayer(activeBowlingXI[i]);
+            }
         }
 
         private static PlayerRecord FindPlayer(List<PlayerRecord> roster, string playerId)
