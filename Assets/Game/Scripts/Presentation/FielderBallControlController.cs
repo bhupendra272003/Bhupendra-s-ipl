@@ -24,6 +24,10 @@ namespace IPLLegends.Presentation
         private bool isWicketkeeper;
 
         public bool HasPossession { get; private set; }
+        public Transform HandAnchor => handAnchor;
+        public bool CanReceiveRelay => !HasPossession && ball != null && ball.Body != null &&
+            evidenceAdapter != null && evidenceAdapter.HasActiveDelivery && fielder != null &&
+            handAnchor != null && !string.IsNullOrWhiteSpace(fielder.FielderPlayerId);
         public float ThrowAccuracy => throwAccuracy;
         public bool IsWicketkeeper => isWicketkeeper;
         public bool AutomaticCollectionEnabled
