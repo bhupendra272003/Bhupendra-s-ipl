@@ -98,7 +98,8 @@ namespace IPLLegends.Presentation
         private void Awake()
         {
             if (inningsOvers != 5 && inningsOvers != 10 && inningsOvers != 20) inningsOvers = 20;
-            string normalizedMatchId = string.IsNullOrWhiteSpace(matchId) ? "match_01" : matchId;
+            string normalizedMatchId = string.IsNullOrWhiteSpace(matchId) ? "match_01" : matchId.Trim();
+            matchId = normalizedMatchId;
             matchSession = new MatchSessionCoordinator(normalizedMatchId, battingTeam, bowlingTeam,
                 battingTeam, inningsOvers, 10, performanceLedger);
             matchSession.Start();
@@ -376,6 +377,9 @@ namespace IPLLegends.Presentation
             if (string.IsNullOrWhiteSpace(nextStrikerId) || string.IsNullOrWhiteSpace(nextNonStrikerId) ||
                 string.IsNullOrWhiteSpace(nextBowlerId) || nextStrikerId == nextNonStrikerId)
                 return false;
+            if (fieldingPhaseBridge != null && fieldingPhaseBridge.IsConfigured &&
+                (fieldingPhaseBridge.IsInningsOpen || fieldingPhaseBridge.ActiveInnings != 1))
+                return false;
 
             if (!sessionBridge.CloseCompletedInnings(strikerId, nonStrikerId)) return false;
             if (!sessionBridge.StartSecondInnings())
@@ -412,7 +416,8 @@ namespace IPLLegends.Presentation
             activeDeliveryId = null;
             runIntent = false;
 
-            if (fieldingPhaseBridge != null && !fieldingPhaseBridge.BeginInnings(activeInningsNumber))
+            if (fieldingPhaseBridge != null && fieldingPhaseBridge.IsConfigured &&
+                !fieldingPhaseBridge.BeginInnings(activeInningsNumber))
                 throw new InvalidOperationException("The fielding phase schedule could not begin for innings two.");
             lastStatus = "Second innings — target " + matchSession.CurrentScore.target;
             ScoreUpdated?.Invoke(matchSession.CurrentScore);
