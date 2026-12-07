@@ -28,7 +28,7 @@ namespace IPLLegends.Tests.PlayMode
                 FieldingEvidenceSceneAdapter adapter = adapterObject.AddComponent<FieldingEvidenceSceneAdapter>();
                 adapter.enabled = false;
                 SetPrivateField(adapter, "matchFlow", match);
-                SetPrivateField(adapter, "wicketBreakSensor", sensor);
+                SetPrivateField(adapter, "wicketBreakSensors", new[] { sensor });
                 adapter.enabled = true;
 
                 MatchFlowStateMachine flow = (MatchFlowStateMachine)GetPrivateField(match, "flow");
