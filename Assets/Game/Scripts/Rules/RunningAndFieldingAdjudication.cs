@@ -140,18 +140,24 @@ namespace IPLLegends.Rules
             string batterAtRisk = wicketBreak.attackedEnd == BattingEnd.Striker
                 ? batters.StrikerId : batters.NonStrikerId;
 
+            CreaseGroundingEvidence latestGrounding = null;
             if (groundingEvidence != null)
             {
                 for (int i = 0; i < groundingEvidence.Count; i++)
                 {
                     CreaseGroundingEvidence evidence = groundingEvidence[i];
                     if (evidence == null || evidence.deliveryId != deliveryId ||
-                        evidence.batterId != batterAtRisk || evidence.end != wicketBreak.attackedEnd)
+                        evidence.batterId != batterAtRisk || evidence.end != wicketBreak.attackedEnd ||
+                        double.IsNaN(evidence.timestamp) || double.IsInfinity(evidence.timestamp) ||
+                        evidence.timestamp < 0 || evidence.timestamp > wicketBreak.timestamp)
                         continue;
-                    if (evidence.groundedBehindCrease && evidence.timestamp <= wicketBreak.timestamp)
-                        return Store(deliveryId, Safe("Batter was grounded before the wicket was broken.", wicketBreak));
+                    if (latestGrounding == null || evidence.timestamp > latestGrounding.timestamp)
+                        latestGrounding = evidence;
                 }
             }
+
+            if (latestGrounding != null && latestGrounding.groundedBehindCrease)
+                return Store(deliveryId, Safe("Batter was grounded at the attacked end when the wicket was broken.", wicketBreak));
 
             return Store(deliveryId, new RunOutDecision
             {
@@ -207,8 +213,9 @@ namespace IPLLegends.Rules
                 return new CatchDecision { IsOut = false, Reason = "A catch dismissal is not available on this delivery." };
             if (evidence.boundaryAlreadyReached)
                 return new CatchDecision { IsOut = false, Reason = "The ball had already reached the boundary." };
-            if (!evidence.controlled || double.IsNaN(evidence.controlTimestamp) ||
-                double.IsInfinity(evidence.controlTimestamp) || evidence.controlTimestamp < 0)
+            if (!evidence.controlled || string.IsNullOrWhiteSpace(evidence.fielderId) ||
+                double.IsNaN(evidence.controlTimestamp) || double.IsInfinity(evidence.controlTimestamp) ||
+                evidence.controlTimestamp < 0)
                 return new CatchDecision { IsOut = false, Reason = "The fielder did not establish valid control." };
             if (double.IsNaN(evidence.groundContactTimestamp) ||
                 evidence.groundContactTimestamp <= evidence.controlTimestamp)
