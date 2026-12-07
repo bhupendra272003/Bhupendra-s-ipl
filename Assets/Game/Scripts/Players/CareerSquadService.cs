@@ -10,7 +10,7 @@ namespace IPLLegends.Players
         private readonly List<string> errors = new List<string>();
         internal void AddError(string error) { errors.Add(error); }
     }
-    /// <summary>Career-local squad registration. Requires real PlayerRecord data and an active matching franchise contract.</summary>
+    /// <summary>Career-local squad registration. Requires real player data and an active matching franchise contract.</summary>
     public sealed class CareerSquadService
     {
         public const int DefaultMaximumSquadSize = 25;
@@ -47,8 +47,7 @@ namespace IPLLegends.Players
             }
             var candidate = new List<PlayerRecord>(career.squad);
             candidate.Add(player);
-            PlayerRegistrationResult validation = PlayerRegistrationValidator.Validate(
-                candidate, maximumSquadSize, maximumOverseasPlayers);
+            PlayerRegistrationResult validation = PlayerRegistrationValidator.Validate(candidate, maximumSquadSize, maximumOverseasPlayers);
             if (!validation.IsValid)
             {
                 foreach (string error in validation.Errors) result.AddError(error);
@@ -58,6 +57,24 @@ namespace IPLLegends.Players
             saves.SaveCareer(career);
             result.Success = true;
             return result;
+        }
+        /// <summary>Creates a player record from explicitly supplied user/catalogue data and contracts it to this career.</summary>
+        public CareerSquadResult CreateAndRegisterPlayer(string careerId, string displayName, string countryCode,
+            string countryName, int age, PlayerRole role, long salary, int seasons)
+        {
+            var result = new CareerSquadResult();
+            if (string.IsNullOrWhiteSpace(displayName)) { result.AddError("Player name is required."); return result; }
+            if (string.IsNullOrWhiteSpace(countryCode) || countryCode.Trim().Length != 3)
+            { result.AddError("Use a three-letter country code."); return result; }
+            if (string.IsNullOrWhiteSpace(countryName)) { result.AddError("Country name is required."); return result; }
+            if (age < 16 || age > 50) { result.AddError("Player age must be between 16 and 50."); return result; }
+            if (!Enum.IsDefined(typeof(PlayerRole), role)) { result.AddError("Player role is invalid."); return result; }
+            if (salary <= 0) { result.AddError("Contract salary must be positive."); return result; }
+            if (seasons < 1) { result.AddError("Contract duration must be at least one season."); return result; }
+            CareerSave career = RequireCareer(careerId);
+            PlayerRecord player = PlayerRecord.Create(displayName, countryCode, countryName, age, role);
+            player.contract = PlayerContract.Create(career.franchise.franchiseId, salary, seasons);
+            return RegisterPlayer(careerId, player);
         }
         public bool ReleasePlayer(string careerId, string playerId)
         {
