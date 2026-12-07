@@ -338,10 +338,10 @@ namespace IPLLegends.Rules
             // Copy the umpire input: adjudication must not mutate caller-owned delivery evidence.
             var adjudicationInput = new DeliveryAdjudicationInput
             {
-                strikerId = input.strikerId,
+                strikerId = batters == null ? input.strikerId : batters.StrikerId,
                 bowlerId = input.bowlerId,
                 batterRuns = input.batterRuns,
-                completedRuns = input.completedRuns,
+                completedRuns = batters == null ? input.completedRuns : batters.CompletedRuns,
                 runningExtraRuns = input.runningExtraRuns,
                 runningExtraType = input.runningExtraType,
                 call = input.call,
