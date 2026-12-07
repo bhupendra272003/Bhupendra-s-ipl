@@ -29,6 +29,15 @@ namespace IPLLegends.Presentation
                    distanceToTarget <= triggerDistance && currentTime >= nextAllowedTime;
         }
 
+        public static bool CanStartPhysicalDive(bool hasRigidbody, bool isDynamicBody,
+            bool isGrounded, bool hasActiveChase, float distanceToTarget,
+            float triggerDistance, double currentTime, double nextAllowedTime)
+        {
+            return hasRigidbody && isDynamicBody && isGrounded &&
+                CanStartDiveBurst(hasActiveChase, distanceToTarget, triggerDistance,
+                    currentTime, nextAllowedTime);
+        }
+
         /// <summary>
         /// Selects a forward relay fielder inside the ball-to-wicket corridor. Lowest lateral
         /// deviation wins; array order is the deterministic tie-break.
