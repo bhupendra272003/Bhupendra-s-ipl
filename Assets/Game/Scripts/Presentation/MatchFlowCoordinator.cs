@@ -85,6 +85,7 @@ namespace IPLLegends.Presentation
             matchSession != null ? matchSession.GetBowlerLegalBalls(playerId) : 0;
         public InningsSnapshot Score => matchSession != null ? matchSession.CurrentScore : default;
         public PlayerPerformanceLedger Performance => performanceLedger;
+        public MatchSessionCoordinator Session => matchSession;
         public bool RunIntent => runIntent;
 
         /// <summary>
