@@ -58,7 +58,7 @@ namespace IPLLegends.Tests
             var decision = service.Resolve("d1", state,
                 new WicketBreakEvidence { deliveryId = "d1", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
                 new List<CreaseGroundingEvidence> {
-                    new CreaseGroundingEvidence { deliveryId = "d1", batterId = "non", end = BattingEnd.Striker, timestamp = 3.9, groundedBehindCrease = true }
+                    new CreaseGroundingEvidence { deliveryId = "d1", batterId = "striker", end = BattingEnd.Striker, timestamp = 3.9, groundedBehindCrease = true }
                 });
             Assert.IsFalse(decision.IsOut);
         }
@@ -72,7 +72,7 @@ namespace IPLLegends.Tests
                 new WicketBreakEvidence { deliveryId = "d1", fielderId = "keeper", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
                 new List<CreaseGroundingEvidence>());
             Assert.IsTrue(decision.IsOut);
-            Assert.AreEqual("non", decision.DismissedBatterId);
+            Assert.AreEqual("striker", decision.DismissedBatterId);
             Assert.AreEqual("keeper", decision.FielderId);
         }
 
@@ -101,6 +101,19 @@ namespace IPLLegends.Tests
                     new CreaseGroundingEvidence { deliveryId = "d1", batterId = "non", end = BattingEnd.Striker, timestamp = 2, groundedBehindCrease = true }
                 });
             Assert.IsTrue(decision.IsOut);
+        }
+
+        [Test]
+        public void MissingWicketBreakDoesNotLockDeliveryAgainstLaterValidEvidence()
+        {
+            var state = new BatterRunningState("striker", "non");
+            var service = new RunOutAdjudicationService();
+            var pending = service.Resolve("d1", state, null, null);
+            Assert.IsFalse(pending.IsOut);
+            var resolved = service.Resolve("d1", state,
+                new WicketBreakEvidence { deliveryId = "d1", attackedEnd = BattingEnd.Striker, timestamp = 4, wicketActuallyBroken = true },
+                new List<CreaseGroundingEvidence>());
+            Assert.IsTrue(resolved.IsOut);
         }
 
         [Test]
