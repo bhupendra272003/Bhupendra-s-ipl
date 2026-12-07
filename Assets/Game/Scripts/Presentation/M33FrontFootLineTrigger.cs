@@ -18,13 +18,15 @@ namespace IPLLegends.Presentation
         public bool IsConfigured => legalitySensor != null && designatedFrontFoot != null &&
             soleGroundProbe != null && groundProbeRadius > 0f && groundLayers.value != 0;
 
-        private void OnTriggerEnter(Collider other)
+        private void OnTriggerStay(Collider other)
         {
             if (!IsConfigured || other != designatedFrontFoot) return;
             bool footGrounded = Physics.CheckSphere(soleGroundProbe.position, groundProbeRadius,
                 groundLayers, QueryTriggerInteraction.Ignore);
+            Vector3 footCenterInLineSpace = transform.InverseTransformPoint(other.bounds.center);
+            bool crossedLine = footCenterInLineSpace.z > 0f;
             legalitySensor.ReportFrontFootObservation(
-                legalitySensor.ActiveDeliveryId, footGrounded, true);
+                legalitySensor.ActiveDeliveryId, footGrounded, crossedLine);
         }
 
         private void OnDrawGizmosSelected()
