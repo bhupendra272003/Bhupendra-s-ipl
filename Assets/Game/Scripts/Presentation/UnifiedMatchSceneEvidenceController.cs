@@ -51,6 +51,8 @@ namespace IPLLegends.Presentation
                     validationErrors.Add("Assign the ball BallGroundContactTracker on the evidence adapter.");
                 if (evidenceAdapter.BoundaryDetector == null)
                     validationErrors.Add("Assign the BoundaryLineDetector on the evidence adapter.");
+                if (evidenceAdapter.LegalitySensor == null || !evidenceAdapter.LegalitySensor.IsConfigured)
+                    validationErrors.Add("Assign and calibrate the M33DeliveryLegalitySceneSensor on the evidence adapter.");
             }
 
             ValidateCreaseSensors();
