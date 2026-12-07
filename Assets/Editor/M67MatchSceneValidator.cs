@@ -54,6 +54,7 @@ namespace IPLLegends.EditorTools
             Require<MatchCommentaryPresenter>(scene, errors);
             Require<CommentarySpeechController>(scene, errors);
             Require<IPLLegends.Persistence.CareerMatchAutosaveController>(scene, errors);
+            Require<OfflineFielderActionDirector>(scene, errors);
             Require<OfflineCpuOpponentTurnDirector>(scene, errors);
             Require<MatchBootstrapSceneBridge>(scene, errors);
             Require<MatchRosterIdentityBinder>(scene, errors);
@@ -117,6 +118,24 @@ namespace IPLLegends.EditorTools
                     for (int i = 0; i < cpuFielders.arraySize; i++)
                         if (cpuFielders.GetArrayElementAtIndex(i).objectReferenceValue == null)
                             errors.Add("OfflineCpuOpponentTurnDirector.fielders contains a missing reference at index " + i + ".");
+            }
+
+            OfflineFielderActionDirector fielderDirector =
+                FindAll<OfflineFielderActionDirector>(scene).FirstOrDefault();
+            if (fielderDirector != null)
+            {
+                RequireReference(fielderDirector, "evidenceAdapter", errors);
+                RequireReference(fielderDirector, "strikerWicket", errors);
+                RequireReference(fielderDirector, "nonStrikerWicket", errors);
+                RequireReference(fielderDirector, "returnTarget", errors);
+                SerializedObject fieldingSerialized = new SerializedObject(fielderDirector);
+                SerializedProperty controls = fieldingSerialized.FindProperty("fielders");
+                if (controls == null || !controls.isArray || controls.arraySize != 11)
+                    errors.Add("OfflineFielderActionDirector.fielders must contain exactly 11 entries.");
+                else
+                    for (int i = 0; i < controls.arraySize; i++)
+                        if (controls.GetArrayElementAtIndex(i).objectReferenceValue == null)
+                            errors.Add("OfflineFielderActionDirector.fielders contains a missing reference at index " + i + ".");
             }
 
             BatterRunningMotionController[] runners = FindAll<BatterRunningMotionController>(scene);
