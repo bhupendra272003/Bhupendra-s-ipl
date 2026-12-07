@@ -16,12 +16,15 @@ namespace IPLLegends.Presentation
         [SerializeField] private MatchInputRouter inputRouter;
         [SerializeField] private BattingControlPanel battingPanel;
         [SerializeField] private BowlingControlPanel bowlingPanel;
+        [SerializeField] private M33UmpireAdjudicationController umpireController;
 
         private Text scoreLabel;
         private Text phaseLabel;
         private Text targetLabel;
         private GameObject battingGroup;
         private GameObject bowlingGroup;
+        private GameObject umpireGroup;
+        private Text umpireStatusLabel;
         private Text selectionLabel;
         private Slider powerSlider;
         private RectTransform pitchPad;
@@ -33,7 +36,7 @@ namespace IPLLegends.Presentation
 
         private void Awake()
         {
-            if (matchFlow == null || inputRouter == null || battingPanel == null || bowlingPanel == null)
+            if (matchFlow == null || inputRouter == null || battingPanel == null || bowlingPanel == null || umpireController == null)
             {
                 Debug.LogError("M33 touch HUD is missing its match flow, input router or control panels.", this);
                 enabled = false;
@@ -42,6 +45,7 @@ namespace IPLLegends.Presentation
             Build();
             matchFlow.ScoreUpdated += RefreshScore;
             matchFlow.StateChanged += HandleState;
+            umpireController.MessageChanged += HandleUmpireMessage;
             RefreshScore(matchFlow.Score);
             HandleState(matchFlow.State);
         }
@@ -53,6 +57,7 @@ namespace IPLLegends.Presentation
                 matchFlow.ScoreUpdated -= RefreshScore;
                 matchFlow.StateChanged -= HandleState;
             }
+            if (umpireController != null) umpireController.MessageChanged -= HandleUmpireMessage;
         }
 
         private void Build()
@@ -116,6 +121,39 @@ namespace IPLLegends.Presentation
                 new Vector2(-145f, -10f), new Vector2(250f, 76f), SelectNextBatter).gameObject;
             nextBowlerButton = AddButton("NEXT BOWLER", transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(145f, -10f), new Vector2(250f, 76f), SelectNextBowler).gameObject;
+
+            umpireGroup = MakePanel("UmpireAdjudicationControls", transform, new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(780f, 330f));
+            Text umpireTitle = MakeText("UmpireTitle", umpireGroup.transform, new Vector2(0.5f, 1f),
+                new Vector2(0.5f, 1f), new Vector2(0f, -26f), new Vector2(700f, 48f), 24, TextAnchor.MiddleCenter);
+            umpireTitle.text = "UMPIRE / SCOREKEEPER  •  REVIEW THE DELIVERY";
+            string[] runLabels = { "DOT", "1 RUN", "2 RUNS", "3 RUNS", "FOUR", "SIX" };
+            UnityEngine.Events.UnityAction[] runActions =
+            {
+                () => SubmitUmpire(umpireController.SubmitDot()),
+                () => SubmitUmpire(umpireController.SubmitRuns(1)),
+                () => SubmitUmpire(umpireController.SubmitRuns(2)),
+                () => SubmitUmpire(umpireController.SubmitRuns(3)),
+                () => SubmitUmpire(umpireController.SubmitBoundary(BoundaryResult.Four)),
+                () => SubmitUmpire(umpireController.SubmitBoundary(BoundaryResult.Six))
+            };
+            for (int i = 0; i < runLabels.Length; i++)
+                AddButton(runLabels[i], umpireGroup.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                    new Vector2(80f + i * 124f, -104f), new Vector2(112f, 64f), runActions[i]);
+            string[] extraLabels = { "WIDE", "NO BALL", "BYE +1", "LEG BYE +1" };
+            UnityEngine.Events.UnityAction[] extraActions =
+            {
+                () => SubmitUmpire(umpireController.SubmitWide()),
+                () => SubmitUmpire(umpireController.SubmitNoBall()),
+                () => SubmitUmpire(umpireController.SubmitBye()),
+                () => SubmitUmpire(umpireController.SubmitLegBye())
+            };
+            for (int i = 0; i < extraLabels.Length; i++)
+                AddButton(extraLabels[i], umpireGroup.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                    new Vector2(116f + i * 142f, -184f), new Vector2(128f, 62f), extraActions[i]);
+            umpireStatusLabel = MakeText("UmpireStatus", umpireGroup.transform, new Vector2(0.5f, 0f),
+                new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(730f, 42f), 16, TextAnchor.MiddleCenter);
+            umpireStatusLabel.text = "Catch, run-out and boundary evidence is checked automatically";
         }
 
         private void AddDirectionButtons(Transform parent)
@@ -177,12 +215,24 @@ namespace IPLLegends.Presentation
                                        state == MatchFlowState.AwaitingBatterAndBowlerChange);
             nextBowlerButton.SetActive(state == MatchFlowState.AwaitingBowlerChange ||
                                        state == MatchFlowState.AwaitingBatterAndBowlerChange);
+            umpireGroup.SetActive(state == MatchFlowState.AwaitingAdjudication);
             phaseLabel.text = state == MatchFlowState.ReadyForDelivery ? "BOWLING  •  SET YOUR DELIVERY" :
                 state == MatchFlowState.BallInFlight ? "BATTING  •  TIME YOUR SHOT" :
-                state == MatchFlowState.AwaitingAdjudication ? "BALL SETTLED  •  ADJUDICATION INPUT NOT YET WIRED" :
+                state == MatchFlowState.AwaitingAdjudication ? "BALL SETTLED  •  UMPIRE DECISION REQUIRED" :
                 state == MatchFlowState.AwaitingBatterChange || state == MatchFlowState.AwaitingBatterAndBowlerChange ? "SQUAD CHANGE REQUIRED" :
                 state == MatchFlowState.AwaitingBowlerChange ? "OVER COMPLETE  •  CHANGE BOWLER" : "INNINGS COMPLETE";
             if (!isLiveDelivery) CancelRun();
+        }
+
+        private void SubmitUmpire(bool accepted)
+        {
+            if (umpireStatusLabel != null)
+                umpireStatusLabel.text = umpireController.LastMessage;
+        }
+
+        private void HandleUmpireMessage(string message)
+        {
+            if (umpireStatusLabel != null) umpireStatusLabel.text = message;
         }
 
         private void SelectNextBatter()
