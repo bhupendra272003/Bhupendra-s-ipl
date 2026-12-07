@@ -217,6 +217,56 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void MatchFlowBridgeRegistersCatchInMatchLedgerAndPublishesDeliveryEvent()
+        {
+            var session = new MatchSessionCoordinator("match-fielding", "team-a", "team-b", "team-a", 5);
+            session.Start();
+            MatchDeliveryEvent observed = null;
+            session.DeliveryRegistered += delivery => observed = delivery;
+
+            var flow = new MatchFlowStateMachine();
+            var bridge = new MatchFlowSessionBridge(flow, session);
+            Assert.IsTrue(bridge.TryStartDelivery());
+            Assert.IsTrue(bridge.MarkBallSettled());
+
+            var result = bridge.RegisterSettledDelivery("match-fielding|I1|D1",
+                new DeliveryAdjudicationInput { strikerId = "batter", bowlerId = "bowler", call = DeliveryCall.Fair },
+                new CatchEvidence { deliveryId = "match-fielding|I1|D1", batterId = "batter", fielderId = "fielder", controlled = true, controlTimestamp = 1, groundContactTimestamp = 2 },
+                null, null, null, "non-striker");
+
+            Assert.AreEqual(1, result.Snapshot.wickets);
+            Assert.AreEqual("batter", result.Outcome.dismissedPlayerId);
+            Assert.IsNotNull(observed);
+            Assert.AreEqual("match-fielding", observed.matchId);
+            Assert.AreEqual(1, observed.inningsNumber);
+            Assert.AreEqual("team-a", observed.battingTeamId);
+            Assert.AreEqual(WicketKind.Caught, observed.outcome.wicketKind);
+            Assert.AreEqual(MatchFlowState.AwaitingBatterChange, flow.State);
+            Assert.IsTrue(bridge.CompleteBatterChange());
+            Assert.AreEqual(MatchFlowState.ReadyForDelivery, flow.State);
+        }
+
+        [Test]
+        public void MatchFlowBridgeDoesNotCommitTheSameDeliveryTwice()
+        {
+            var session = new MatchSessionCoordinator("match-once", "team-a", "team-b", "team-a", 5);
+            session.Start();
+            var flow = new MatchFlowStateMachine();
+            var bridge = new MatchFlowSessionBridge(flow, session);
+            bridge.TryStartDelivery();
+            bridge.MarkBallSettled();
+
+            bridge.RegisterSettledDelivery("match-once|I1|D1",
+                new DeliveryAdjudicationInput { strikerId = "batter", bowlerId = "bowler", call = DeliveryCall.Fair },
+                null, null, null, null, "non-striker");
+            Assert.Throws<System.InvalidOperationException>(() =>
+                bridge.RegisterSettledDelivery("match-once|I1|D1",
+                    new DeliveryAdjudicationInput { strikerId = "batter", bowlerId = "bowler", call = DeliveryCall.Fair },
+                    null, null, null, null, "non-striker"));
+            Assert.AreEqual(1, session.CurrentScore.legalBalls);
+        }
+
+        [Test]
         public void OneDeliveryCanOnlyCommitOneTerminalResult()
         {
             var guard = new DeliveryTerminalGuard();
