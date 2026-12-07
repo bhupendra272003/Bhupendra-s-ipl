@@ -29,6 +29,27 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void RecoveryAnimationTriggersExactlyOnceAfterRecoveryWindow()
+        {
+            Assert.IsFalse(FieldingBallControlPolicy.ShouldPlayRecoveryAnimation(true, false, 4.9, 5.0));
+            Assert.IsTrue(FieldingBallControlPolicy.ShouldPlayRecoveryAnimation(true, false, 5.0, 5.0));
+            Assert.IsFalse(FieldingBallControlPolicy.ShouldPlayRecoveryAnimation(true, true, 5.1, 5.0));
+            Assert.IsFalse(FieldingBallControlPolicy.ShouldPlayRecoveryAnimation(false, false, 5.1, 5.0));
+            Assert.IsFalse(FieldingBallControlPolicy.ShouldPlayRecoveryAnimation(true, false, double.NaN, 5.0));
+        }
+
+        [Test]
+        public void PossessionLockPreventsDuplicateAutomaticCollectionAttempts()
+        {
+            Assert.IsTrue(FieldingBallControlPolicy.ShouldAttemptAutomaticCollection(
+                false, true, true, true, true, 3.0, 2.0));
+            Assert.IsFalse(FieldingBallControlPolicy.ShouldAttemptAutomaticCollection(
+                true, true, true, true, true, 3.1, 2.0));
+            Assert.IsFalse(FieldingBallControlPolicy.ShouldAttemptAutomaticCollection(
+                true, true, true, true, true, 3.2, 2.0));
+        }
+
+        [Test]
         public void DiveBurstRequiresActiveChaseCloseRangeAndExpiredCooldown()
         {
             Assert.IsTrue(FieldingBallControlPolicy.CanStartDiveBurst(true, 2.5f, 3.2f, 5.0, 4.0));
