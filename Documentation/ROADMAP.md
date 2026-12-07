@@ -93,6 +93,8 @@ Milestones are gated by tests and playable acceptance criteria. No complete-game
 - [x] Publish a canonical MatchDeliveryEvent with innings, teams, accepted outcome, score snapshot and phase for scorecard/commentary/statistics subscribers.
 - [x] Derive striker, non-striker and completed runs from BatterRunningState; rotate strike after completed runs and at over end, including replacement handling for a wicket on the final ball.
 - [x] Add a scene-facing `FieldingEvidenceSceneAdapter` API for delivery-scoped running, catch control, boundary, confirmed wicket-break and crease-grounding evidence; publish timestamped ball-ground contact from `BallGroundContactTracker`.
+- [x] Add Unity scene-facing batter ground-contact, batter identity and crease-approach/safe-zone sensor components with transition-only timestamped evidence.
+- [x] Add Unity Animation Event relay and physical bail/stump displacement sensor components for fielding evidence.
 - [ ] Wire Inspector references and physical fielder-hand, stump/bail-break and batter-crease trigger/animation relays to the adapter; connect the adapter in the Match scene and exercise it in PlayMode.
 - [x] Publish match-completion and post-Super-Over result-update events from `MatchSessionCoordinator` with observer-failure isolation.
 - [x] Add `MatchDeliveryCareerAutosaveBridge` to persist each canonical accepted delivery, the season performance snapshot and the completed/updated match result through `CareerSaveService`.
