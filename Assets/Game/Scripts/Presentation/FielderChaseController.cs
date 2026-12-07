@@ -25,6 +25,8 @@ namespace IPLLegends.Presentation
         public string FielderPlayerId => fielderPlayerId;
         public float FieldingMovementMultiplier => fieldingMovementMultiplier;
         public float CatchingControlMultiplier => catchingControlMultiplier;
+        public bool HasPositionTarget => hasPositionTarget;
+        public Vector3 CurrentTargetPosition => ballTarget != null ? ballTarget.position : positionTarget;
 
         public void SetFielderIdentity(string playerId)
         {
