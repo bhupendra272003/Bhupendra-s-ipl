@@ -264,6 +264,7 @@ namespace IPLLegends.Rules
         public InningsSnapshot Snapshot { get; internal set; }
         public CatchDecision Catch { get; internal set; }
         public RunOutDecision RunOut { get; internal set; }
+        public MatchSessionPhase? MatchPhase { get; internal set; }
     }
 
     /// <summary>
@@ -288,9 +289,44 @@ namespace IPLLegends.Rules
             IList<CreaseGroundingEvidence> groundingEvidence,
             InningsScoringEngine scoringEngine)
         {
+            if (scoringEngine == null) throw new ArgumentNullException(nameof(scoringEngine));
+            FieldingDeliveryResult result = ResolveOutcome(deliveryId, input, catchEvidence,
+                batters, wicketBreak, groundingEvidence);
+            bool committed = terminalGuard.TryExecuteOnce(deliveryId,
+                () => result.Snapshot = scoringEngine.RegisterDelivery(result.Outcome));
+            if (!committed)
+                throw new InvalidOperationException("This delivery already has a terminal result.");
+            return result;
+        }
+
+        /// <summary>
+        /// Commits a fielding-resolved delivery through the complete match session, including
+        /// player performance accounting and the session's canonical delivery event.
+        /// </summary>
+        public FieldingDeliveryResult ResolveAndRegister(string deliveryId,
+            DeliveryAdjudicationInput input, CatchEvidence catchEvidence,
+            BatterRunningState batters, WicketBreakEvidence wicketBreak,
+            IList<CreaseGroundingEvidence> groundingEvidence,
+            MatchSessionCoordinator matchSession, string nonStrikerId)
+        {
+            if (matchSession == null) throw new ArgumentNullException(nameof(matchSession));
+            FieldingDeliveryResult result = ResolveOutcome(deliveryId, input, catchEvidence,
+                batters, wicketBreak, groundingEvidence);
+            bool committed = terminalGuard.TryExecuteOnce(deliveryId,
+                () => result.Snapshot = matchSession.RegisterDelivery(result.Outcome, nonStrikerId));
+            if (!committed)
+                throw new InvalidOperationException("This delivery already has a terminal result.");
+            result.MatchPhase = matchSession.Phase;
+            return result;
+        }
+
+        private FieldingDeliveryResult ResolveOutcome(string deliveryId,
+            DeliveryAdjudicationInput input, CatchEvidence catchEvidence,
+            BatterRunningState batters, WicketBreakEvidence wicketBreak,
+            IList<CreaseGroundingEvidence> groundingEvidence)
+        {
             if (string.IsNullOrWhiteSpace(deliveryId)) throw new ArgumentException("Delivery ID is required.", nameof(deliveryId));
             if (input == null) throw new ArgumentNullException(nameof(input));
-            if (scoringEngine == null) throw new ArgumentNullException(nameof(scoringEngine));
             if (input.isWicket)
                 throw new InvalidOperationException("Resolve fielding evidence before supplying a pre-existing dismissal.");
 
@@ -299,29 +335,44 @@ namespace IPLLegends.Rules
             if (!catchDecision.IsOut && batters != null)
                 runOutDecision = runOutService.Resolve(deliveryId, batters, wicketBreak, groundingEvidence);
 
+            // Copy the umpire input: adjudication must not mutate caller-owned delivery evidence.
+            var adjudicationInput = new DeliveryAdjudicationInput
+            {
+                strikerId = input.strikerId,
+                bowlerId = input.bowlerId,
+                batterRuns = input.batterRuns,
+                completedRuns = input.completedRuns,
+                runningExtraRuns = input.runningExtraRuns,
+                runningExtraType = input.runningExtraType,
+                call = input.call,
+                boundary = input.boundary,
+                isWicket = input.isWicket,
+                wicketKind = input.wicketKind,
+                dismissedPlayerId = input.dismissedPlayerId,
+                fielderId = input.fielderId,
+                assistFielderId = input.assistFielderId
+            };
+
             if (catchDecision.IsOut)
             {
-                input.isWicket = true;
-                input.wicketKind = WicketKind.Caught;
-                input.dismissedPlayerId = catchDecision.BatterId;
-                input.fielderId = catchDecision.FielderId;
+                adjudicationInput.isWicket = true;
+                adjudicationInput.wicketKind = WicketKind.Caught;
+                adjudicationInput.dismissedPlayerId = catchDecision.BatterId;
+                adjudicationInput.fielderId = catchDecision.FielderId;
             }
             else if (runOutDecision != null && runOutDecision.IsOut)
             {
-                input.isWicket = true;
-                input.wicketKind = WicketKind.RunOut;
-                input.dismissedPlayerId = runOutDecision.DismissedBatterId;
-                input.fielderId = runOutDecision.FielderId;
+                adjudicationInput.isWicket = true;
+                adjudicationInput.wicketKind = WicketKind.RunOut;
+                adjudicationInput.dismissedPlayerId = runOutDecision.DismissedBatterId;
+                adjudicationInput.fielderId = runOutDecision.FielderId;
             }
 
-            DeliveryOutcome outcome = DeliveryAdjudicator.Adjudicate(input);
-            InningsSnapshot snapshot = null;
-            bool committed = terminalGuard.TryExecuteOnce(deliveryId, () => snapshot = scoringEngine.RegisterDelivery(outcome));
-            if (!committed)
-                throw new InvalidOperationException("This delivery already has a terminal result.");
             return new FieldingDeliveryResult
             {
-                Outcome = outcome, Snapshot = snapshot, Catch = catchDecision, RunOut = runOutDecision
+                Outcome = DeliveryAdjudicator.Adjudicate(adjudicationInput),
+                Catch = catchDecision,
+                RunOut = runOutDecision
             };
         }
     }
