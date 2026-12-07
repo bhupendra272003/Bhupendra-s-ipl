@@ -81,6 +81,17 @@ namespace IPLLegends.Rules
         }
 
         /// <summary>False values mean the enabled check completed with no breach.</summary>
+        public bool CancelDelivery(string deliveryId)
+        {
+            if (!IsCurrentDelivery(deliveryId)) return false;
+            activeDeliveryId = null;
+            factsReported = false;
+            illegalAction = false;
+            shortPitched = false;
+            fieldingRestrictionBreach = false;
+            return true;
+        }
+
         public bool ReportDeliveryFacts(string deliveryId, bool illegalDeliveryAction,
             bool wasShortPitchedDelivery, bool fieldingRestrictionWasBreached)
         {

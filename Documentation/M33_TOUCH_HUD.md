@@ -52,3 +52,7 @@ Physical evidence is not overridden by the selected score:
 The panel is deliberately a **manual umpire/scorekeeper interface**, not a claim that the AI can infer every cricket outcome from the current graybox physics. Wide/no-ball detection, full ball-flight/run-count inference and non-fielding dismissals such as bowled/LBW/stumped are still future work. A scorekeeper can record these supported run/call outcomes; no score is inferred from proximity or animation alone.
 
 The graybox still uses proxy geometry. Real player rigs, animation events, fielder hand/throw interactions, crease calibration, wicket calibration, camera polish and UI art remain pending. The generated Unity scene must be opened and tested in the Editor; this environment has not run Unity compilation, EditMode/PlayMode tests or Android device validation.
+
+
+### Non-fielding dismissal controls
+The umpire controller exposes SubmitBowled(), SubmitLBW(), SubmitStumped() and SubmitHitWicket() for settled deliveries. They route through the adapter's non-fielding dismissal method into MatchFlowCoordinator.SubmitAdjudication and DeliveryAdjudicator. These calls target the active striker and require no unresolved running attempt or boundary. The graybox HUD does not yet render dedicated buttons for them; production panel wiring remains pending.

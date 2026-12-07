@@ -29,6 +29,7 @@ namespace IPLLegends.Presentation
         [SerializeField] private BoundaryLineDetector boundaryDetector;
         [SerializeField] private WicketBreakStateSensor[] wicketBreakSensors;
         [SerializeField] private M33DeliveryLegalitySceneSensor legalitySensor;
+        [SerializeField] private M33CompetitionRuleEvidenceSceneBridge competitionRuleBridge;
 
         private readonly List<CreaseGroundingEvidence> grounding = new List<CreaseGroundingEvidence>();
         private readonly List<FielderSceneActionEvidence> fielderActions = new List<FielderSceneActionEvidence>();
@@ -43,6 +44,7 @@ namespace IPLLegends.Presentation
         public BallGroundContactTracker BallGroundContact => ballGroundContact;
         public BoundaryLineDetector BoundaryDetector => boundaryDetector;
         public M33DeliveryLegalitySceneSensor LegalitySensor => legalitySensor;
+        public M33CompetitionRuleEvidenceSceneBridge CompetitionRuleBridge => competitionRuleBridge;
         public WicketBreakStateSensor[] WicketBreakSensors => wicketBreakSensors;
         public bool HasActiveDelivery => !string.IsNullOrWhiteSpace(deliveryId);
         public bool HasCatchEvidence => catchEvidence != null;
@@ -91,7 +93,9 @@ namespace IPLLegends.Presentation
         public bool BeginCurrentDelivery()
         {
             if (matchFlow == null) return false;
-            return BeginDelivery(Guid.NewGuid().ToString("N"), matchFlow.ActiveStrikerId, matchFlow.ActiveNonStrikerId);
+            string activeId = matchFlow.ActiveDeliveryId;
+            if (string.IsNullOrWhiteSpace(activeId)) return false;
+            return BeginDelivery(activeId, matchFlow.ActiveStrikerId, matchFlow.ActiveNonStrikerId);
         }
 
         private void HandleMatchFlowStateChanged(MatchFlowState state)
@@ -123,10 +127,66 @@ namespace IPLLegends.Presentation
                 batters = null;
                 return false;
             }
+            if (competitionRuleBridge != null)
+            {
+                string requestedOverId = matchFlow.ActiveOverId;
+                string previousOverId = competitionRuleBridge.ActiveOverId;
+                if (!string.Equals(previousOverId, requestedOverId, StringComparison.Ordinal))
+                {
+                    if (!string.IsNullOrWhiteSpace(previousOverId) && !competitionRuleBridge.EndOver(previousOverId))
+                    {
+                        if (legalitySensor != null) legalitySensor.EndDelivery(id);
+                        deliveryId = null; batters = null;
+                        return false;
+                    }
+                    if (!competitionRuleBridge.BeginOver(requestedOverId))
+                    {
+                        if (legalitySensor != null) legalitySensor.EndDelivery(id);
+                        deliveryId = null; batters = null;
+                        return false;
+                    }
+                }
+                if (!competitionRuleBridge.BeginDelivery(id))
+                {
+                    if (legalitySensor != null) legalitySensor.EndDelivery(id);
+                    deliveryId = null; batters = null;
+                    return false;
+                }
+            }
             if (wicketBreakSensors != null)
                 foreach (WicketBreakStateSensor sensor in wicketBreakSensors)
                     if (sensor != null) sensor.ResetForNextDelivery();
             return true;
+        }
+
+        /// <summary>Forward completed observations from the bowling-action and fielding-position rule systems.</summary>
+        public bool ReportCompetitionRuleFacts(bool illegalDeliveryAction, bool wasShortPitchedDelivery,
+            bool fieldingRestrictionWasBreached)
+        {
+            return HasActiveDelivery && competitionRuleBridge != null &&
+                competitionRuleBridge.ReportDeliveryFacts(deliveryId, illegalDeliveryAction,
+                    wasShortPitchedDelivery, fieldingRestrictionWasBreached);
+        }
+
+        /// <summary>Commit all enabled additional rule checks for this delivery to the legality sensor.</summary>
+        public bool CompleteCompetitionRuleChecks()
+        {
+            return HasActiveDelivery && competitionRuleBridge != null &&
+                competitionRuleBridge.CompleteDeliveryChecks(deliveryId);
+        }
+
+        /// <summary>Submit an authoritative non-fielding dismissal through the normal match scoring path.</summary>
+        public InningsSnapshot SubmitNonFieldingDismissal(DeliveryAdjudicationInput input)
+        {
+            if (!HasActiveDelivery || matchFlow == null || matchFlow.State != MatchFlowState.AwaitingAdjudication)
+                throw new InvalidOperationException("A dismissal can only be submitted after the ball has settled.");
+            if (input == null) throw new ArgumentNullException(nameof(input));
+            if (!input.isWicket || input.wicketKind == WicketKind.None ||
+                input.wicketKind == WicketKind.Caught || input.wicketKind == WicketKind.RunOut)
+                throw new InvalidOperationException("Only non-fielding dismissal kinds may use this submission path.");
+            InningsSnapshot snapshot = matchFlow.SubmitAdjudication(input);
+            ClearDelivery();
+            return snapshot;
         }
 
         /// <summary>Called by the RUN input/animation relay when the batters commit to a run.</summary>
@@ -313,6 +373,9 @@ namespace IPLLegends.Presentation
 
         private void ClearDelivery()
         {
+            if (competitionRuleBridge != null && !string.IsNullOrWhiteSpace(deliveryId) &&
+                string.Equals(competitionRuleBridge.ActiveDeliveryId, deliveryId, StringComparison.Ordinal))
+                competitionRuleBridge.CancelDelivery(deliveryId);
             if (legalitySensor != null && !string.IsNullOrWhiteSpace(deliveryId))
                 legalitySensor.EndDelivery(deliveryId);
             deliveryId = null;

@@ -181,6 +181,10 @@ namespace IPLLegends.EditorTools
             GameObject adapterObject = new GameObject("FieldingEvidenceSceneAdapter");
             adapterObject.transform.SetParent(systems.transform, false);
             FieldingEvidenceSceneAdapter adapter = adapterObject.AddComponent<FieldingEvidenceSceneAdapter>();
+            M33CompetitionRuleEvidenceSceneBridge competitionRuleBridge =
+                systems.gameObject.AddComponent<M33CompetitionRuleEvidenceSceneBridge>();
+            SetObject(competitionRuleBridge, "legalitySensor", legalitySensor);
+            SetObject(adapter, "competitionRuleBridge", competitionRuleBridge);
             SetObject(adapter, "ballGroundContact", groundTracker);
             SetObject(adapter, "legalitySensor", legalitySensor);
             SetObject(adapter, "boundaryDetector", boundaryDetector);

@@ -130,3 +130,13 @@ See [M33 implementation scope](M33_FIELDING_AND_CREASE_ADJUDICATION.md).
 - [ ] Connect the bridge to the live match/over lifecycle and the real bowler-action/fielding-position systems; choose the bouncer limit from the active competition/season ruleset.
 - [ ] Execute the new EditMode tests and validate the bridge in the generated Unity scene.
 
+
+
+### M33 lifecycle and dismissal integration
+- [x] Give each launched delivery a stable match-flow ID and expose a legal-ball-derived over ID.
+- [x] Reuse the ID across fielding, legality and competition-rule evidence; explicitly close an old tracker over before opening the next.
+- [x] Cancel unresolved additional-rule observations without incrementing the bouncer count.
+- [x] Expose authoritative external rule-fact reporting and completion through the adapter; wire the rule bridge in the graybox scene builder.
+- [x] Add validated Bowled, LBW, Stumped and Hit Wicket submission methods while keeping caught/run-out evidence-only.
+- [ ] Connect real bowling-action and fielder-position sensors; add dismissal controls to the generated touch HUD.
+- [ ] Run Unity compilation, EditMode/PlayMode tests and generated-scene validation.

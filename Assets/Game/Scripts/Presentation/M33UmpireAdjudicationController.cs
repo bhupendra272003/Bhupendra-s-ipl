@@ -25,6 +25,11 @@ namespace IPLLegends.Presentation
         public bool SubmitBye() => Submit(DeliveryCall.Fair, BoundaryResult.None, 0, ExtraType.Bye, 1);
         public bool SubmitLegBye() => Submit(DeliveryCall.Fair, BoundaryResult.None, 0, ExtraType.LegBye, 1);
 
+        public bool SubmitBowled() => SubmitNonFieldingDismissal(WicketKind.Bowled);
+        public bool SubmitLBW() => SubmitNonFieldingDismissal(WicketKind.LBW);
+        public bool SubmitStumped() => SubmitNonFieldingDismissal(WicketKind.Stumped);
+        public bool SubmitHitWicket() => SubmitNonFieldingDismissal(WicketKind.HitWicket);
+
         /// <summary>
         /// Applies a completed legality resolution to the active delivery. Fair-ball run/boundary
         /// adjudication remains with the scorekeeper; only wide/no-ball calls are auto-submitted.
@@ -61,6 +66,41 @@ namespace IPLLegends.Presentation
                 return Reject("No active delivery-legality evidence is available.");
             M33LegalityResolution resolution = M33DeliveryLegalityResolver.Resolve(evidence);
             return SubmitResolvedLegality(resolution);
+        }
+
+        private bool SubmitNonFieldingDismissal(WicketKind wicketKind)
+        {
+            if (matchFlow == null || evidenceAdapter == null || !evidenceAdapter.HasActiveDelivery)
+                return Reject("No active delivery is available for this dismissal.");
+            if (matchFlow.State != MatchFlowState.AwaitingAdjudication)
+                return Reject("Wait until the ball has settled before recording a dismissal.");
+            if (wicketKind != WicketKind.Bowled && wicketKind != WicketKind.LBW &&
+                wicketKind != WicketKind.Stumped && wicketKind != WicketKind.HitWicket)
+                return Reject("This control only supports bowled, LBW, stumped and hit-wicket dismissals.");
+            if (evidenceAdapter.RunningState == null ||
+                evidenceAdapter.RunningState.AttemptState == RunningAttemptState.Running ||
+                evidenceAdapter.RunningState.CompletedRuns > 0 ||
+                evidenceAdapter.SceneBoundaryResult.HasValue)
+                return Reject("Resolve the running attempt and boundary evidence before a non-fielding dismissal.");
+
+            try
+            {
+                DeliveryAdjudicationInput input = M33UmpireDecisionBuilder.Build(
+                    matchFlow.ActiveStrikerId, matchFlow.ActiveBowlerId, DeliveryCall.Fair,
+                    BoundaryResult.None, 0, 0, ExtraType.None, 0);
+                input.isWicket = true;
+                input.wicketKind = wicketKind;
+                input.dismissedPlayerId = matchFlow.ActiveStrikerId;
+                InningsSnapshot result = evidenceAdapter.SubmitNonFieldingDismissal(input);
+                SetMessage("Recorded " + wicketKind + ": " + result.runs + "/" + result.wickets + ".");
+                return true;
+            }
+            catch (Exception exception) when (exception is InvalidOperationException ||
+                                              exception is ArgumentException ||
+                                              exception is ArgumentOutOfRangeException)
+            {
+                return Reject(exception.Message);
+            }
         }
 
         private bool Submit(DeliveryCall call, BoundaryResult boundary, int batterRuns,

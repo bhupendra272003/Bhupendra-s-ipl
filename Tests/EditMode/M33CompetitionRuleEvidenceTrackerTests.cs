@@ -126,6 +126,24 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void CancellingUnresolvedDeliveryDoesNotIncrementBouncerCount()
+        {
+            var tracker = Create(1);
+            Assert.IsTrue(tracker.BeginOver("over-1"));
+            Assert.IsTrue(tracker.BeginDelivery("d1"));
+            Assert.IsTrue(tracker.ReportDeliveryFacts("d1", false, true, false));
+            Assert.IsTrue(tracker.CancelDelivery("d1"));
+            Assert.AreEqual(0, tracker.ShortPitchedDeliveriesInOver);
+            Assert.IsFalse(tracker.CancelDelivery("d1"));
+            Assert.IsTrue(tracker.BeginDelivery("d2"));
+            Assert.IsTrue(tracker.ReportDeliveryFacts("d2", false, true, false));
+            M33AdditionalRuleEvidence evidence;
+            Assert.IsTrue(tracker.TryCompleteDelivery("d2", out evidence));
+            Assert.IsFalse(evidence.bouncerLimitExceeded);
+            Assert.AreEqual(1, evidence.shortPitchedDeliveriesInOver);
+        }
+
+        [Test]
         public void UnknownDeliveryCannotBeCompletedTwice()
         {
             var tracker = Create();

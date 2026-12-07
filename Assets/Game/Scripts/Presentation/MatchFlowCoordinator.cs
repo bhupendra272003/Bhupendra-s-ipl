@@ -52,6 +52,10 @@ namespace IPLLegends.Presentation
         private int currentOverLegalBalls;
         private int currentOverBowlerRuns;
         private string lastStatus = "Ready";
+        private string activeDeliveryId;
+
+        public string ActiveDeliveryId => activeDeliveryId;
+        public string ActiveOverId => matchId + "|I1|O" + ((scoring != null ? scoring.Snapshot.legalBalls : 0) / 6 + 1);
 
         public MatchFlowState State => flow.State;
         public string ActiveStrikerId => strikerId;
@@ -117,10 +121,12 @@ namespace IPLLegends.Presentation
                 string.IsNullOrWhiteSpace(bowlerId) || bowlingLauncher == null) return false;
             if (!BowlingRules.CanStartOver(inningsOvers, scoring.GetBowlerLegalBalls(bowlerId) / 6)) return false;
             if (!flow.TryStartDelivery()) return false;
+            activeDeliveryId = Guid.NewGuid().ToString("N");
 
             if (!bowlingLauncher.TryLaunch(command))
             {
                 flow.CancelUnlaunchedDelivery();
+                activeDeliveryId = null;
                 lastStatus = "Unable to launch — check ball setup";
                 RenderHud();
                 SetState(flow.State);
@@ -327,6 +333,7 @@ namespace IPLLegends.Presentation
             DeliveryScored?.Invoke(outcome);
             RenderHud();
             SetState(flow.State);
+            activeDeliveryId = null;
             return snapshot;
         }
 

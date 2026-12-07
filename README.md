@@ -124,3 +124,7 @@ The match graybox now wires a delivery-scoped ball-plane sensor, batter waist/he
 ### M33 competition legality
 M33 includes a configurable per-over competition-rule evidence tracker and a delivery-identity-checked scene bridge for bouncer limits, illegal bowling actions and fielding restrictions. The active match/over controller must supply the real observations and lifecycle calls; these checks are not inferred from ball coordinates. See Documentation/M33_DELIVERY_LEGALITY.md.
 
+
+
+### M33 lifecycle and dismissal follow-up
+The match-flow coordinator now creates a stable delivery ID and derives over identity from legal-ball progress. Fielding, legality and competition-rule systems share that ID; unresolved rule observations are cancelled without incrementing the bouncer counter. The graybox builder wires the competition-rule bridge to the ball legality sensor. The umpire controller exposes validated Bowled/LBW/Stumped/Hit Wicket methods; physical rule-observation sources and HUD buttons remain pending.

@@ -51,3 +51,12 @@ M33CompetitionRuleEvidenceSceneBridge forwards the tracker result to M33Delivery
 
 This is now a reusable authoritative rules-state service and sensor bridge, not a fully automatic fielding-position detector. The current match coordinator/over lifecycle still needs to own and invoke the bridge; Unity scene wiring and execution remain pending.
 
+
+
+## Live over/delivery lifecycle and dismissal controls
+
+MatchFlowCoordinator creates one delivery ID before launch and exposes an over ID derived from authoritative legal-ball count. FieldingEvidenceSceneAdapter reuses the same ID for fielding evidence, legality sensing and competition-rule tracking. On over rollover it explicitly ends the previous tracker over before beginning the next. An unresolved delivery is cancelled without incrementing the short-pitched count.
+
+The adapter exposes ReportCompetitionRuleFacts(...) for real bowling-action and fielding-position systems, and CompleteCompetitionRuleChecks() to publish a complete result to the legality sensor. The graybox scene builder creates and wires the rule bridge to the same ball legality sensor. It does not invent the rule facts; physical observation providers remain future integration work.
+
+The umpire controller exposes SubmitBowled, SubmitLBW, SubmitStumped and SubmitHitWicket through a separate non-fielding dismissal route. These target the active striker after ball settlement, require no active run/boundary conflict, and remain subject to DeliveryAdjudicator restrictions. Caught and run-out continue to require fielding evidence.

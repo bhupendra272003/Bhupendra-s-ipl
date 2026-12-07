@@ -44,6 +44,12 @@ namespace IPLLegends.Presentation
             return tracker.BeginDelivery(deliveryId);
         }
 
+        public bool CancelDelivery(string deliveryId)
+        {
+            EnsureTracker();
+            return tracker != null && tracker.CancelDelivery(deliveryId);
+        }
+
         public bool ReportDeliveryFacts(string deliveryId, bool illegalDeliveryAction,
             bool wasShortPitchedDelivery, bool fieldingRestrictionWasBreached)
         {
