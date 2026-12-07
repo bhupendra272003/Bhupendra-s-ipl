@@ -85,6 +85,7 @@ namespace IPLLegends.EditorTools
             if (flow != null)
             {
                 RequireReference(flow, "bowlingLauncher", errors);
+                RequireReference(flow, "fieldingEvidenceAdapter", errors);
                 RequireReference(flow, "battingContact", errors);
                 RequireReference(flow, "inputRouter", errors);
                 RequireReference(flow, "ballTarget", errors);
