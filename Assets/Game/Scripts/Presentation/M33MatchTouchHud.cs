@@ -102,8 +102,8 @@ namespace IPLLegends.Presentation
             powerText.text = "POWER";
             powerSlider = MakeSlider(bowlingGroup.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(410f, -164f), new Vector2(150f, 30f));
-            pitchPad = MakeRect("PitchTargetPad", bowlingGroup.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(300f, -252f), new Vector2(430f, 112f));
+            pitchPad = MakeRect("PitchTargetPad", bowlingGroup.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -252f), new Vector2(430f, 112f));
             Image padImage = pitchPad.gameObject.AddComponent<Image>();
             padImage.color = new Color(0.10f, 0.34f, 0.24f, 0.94f);
             pitchPad.gameObject.AddComponent<M33PitchTargetTouch>().Initialize(this);
