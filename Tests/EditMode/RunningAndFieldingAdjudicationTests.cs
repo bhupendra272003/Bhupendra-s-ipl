@@ -241,9 +241,28 @@ namespace IPLLegends.Tests
             Assert.AreEqual(1, observed.inningsNumber);
             Assert.AreEqual("team-a", observed.battingTeamId);
             Assert.AreEqual(WicketKind.Caught, observed.outcome.wicketKind);
+            int recordedCatches = 0;
+            for (int i = 0; i < session.Performance.Players.Count; i++)
+                if (session.Performance.Players[i].playerId == "fielder")
+                    recordedCatches = session.Performance.Players[i].catches;
+            Assert.AreEqual(1, recordedCatches);
             Assert.AreEqual(MatchFlowState.AwaitingBatterChange, flow.State);
             Assert.IsTrue(bridge.CompleteBatterChange());
             Assert.AreEqual(MatchFlowState.ReadyForDelivery, flow.State);
+        }
+
+        [Test]
+        public void FieldingPipelineRejectsCatchEvidenceForNonStriker()
+        {
+            var engine = new InningsScoringEngine(5);
+            var pipeline = new FieldingDeliveryPipeline();
+            var batters = new BatterRunningState("striker", "non-striker");
+            var result = pipeline.ResolveAndRegister("non-striker-catch",
+                new DeliveryAdjudicationInput { strikerId = "striker", bowlerId = "bowler", call = DeliveryCall.Fair },
+                new CatchEvidence { deliveryId = "non-striker-catch", batterId = "non-striker", fielderId = "fielder", controlled = true, controlTimestamp = 1, groundContactTimestamp = 2 },
+                batters, null, null, engine);
+            Assert.IsFalse(result.Outcome.isWicket);
+            Assert.AreEqual(0, result.Snapshot.wickets);
         }
 
         [Test]
