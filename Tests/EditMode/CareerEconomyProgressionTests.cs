@@ -40,7 +40,7 @@ namespace IPLLegends.Tests
             player.condition.fitness = 60;
             player.condition.fatigue = 70;
             career.squad.Add(player);
-            SeasonAdvanceResult result = CareerSeasonProgressionService.AdvanceSeason(career);
+            SeasonAdvanceResult result = CareerSeasonProgressionService.AdvanceSeason(career, career.currentSeasonNumber);
             Assert.AreEqual(2, career.currentSeasonNumber);
             Assert.AreEqual(25, player.age);
             Assert.AreEqual(80, player.condition.fitness);
@@ -63,7 +63,7 @@ namespace IPLLegends.Tests
             Assert.AreEqual(2, player.contract.seasonsRemaining);
 
             Assert.Throws<System.InvalidOperationException>(
-                () => CareerSeasonProgressionService.AdvanceSeason(career));
+                () => CareerSeasonProgressionService.AdvanceSeason(career, 1));
             Assert.AreEqual(2, career.currentSeasonNumber);
             Assert.AreEqual(25, player.age);
             Assert.AreEqual(2, player.contract.seasonsRemaining);
