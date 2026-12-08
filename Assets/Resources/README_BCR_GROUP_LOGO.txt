@@ -1,7 +1,9 @@
 # Official BCR Group logo asset
 
-Place the exact official crest image supplied by the project owner here as:
+The exact owner-supplied root image `bcr logo.png` is mirrored into this Unity Resources folder as:
 
-`BCRGroupLogo.png`
+`Assets/Resources/BCRGroupLogo.png`
 
-Unity loads it using `Resources.Load<Texture2D>("BCRGroupLogo")`. Preserve the original gold/black artwork without modification. See `Documentation/BCR_GROUP_BRANDING_INTEGRATION.md`.
+The Unity asset is the same Git blob as the root source image (no redraw, crop, recolour or recompression). Runtime loading uses `Resources.Load<Texture2D>("BCRGroupLogo")`.
+
+Keep the root source image and Unity runtime copy byte-identical when updating the official crest.

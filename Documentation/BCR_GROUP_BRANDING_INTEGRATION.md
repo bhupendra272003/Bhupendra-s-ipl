@@ -15,17 +15,16 @@
 3. Front-end and match scenes: compact BCR Group crest and studio/game label.
 4. Credits panel: creator credit and family acknowledgement.
 
-The overlay uses the exact official artwork through Unity's Resources lookup, not a recreated crest.
-
-## Required artwork import
-Copy the official image supplied by the project owner into this exact Unity path:
+## Official artwork asset
+The owner-supplied root file `bcr logo.png` is now mirrored byte-for-byte to:
 
 `Assets/Resources/BCRGroupLogo.png`
 
-The imported resource name must be `BCRGroupLogo` (Unity's Resources.Load name without extension). PNG or JPG is supported. Preserve the original artwork and its black-and-gold appearance; do not redraw, recolour, crop, or replace it with the earlier simplified crest.
-
-**Asset status:** The branding runtime and all four display surfaces are committed. The attached binary image itself has not yet been committed to the repository through the available GitHub text-file workflow, so Unity currently displays a text fallback until the owner places the official image at the path above. Do not describe the art asset as embedded in the APK until that import and an Android build are verified.
+The Unity resource name is `BCRGroupLogo` (without extension), matching `Resources.Load<Texture2D>("BCRGroupLogo")` in the runtime overlay. The root source and Resources copy share the same Git blob SHA, so the crest has not been recreated, recoloured, cropped or recompressed. The texture importer is configured as a regular Texture2D with mipmaps disabled and a 2048-pixel maximum size for a lightweight UI asset.
 
 ## Verification boundary
-- Source and Unity metadata committed.
-- Unity Editor compilation, splash/transition timing, mobile safe-area review, scene-by-scene playthrough and APK packaging are still pending.
+- The official PNG is committed at the exact Resources path and has Unity metadata.
+- A focused EditMode test checks that Unity can resolve the named Resources texture after import.
+- The test is authored but has **not** been executed in Unity.
+- Unity Editor import/compile, actual splash and transition visual review, mobile safe-area review, scene-by-scene playthrough and Android packaging are still pending.
+- Do not claim an APK exists until an actual Android build artifact is produced.
