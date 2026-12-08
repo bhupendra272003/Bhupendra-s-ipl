@@ -118,12 +118,26 @@ namespace IPLLegends.Presentation
                 string.IsNullOrWhiteSpace(data.secondBattingTeamId) ||
                 data.firstBattingTeamId == data.secondBattingTeamId ||
                 (data.oversPerInnings != 5 && data.oversPerInnings != 10 && data.oversPerInnings != 20) ||
-                flow.State != MatchFlowState.ReadyForDelivery || matchSession == null ||
-                matchSession.CurrentScore.legalBalls != 0 || activeInningsNumber != 1 ||
+                flow.State != MatchFlowState.ReadyForDelivery || activeInningsNumber != 1 ||
                 string.IsNullOrWhiteSpace(data.openingStrikerId) ||
                 string.IsNullOrWhiteSpace(data.openingNonStrikerId) ||
                 string.IsNullOrWhiteSpace(data.openingBowlerId) ||
                 data.openingStrikerId == data.openingNonStrikerId)
+                return false;
+
+            // EditMode tests and lightweight scene bootstraps may call this before Awake has
+            // initialized the placeholder session. Create a valid empty session from the
+            // supplied match data instead of rejecting an otherwise valid bootstrap.
+            if (matchSession == null)
+            {
+                matchSession = new MatchSessionCoordinator(data.matchId, data.firstBattingTeamId,
+                    data.secondBattingTeamId, data.firstBattingTeamId, data.oversPerInnings, 10,
+                    performanceLedger);
+                matchSession.Start();
+                sessionBridge = new MatchFlowSessionBridge(flow, matchSession, fieldingPipeline);
+            }
+            if (matchSession.Phase != MatchSessionPhase.FirstInnings ||
+                matchSession.CurrentScore.legalBalls != 0)
                 return false;
 
             PlayerRecord striker = data.firstBattingXI.Find(p => p != null && p.playerId == data.openingStrikerId);
