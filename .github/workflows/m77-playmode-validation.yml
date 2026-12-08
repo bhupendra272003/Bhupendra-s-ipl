@@ -36,6 +36,22 @@ jobs:
           containerRegistryImageVersion: 4
           githubToken: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Reject empty PlayMode test discovery
+        if: always()
+        shell: bash
+        run: |
+          results_file="artifacts/playmode-results.xml"
+          if [ ! -f "$results_file" ]; then
+            echo "::error::Unity did not produce PlayMode test results at $results_file"
+            exit 1
+          fi
+          testcase_count=$(grep -oE 'testcasecount="[0-9]+"' "$results_file" | head -n 1 | cut -d '"' -f 2)
+          if [ -z "$testcase_count" ] || [ "$testcase_count" -eq 0 ]; then
+            echo "::error::Unity discovered zero PlayMode tests. This is not a valid gameplay test pass."
+            exit 1
+          fi
+          echo "Unity discovered $testcase_count PlayMode test cases."
+
       - name: Upload PlayMode diagnostics
         if: always()
         uses: actions/upload-artifact@v4
