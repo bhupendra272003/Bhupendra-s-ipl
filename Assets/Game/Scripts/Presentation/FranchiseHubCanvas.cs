@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using IPLLegends.Application;
 using IPLLegends.Core;
 using IPLLegends.Franchise;
@@ -44,12 +45,16 @@ namespace IPLLegends.Presentation
             var controller = UnityEngine.Object.FindObjectOfType<FrontEndSceneController>();
             if (controller != null) controller.enabled = scene.name != HubScene;
             if (scene.name != HubScene) return;
-            if (UnityEngine.Object.FindObjectOfType<FranchiseHubCanvasMarker>() != null) return;
+            if (GameObject.Find("IPL LEGENDS Native Franchise Hub") != null) return;
 
             font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            if (UnityEngine.Object.FindObjectOfType<EventSystem>() == null)
+            {
+                new GameObject("IPL LEGENDS UI Event System",
+                    typeof(EventSystem), typeof(StandaloneInputModule));
+            }
             var root = new GameObject("IPL LEGENDS Native Franchise Hub",
-                typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster),
-                typeof(FranchiseHubCanvasMarker));
+                typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = root.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 200;
@@ -70,9 +75,37 @@ namespace IPLLegends.Presentation
             header.anchorMax = new Vector2(1f, 1f);
             header.pivot = new Vector2(0.5f, 1f);
             header.sizeDelta = new Vector2(0f, 128f);
-            var title = Label(header, "FRANCHISE HUB", 34, Gold, FontStyle.Bold);
-            Stretch(title.rectTransform);
-            title.alignment = TextAnchor.MiddleCenter;
+            Image(header.gameObject, "Header Background", Panel);
+
+            var logoRect = Rect("Official BCR Group Logo", header);
+            logoRect.anchorMin = new Vector2(0f, 0.5f);
+            logoRect.anchorMax = new Vector2(0f, 0.5f);
+            logoRect.pivot = new Vector2(0f, 0.5f);
+            logoRect.sizeDelta = new Vector2(104f, 104f);
+            logoRect.anchoredPosition = new Vector2(18f, 0f);
+            var logo = logoRect.gameObject.AddComponent<Image>();
+            logo.preserveAspect = true;
+            Texture2D logoTexture = Resources.Load<Texture2D>("BCRGroupLogo");
+            if (logoTexture != null)
+                logo.sprite = Sprite.Create(logoTexture,
+                    new Rect(0f, 0f, logoTexture.width, logoTexture.height),
+                    new Vector2(0.5f, 0.5f), 100f);
+            else
+                logo.color = new Color(0.16f, 0.18f, 0.22f, 1f);
+
+            var title = Label(Rect("Hub Title", header), "FRANCHISE HUB", 30, Gold, FontStyle.Bold);
+            title.rectTransform.anchorMin = new Vector2(0f, 0.53f);
+            title.rectTransform.anchorMax = new Vector2(1f, 0.95f);
+            title.rectTransform.offsetMin = new Vector2(138f, 0f);
+            title.rectTransform.offsetMax = new Vector2(-18f, 0f);
+            title.alignment = TextAnchor.MiddleLeft;
+            var subtitle = Label(Rect("Hub Subtitle", header),
+                "BCR GROUP  •  BCR STUDIOS  •  IPL LEGENDS", 15, Muted, FontStyle.Normal);
+            subtitle.rectTransform.anchorMin = new Vector2(0f, 0.12f);
+            subtitle.rectTransform.anchorMax = new Vector2(1f, 0.52f);
+            subtitle.rectTransform.offsetMin = new Vector2(140f, 0f);
+            subtitle.rectTransform.offsetMax = new Vector2(-18f, 0f);
+            subtitle.alignment = TextAnchor.MiddleLeft;
 
             var scrollRect = Rect("Hub Scroll View", safe);
             scrollRect.anchorMin = Vector2.zero;
@@ -291,5 +324,4 @@ namespace IPLLegends.Presentation
         }
     }
 
-    internal sealed class FranchiseHubCanvasMarker : MonoBehaviour { }
 }
