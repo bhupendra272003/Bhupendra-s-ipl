@@ -141,6 +141,21 @@ namespace IPLLegends.Persistence
                 delivery.phase == MatchSessionPhase.NotStarted;
         }
 
+        private static bool IsUnconfiguredMatchResult(MatchResult result)
+        {
+            return result != null &&
+                string.IsNullOrWhiteSpace(result.matchId) &&
+                string.IsNullOrWhiteSpace(result.winnerTeamId) &&
+                string.IsNullOrWhiteSpace(result.firstBattingTeamId) &&
+                string.IsNullOrWhiteSpace(result.secondBattingTeamId) &&
+                result.firstInningsRuns == 0 && result.firstInningsWickets == 0 &&
+                result.secondInningsRuns == 0 && result.secondInningsWickets == 0 &&
+                result.oversPerSide == 0 && result.firstInningsLegalBalls == 0 &&
+                result.secondInningsLegalBalls == 0 && !result.firstInningsAllOut &&
+                !result.secondInningsAllOut && result.winningMargin == 0 &&
+                string.IsNullOrWhiteSpace(result.summary) && result.superOverSeries == null;
+        }
+
         private static CareerSave Validate(CareerSave career)
         {
             if (career == null || string.IsNullOrWhiteSpace(career.careerId) ||
@@ -185,6 +200,10 @@ namespace IPLLegends.Persistence
                     throw new InvalidDataException("Latest match delivery checkpoint is invalid.");
                 delivery.outcome.Validate();
             }
+            // JsonUtility can also materialize a null nested MatchResult as an empty object.
+            // Normalize only the all-default placeholder; partially populated results stay invalid.
+            if (career.latestMatchResult != null && IsUnconfiguredMatchResult(career.latestMatchResult))
+                career.latestMatchResult = null;
             if (career.latestMatchResult != null &&
                 (string.IsNullOrWhiteSpace(career.latestMatchResult.matchId) ||
                  career.latestMatchResult.oversPerSide != 5 && career.latestMatchResult.oversPerSide != 10 &&
