@@ -24,7 +24,18 @@ namespace IPLLegends.EditorTools
         [MenuItem("IPLLegends/M46/Rebuild Registered Match Blockout Scene")]
         public static void BuildMatchScene()
         {
-            if (File.Exists(ScenePath) &&
+            BuildMatchScene(true);
+        }
+
+        /// <summary>Non-interactive deterministic rebuild for CI and APK production.</summary>
+        public static void BuildMatchSceneForBuild()
+        {
+            BuildMatchScene(false);
+        }
+
+        private static void BuildMatchScene(bool confirmOverwrite)
+        {
+            if (confirmOverwrite && File.Exists(ScenePath) &&
                 !EditorUtility.DisplayDialog("Replace M33 Match Scene?",
                     "The generated scene already exists. Replace it with a fresh graybox?", "Replace", "Cancel"))
                 return;
@@ -32,9 +43,16 @@ namespace IPLLegends.EditorTools
             int groundLayer = EnsureGroundLayer();
             if (groundLayer < 0)
             {
-                EditorUtility.DisplayDialog("Ground layer unavailable",
-                    "No free user layer was available for the dedicated Ground layer. Free a user layer and try again.", "OK");
-                return;
+                const string message = "No free user layer was available for the dedicated Ground layer. Free a user layer and try again.";
+                if (confirmOverwrite)
+                {
+                    EditorUtility.DisplayDialog("Ground layer unavailable", message, "OK");
+                    return;
+                }
+
+                // CI/build automation has no interactive dialog surface. Fail clearly
+                // instead of hanging the batchmode editor on a modal prompt.
+                throw new System.InvalidOperationException(message);
             }
 
             if (!AssetDatabase.IsValidFolder(SceneFolder))
@@ -56,6 +74,7 @@ namespace IPLLegends.EditorTools
                 new Vector3(0f, -0.2f, 0f), new Vector3(90f, 0.4f, 90f), groundLayer);
             CreatePrimitive("PitchSurface", PrimitiveType.Cube, pitch.transform,
                 new Vector3(0f, 0.015f, 0f), new Vector3(3.05f, 0.03f, 20.12f), groundLayer);
+            BuildStadiumBlockout(environment.transform);
 
             Transform strikerWicket = CreateWicket("StrikerEnd_Wicket", wickets.transform, new Vector3(0f, 0f, 9.0f));
             Transform nonStrikerWicket = CreateWicket("NonStrikerEnd_Wicket", wickets.transform, new Vector3(0f, 0f, -9.0f));
@@ -125,6 +144,12 @@ namespace IPLLegends.EditorTools
                 new Vector3(0f, 0f, 8.15f), groundLayer);
             GameObject nonStriker = CreateBatter("NonStriker", "batter_02", players.transform,
                 new Vector3(0f, 0f, -8.15f), groundLayer);
+            striker.AddComponent<CricketPlayerBlockoutRig>().BuildRig();
+            nonStriker.AddComponent<CricketPlayerBlockoutRig>().BuildRig();
+            GameObject bowlerVisual = new GameObject("Bowler_BlockoutVisual");
+            bowlerVisual.transform.SetParent(players.transform, false);
+            bowlerVisual.transform.position = new Vector3(0f, 0f, -10.2f);
+            bowlerVisual.AddComponent<CricketPlayerBlockoutRig>().BuildRig();
 
             SetArray(legalitySensor, "batAndBatterColliders", new Object[]
             {
@@ -183,9 +208,16 @@ namespace IPLLegends.EditorTools
                 fielderBody.isKinematic = true;
                 CapsuleCollider fielderCollider = fielder.AddComponent<CapsuleCollider>();
                 fielderCollider.height = 1.8f;
+                FielderAnimationBridge animation = fielder.AddComponent<FielderAnimationBridge>();
+                fielder.AddComponent<CricketPlayerBlockoutRig>().BuildRig();
                 FielderChaseController chase = fielder.AddComponent<FielderChaseController>();
                 SetObject(chase, "ballTarget", ball.transform);
                 SetObject(chase, "body", fielderBody);
+                GameObject handAnchorObject = new GameObject("Ball Hand Anchor");
+                handAnchorObject.transform.SetParent(fielder.transform, false);
+                handAnchorObject.transform.localPosition = new Vector3(0.36f, 0.22f, 0.28f);
+                // Configure after FieldingEvidenceSceneAdapter is created below.
+                fielder.AddComponent<FielderBallControlController>();
                 fieldingControllers[i] = chase;
                 fieldingPositions[i] = fielder.transform;
             }
@@ -230,11 +262,28 @@ namespace IPLLegends.EditorTools
             SetObject(adapter, "legalitySensor", legalitySensor);
             SetObject(adapter, "boundaryDetector", boundaryDetector);
             SetArray(adapter, "wicketBreakSensors", new Object[] { strikerWicketSensor, nonStrikerWicketSensor });
+            for (int i = 0; i < fieldingControllers.Length; i++)
+            {
+                FielderChaseController chase = fieldingControllers[i];
+                if (chase == null) continue;
+                FielderBallControlController control = chase.GetComponent<FielderBallControlController>();
+                Transform hand = chase.transform.Find("Ball Hand Anchor");
+                if (control != null && hand != null) control.Configure(ball, adapter, chase, hand);
+            }
 
             BatterCreaseGroundingSensor strikerCrease = CreateCreaseSensor("StrikerEnd_CreaseEvidence",
                 pitch.transform, new Vector3(0f, 0.5f, 9.0f), BattingEnd.Striker, adapter);
             BatterCreaseGroundingSensor nonStrikerCrease = CreateCreaseSensor("NonStrikerEnd_CreaseEvidence",
                 pitch.transform, new Vector3(0f, 0.5f, -9.0f), BattingEnd.NonStriker, adapter);
+
+            BatterRunningMotionController strikerRunner = striker.AddComponent<BatterRunningMotionController>();
+            SetObject(strikerRunner, "evidenceAdapter", adapter);
+            SetObject(strikerRunner, "strikerSafeZone", strikerCrease.SafeCreaseZone);
+            SetObject(strikerRunner, "nonStrikerSafeZone", nonStrikerCrease.SafeCreaseZone);
+            BatterRunningMotionController nonStrikerRunner = nonStriker.AddComponent<BatterRunningMotionController>();
+            SetObject(nonStrikerRunner, "evidenceAdapter", adapter);
+            SetObject(nonStrikerRunner, "strikerSafeZone", strikerCrease.SafeCreaseZone);
+            SetObject(nonStrikerRunner, "nonStrikerSafeZone", nonStrikerCrease.SafeCreaseZone);
 
             FieldingEvidenceAnimationRelay strikerRelay = AddRelay(striker, adapter, null, "batter_01");
             FieldingEvidenceAnimationRelay nonStrikerRelay = AddRelay(nonStriker, adapter, null, "batter_02");
@@ -255,6 +304,33 @@ namespace IPLLegends.EditorTools
             SetObject(positioning, "ballBody", ballBody);
             SetArray(positioning, "fielders", fieldingControllerObjects);
             MatchFlowCoordinator matchFlow = matchObject.AddComponent<MatchFlowCoordinator>();
+            MatchCommentaryPresenter commentaryPresenter = matchObject.AddComponent<MatchCommentaryPresenter>();
+            BuildCommentaryHud(systems.transform, commentaryPresenter);
+            CommentarySpeechController speechController = matchObject.AddComponent<CommentarySpeechController>();
+            SetObject(speechController, "commentaryPresenter", commentaryPresenter);
+            matchObject.AddComponent<IPLLegends.Persistence.CareerMatchAutosaveController>();
+            OfflineCpuOpponentTurnDirector cpuDirector = matchObject.AddComponent<OfflineCpuOpponentTurnDirector>();
+            SetObject(cpuDirector, "coordinator", matchFlow);
+            SetObject(cpuDirector, "inputRouter", inputRouter);
+            SetObject(cpuDirector, "bowlingLauncher", launcher);
+            SetObject(cpuDirector, "batterContactPoint", battingContact.transform);
+            SetObject(cpuDirector, "battingContact", battingContact);
+            SetObject(cpuDirector, "evidenceAdapter", adapter);
+            SetArray(cpuDirector, "fielders", fieldingControllerObjects);
+            FielderBallControlController[] fielderControls = new FielderBallControlController[fieldingControllers.Length];
+            Object[] fielderControlObjects = new Object[fieldingControllers.Length];
+            for (int i = 0; i < fieldingControllers.Length; i++)
+            {
+                fielderControls[i] = fieldingControllers[i] != null
+                    ? fieldingControllers[i].GetComponent<FielderBallControlController>() : null;
+                fielderControlObjects[i] = fielderControls[i];
+            }
+            OfflineFielderActionDirector fielderDirector = matchObject.AddComponent<OfflineFielderActionDirector>();
+            SetObject(fielderDirector, "evidenceAdapter", adapter);
+            SetArray(fielderDirector, "fielders", fielderControlObjects);
+            SetObject(fielderDirector, "strikerWicket", strikerWicket);
+            SetObject(fielderDirector, "nonStrikerWicket", nonStrikerWicket);
+            SetObject(fielderDirector, "returnTarget", release);
             systems.gameObject.AddComponent<MatchBootstrapSceneBridge>();
             MatchRosterIdentityBinder rosterBinder = matchObject.AddComponent<MatchRosterIdentityBinder>();
             SetObject(rosterBinder, "strikerEndIdentity", striker.GetComponent<BatterGroundingIdentity>());
@@ -262,10 +338,12 @@ namespace IPLLegends.EditorTools
             SetObject(rosterBinder, "strikerEndRelay", strikerRelay);
             SetObject(rosterBinder, "nonStrikerEndRelay", nonStrikerRelay);
             SetObject(matchFlow, "bowlingLauncher", launcher);
+            SetObject(matchFlow, "fieldingEvidenceAdapter", adapter);
             SetObject(matchFlow, "battingContact", battingContact);
             SetObject(matchFlow, "inputRouter", inputRouter);
             SetObject(matchFlow, "ballTarget", ball.transform);
             SetObject(matchFlow, "fieldingPositioning", positioning);
+            SetObject(matchFlow, "commentaryPresenter", commentaryPresenter);
             SetArray(matchFlow, "fielders", fieldingControllerObjects);
 
             M33FieldingRestrictionReleaseObserver fieldingReleaseObserver =
@@ -685,6 +763,101 @@ namespace IPLLegends.EditorTools
             marker.transform.SetParent(parent, false);
             marker.transform.position = position;
             return marker.transform;
+        }
+
+        private static void BuildCommentaryHud(Transform parent, MatchCommentaryPresenter presenter)
+        {
+            GameObject canvasObject = new GameObject("OfflineCommentaryHUD",
+                typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvasObject.transform.SetParent(parent, false);
+            Canvas canvas = canvasObject.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 30;
+            CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+
+            GameObject panel = new GameObject("CommentaryPanel", typeof(RectTransform), typeof(Image));
+            panel.transform.SetParent(canvasObject.transform, false);
+            RectTransform panelRect = panel.GetComponent<RectTransform>();
+            panelRect.anchorMin = new Vector2(0.08f, 1f);
+            panelRect.anchorMax = new Vector2(0.92f, 1f);
+            panelRect.pivot = new Vector2(0.5f, 1f);
+            panelRect.anchoredPosition = new Vector2(0f, -16f);
+            panelRect.sizeDelta = new Vector2(0f, 150f);
+            panel.GetComponent<Image>().color = new Color(0.035f, 0.055f, 0.09f, 0.82f);
+
+            Text latest = CreateCommentaryText("LatestCommentary", panel.transform,
+                new Vector2(0.03f, 0.48f), new Vector2(0.97f, 0.96f), 28, TextAnchor.MiddleLeft);
+            Text feed = CreateCommentaryText("CommentaryFeed", panel.transform,
+                new Vector2(0.03f, 0.06f), new Vector2(0.97f, 0.50f), 17, TextAnchor.UpperLeft);
+            Text language = CreateCommentaryText("CommentaryLanguage", panel.transform,
+                new Vector2(0.78f, 0.78f), new Vector2(0.97f, 0.98f), 13, TextAnchor.UpperRight);
+            language.color = new Color(1f, 0.78f, 0.32f, 1f);
+            SetObject(presenter, "latestCommentaryText", latest);
+            SetObject(presenter, "commentaryFeedText", feed);
+            SetObject(presenter, "languageLabel", language);
+        }
+
+        private static Text CreateCommentaryText(string name, Transform parent,
+            Vector2 anchorMin, Vector2 anchorMax, int fontSize, TextAnchor alignment)
+        {
+            GameObject textObject = new GameObject(name, typeof(RectTransform), typeof(Text));
+            textObject.transform.SetParent(parent, false);
+            RectTransform rect = textObject.GetComponent<RectTransform>();
+            rect.anchorMin = anchorMin;
+            rect.anchorMax = anchorMax;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            Text text = textObject.GetComponent<Text>();
+            text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            text.fontSize = fontSize;
+            text.alignment = alignment;
+            text.color = Color.white;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Truncate;
+            text.supportRichText = false;
+            return text;
+        }
+
+        private static void BuildStadiumBlockout(Transform parent)
+        {
+            Color standColor = new Color(0.12f, 0.16f, 0.25f);
+            Color tierColor = new Color(0.78f, 0.56f, 0.22f);
+            for (int tier = 0; tier < 4; tier++)
+            {
+                float height = 1.2f + tier * 1.25f;
+                float offset = 31f + tier * 1.9f;
+                GameObject north = CreatePrimitive("North_Stand_Tier_" + tier, PrimitiveType.Cube,
+                    parent, new Vector3(0f, height, offset), new Vector3(72f, 1.1f, 5.5f), DefaultLayer);
+                GameObject south = CreatePrimitive("South_Stand_Tier_" + tier, PrimitiveType.Cube,
+                    parent, new Vector3(0f, height, -offset), new Vector3(72f, 1.1f, 5.5f), DefaultLayer);
+                GameObject east = CreatePrimitive("East_Stand_Tier_" + tier, PrimitiveType.Cube,
+                    parent, new Vector3(offset, height, 0f), new Vector3(5.5f, 1.1f, 52f), DefaultLayer);
+                GameObject west = CreatePrimitive("West_Stand_Tier_" + tier, PrimitiveType.Cube,
+                    parent, new Vector3(-offset, height, 0f), new Vector3(5.5f, 1.1f, 52f), DefaultLayer);
+                Color color = tier % 2 == 0 ? standColor : tierColor;
+                north.GetComponent<Renderer>().material.color = color;
+                south.GetComponent<Renderer>().material.color = color;
+                east.GetComponent<Renderer>().material.color = color;
+                west.GetComponent<Renderer>().material.color = color;
+            }
+
+            Vector3[] corners =
+            {
+                new Vector3(-39f, 11f, -39f), new Vector3(39f, 11f, -39f),
+                new Vector3(-39f, 11f, 39f), new Vector3(39f, 11f, 39f)
+            };
+            for (int i = 0; i < corners.Length; i++)
+            {
+                GameObject pole = CreatePrimitive("Floodlight_Pole_" + (i + 1), PrimitiveType.Cylinder,
+                    parent, corners[i], new Vector3(0.35f, 11f, 0.35f), DefaultLayer);
+                pole.GetComponent<Renderer>().material.color = new Color(0.22f, 0.24f, 0.28f);
+                GameObject lamp = CreatePrimitive("Floodlight_Head_" + (i + 1), PrimitiveType.Cube,
+                    parent, corners[i] + Vector3.up * 11f, new Vector3(2.2f, 0.45f, 1.1f), DefaultLayer);
+                lamp.GetComponent<Renderer>().material.color = new Color(0.92f, 0.88f, 0.72f);
+            }
         }
 
         private static void PositionDefaultCamera()

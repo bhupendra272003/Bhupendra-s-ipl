@@ -42,7 +42,7 @@ namespace IPLLegends.Presentation
 
         private void Start()
         {
-            if (Application.isPlaying && buildOnPlay && transform.Find(GeneratedRootName) == null)
+            if (UnityEngine.Application.isPlaying && buildOnPlay && transform.Find(GeneratedRootName) == null)
                 BuildWorld();
         }
 
@@ -80,7 +80,7 @@ namespace IPLLegends.Presentation
                 BuildLighting();
 
 #if UNITY_EDITOR
-            if (!Application.isPlaying)
+            if (!UnityEngine.Application.isPlaying)
                 UnityEditor.SceneView.RepaintAll();
 #endif
         }
@@ -91,14 +91,14 @@ namespace IPLLegends.Presentation
             Transform old = transform.Find(GeneratedRootName);
             if (old != null)
             {
-                if (Application.isPlaying) Destroy(old.gameObject);
+                if (UnityEngine.Application.isPlaying) Destroy(old.gameObject);
                 else DestroyImmediate(old.gameObject);
             }
             generatedRoot = null;
             for (int i = 0; i < generatedMaterials.Count; i++)
             {
                 if (generatedMaterials[i] == null) continue;
-                if (Application.isPlaying) Destroy(generatedMaterials[i]);
+                if (UnityEngine.Application.isPlaying) Destroy(generatedMaterials[i]);
                 else DestroyImmediate(generatedMaterials[i]);
             }
             generatedMaterials.Clear();
@@ -432,7 +432,7 @@ namespace IPLLegends.Presentation
 
         private static void RemoveCollider(Collider collider)
         {
-            if (Application.isPlaying) Destroy(collider);
+            if (UnityEngine.Application.isPlaying) Destroy(collider);
             else DestroyImmediate(collider);
         }
     }

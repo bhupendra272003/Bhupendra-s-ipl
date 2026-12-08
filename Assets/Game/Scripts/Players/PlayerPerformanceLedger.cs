@@ -26,7 +26,7 @@ namespace IPLLegends.Players
     public sealed class MatchPlayerPerformance
     {
         public string matchId, playerId, teamId;
-        public int runs, ballsFaced, fours, sixes, wickets, legalBallsBowled, runsConceded, catches, runOuts, stumpings, fieldingAssists, dismissals, notOuts, dotBalls, wides, noBalls, battingInnings, bowlingInnings;
+        public int runs, ballsFaced, fours, sixes, wickets, legalBallsBowled, runsConceded, catches, runOuts, stumpings, fieldingAssists, dismissals, notOuts, dotBalls, wides, noBalls, battingInnings, bowlingInnings, maidens;
         public string displayName;
         public float StrikeRate => ballsFaced == 0 ? 0f : runs * 100f / ballsFaced;
         public float Economy => legalBallsBowled == 0 ? 0f : runsConceded * 6f / legalBallsBowled;

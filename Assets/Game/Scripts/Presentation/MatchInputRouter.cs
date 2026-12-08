@@ -28,6 +28,12 @@ namespace IPLLegends.Presentation
             }
             if (bowlingPanel != null) bowlingPanel.DeliveryRequested -= ForwardDelivery;
         }
+        /// <summary>Routes an AI shot through the same event consumed by batting contact.</summary>
+        public void SubmitShotCommand(BattingShotCommand command)
+        {
+            if (command != null) ShotRequested?.Invoke(command);
+        }
+
         public void SetBattingTurn(bool isBattingTurn)
         {
             if (battingPanel != null) battingPanel.gameObject.SetActive(isBattingTurn);

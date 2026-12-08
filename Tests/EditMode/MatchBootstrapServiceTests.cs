@@ -47,6 +47,9 @@ namespace IPLLegends.Tests
             Assert.AreEqual(10, result.Data.oversPerInnings);
             Assert.AreEqual(home.franchise.franchiseId, result.Data.firstBattingTeamId);
             Assert.AreEqual(away.franchise.franchiseId, result.Data.secondBattingTeamId);
+            Assert.AreEqual(away.franchise.franchiseId, result.Data.cpuTeamId);
+            Assert.IsNotNull(result.Data.humanCareer);
+            Assert.AreEqual(home.careerId, result.Data.humanCareer.careerId);
             Assert.AreEqual(11, result.Data.firstBattingXI.Count);
             Assert.AreEqual(11, result.Data.secondBattingXI.Count);
             Assert.AreEqual(saves.LoadCareer(home.careerId).playingXI.openingStrikerId, result.Data.openingStrikerId);
@@ -132,8 +135,9 @@ namespace IPLLegends.Tests
                 players[i] = PlayerRecord.Create(career.careerName + " Player " + i,
                     "IND", "India", 24, role);
                 players[i].contract = PlayerContract.Create(career.franchise.franchiseId, 1000000, 1);
-                Assert.IsTrue(squads.RegisterPlayer(career.careerId, players[i]).Success);
+                career.squad.Add(players[i]);
             }
+            saves.SaveCareer(career);
             var selection = new PlayingXISelection();
             foreach (PlayerRecord player in players) selection.playerIds.Add(player.playerId);
             selection.captainId = players[1].playerId;

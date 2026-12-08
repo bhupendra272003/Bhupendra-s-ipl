@@ -19,6 +19,8 @@ namespace IPLLegends.Presentation
         public string openingStrikerId;
         public string openingNonStrikerId;
         public string openingBowlerId;
+        public string cpuTeamId;
+        public CareerSave humanCareer;
     }
 
     public sealed class MatchBootstrapResult
@@ -85,6 +87,8 @@ namespace IPLLegends.Presentation
                 secondBattingTeamId = second.franchise.franchiseId,
                 firstBattingTeamName = first.franchise.branding.franchiseName,
                 secondBattingTeamName = second.franchise.branding.franchiseName,
+                cpuTeamId = away.franchise.franchiseId,
+                humanCareer = home,
                 firstBattingXI = firstXI,
                 secondBattingXI = secondXI,
                 openingStrikerId = firstSelection.openingStrikerId,
@@ -131,6 +135,16 @@ namespace IPLLegends.Presentation
                 return;
             }
             presenter.Configure(coordinator, data.secondBattingXI, data.firstBattingXI);
+            OfflineCpuOpponentTurnDirector cpuDirector = FindObjectOfType<OfflineCpuOpponentTurnDirector>();
+            if (cpuDirector == null || !cpuDirector.ConfigureCpuTeam(data.cpuTeamId))
+            {
+                UnityEngine.Debug.LogError("Match bootstrap could not configure the offline CPU opponent team.");
+                return;
+            }
+            CareerMatchAutosaveController autosave = FindObjectOfType<CareerMatchAutosaveController>();
+            if (autosave == null || !autosave.Configure(coordinator, data.humanCareer))
+                UnityEngine.Debug.LogError("The match started without a successful career autosave setup. Check the local save path and career data.");
+
             MatchRosterIdentityBinder rosterBinder = FindObjectOfType<MatchRosterIdentityBinder>();
             if (rosterBinder == null || !rosterBinder.Configure(coordinator))
             {

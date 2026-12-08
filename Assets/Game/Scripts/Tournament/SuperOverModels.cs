@@ -51,6 +51,7 @@ namespace IPLLegends.Tournament
         public SuperOverInningsResult secondInnings;
         public string winnerTeamId;
         public bool isTied;
+        public bool isAbandoned;
     }
 
     [Serializable]

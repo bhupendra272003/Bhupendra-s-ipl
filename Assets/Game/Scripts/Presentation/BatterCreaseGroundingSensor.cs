@@ -21,6 +21,7 @@ namespace IPLLegends.Presentation
         public FieldingEvidenceSceneAdapter EvidenceAdapter => evidenceAdapter;
         public BattingEnd End => end;
         public bool HasSafeCreaseZone => safeCreaseZone != null;
+        public Collider SafeCreaseZone => safeCreaseZone;
 
         private void OnEnable()
         {

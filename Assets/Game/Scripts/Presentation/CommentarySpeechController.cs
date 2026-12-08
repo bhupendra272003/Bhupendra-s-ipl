@@ -15,7 +15,9 @@ namespace IPLLegends.Presentation
         [SerializeField] private bool voiceEnabled;
         [SerializeField, Range(0.7f, 1.25f)] private float speechRate = 0.98f;
 
+        #if UNITY_ANDROID && !UNITY_EDITOR
         private AndroidJavaObject textToSpeech;
+        #endif
 #if UNITY_ANDROID && !UNITY_EDITOR
         private TtsInitListener initListener;
 #endif

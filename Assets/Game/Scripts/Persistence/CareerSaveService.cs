@@ -17,7 +17,7 @@ namespace IPLLegends.Persistence
         public CareerSaveService(string rootDirectory = null)
         {
             directory = string.IsNullOrWhiteSpace(rootDirectory)
-                ? Path.Combine(Application.persistentDataPath, "IPL_LEGENDS", "Careers") : rootDirectory;
+                ? Path.Combine(UnityEngine.Application.persistentDataPath, "IPL_LEGENDS", "Careers") : rootDirectory;
         }
         public CareerSave CreateCareer(string careerName, GameMode gameMode, string seasonId, FranchiseRecord franchise)
         {
@@ -102,6 +102,84 @@ namespace IPLLegends.Persistence
                 if (!Uri.IsHexDigit(careerId[i])) throw new ArgumentException("Career ID contains invalid characters.", nameof(careerId));
             return Path.Combine(directory, "career_" + careerId + ".json");
         }
+        private static bool IsUnconfiguredPlayingXI(PlayingXISelection selection)
+        {
+            return (selection.playerIds == null || selection.playerIds.Count == 0) &&
+                string.IsNullOrWhiteSpace(selection.captainId) &&
+                string.IsNullOrWhiteSpace(selection.wicketKeeperId) &&
+                string.IsNullOrWhiteSpace(selection.openingStrikerId) &&
+                string.IsNullOrWhiteSpace(selection.openingNonStrikerId) &&
+                string.IsNullOrWhiteSpace(selection.openingBowlerId);
+        }
+
+        private static bool IsUnconfiguredDeliveryOutcome(DeliveryOutcome outcome)
+        {
+            return outcome == null ||
+                (string.IsNullOrWhiteSpace(outcome.strikerId) &&
+                 string.IsNullOrWhiteSpace(outcome.bowlerId) &&
+                 outcome.batterRuns == 0 && outcome.extraRuns == 0 &&
+                 outcome.extraType == ExtraType.None && !outcome.isNoBall &&
+                 !outcome.isWicket && outcome.wicketKind == WicketKind.None &&
+                 string.IsNullOrWhiteSpace(outcome.dismissedPlayerId) &&
+                 string.IsNullOrWhiteSpace(outcome.fielderId) &&
+                 string.IsNullOrWhiteSpace(outcome.assistFielderId));
+        }
+
+        private static bool IsUnconfiguredMatchDelivery(MatchDeliveryEvent delivery)
+        {
+            if (delivery == null) return true;
+            InningsSnapshot score = delivery.score;
+            return string.IsNullOrWhiteSpace(delivery.matchId) &&
+                string.IsNullOrWhiteSpace(delivery.deliveryId) &&
+                delivery.inningsNumber == 0 &&
+                string.IsNullOrWhiteSpace(delivery.battingTeamId) &&
+                string.IsNullOrWhiteSpace(delivery.bowlingTeamId) &&
+                IsUnconfiguredDeliveryOutcome(delivery.outcome) &&
+                score.runs == 0 && score.wickets == 0 && score.legalBalls == 0 &&
+                score.totalOvers == 0 && score.target == 0 &&
+                !score.isComplete && string.IsNullOrWhiteSpace(score.completionReason) &&
+                delivery.phase == MatchSessionPhase.NotStarted;
+        }
+
+        private static bool IsUnconfiguredSuperOverSeries(SuperOverSeriesSnapshot series)
+        {
+            return series != null &&
+                series.schemaVersion == 1 &&
+                string.IsNullOrWhiteSpace(series.matchId) &&
+                string.IsNullOrWhiteSpace(series.teamOneId) &&
+                string.IsNullOrWhiteSpace(series.teamTwoId) &&
+                string.IsNullOrWhiteSpace(series.regulationSecondBattingTeamId) &&
+                string.IsNullOrWhiteSpace(series.winnerTeamId) &&
+                series.status == SuperOverSeriesStatus.AwaitingNominations &&
+                series.currentRoundNumber == 1 &&
+                string.IsNullOrWhiteSpace(series.nextRoundFirstBattingTeamId) &&
+                (series.teamOneDismissedInSuperOvers == null || series.teamOneDismissedInSuperOvers.Count == 0) &&
+                (series.teamTwoDismissedInSuperOvers == null || series.teamTwoDismissedInSuperOvers.Count == 0) &&
+                string.IsNullOrWhiteSpace(series.teamOnePreviousBowlerId) &&
+                string.IsNullOrWhiteSpace(series.teamTwoPreviousBowlerId) &&
+                string.IsNullOrWhiteSpace(series.teamOneSelectedBallId) &&
+                string.IsNullOrWhiteSpace(series.teamTwoSelectedBallId) &&
+                string.IsNullOrWhiteSpace(series.teamOnePreviousBowlingEndId) &&
+                string.IsNullOrWhiteSpace(series.teamTwoPreviousBowlingEndId) &&
+                (series.rounds == null || series.rounds.Count == 0);
+        }
+
+        private static bool IsUnconfiguredMatchResult(MatchResult result)
+        {
+            return result != null &&
+                string.IsNullOrWhiteSpace(result.matchId) &&
+                string.IsNullOrWhiteSpace(result.winnerTeamId) &&
+                string.IsNullOrWhiteSpace(result.firstBattingTeamId) &&
+                string.IsNullOrWhiteSpace(result.secondBattingTeamId) &&
+                result.firstInningsRuns == 0 && result.firstInningsWickets == 0 &&
+                result.secondInningsRuns == 0 && result.secondInningsWickets == 0 &&
+                result.oversPerSide == 0 && result.firstInningsLegalBalls == 0 &&
+                result.secondInningsLegalBalls == 0 && !result.firstInningsAllOut &&
+                !result.secondInningsAllOut && result.winningMargin == 0 &&
+                string.IsNullOrWhiteSpace(result.summary) &&
+                (result.superOverSeries == null || IsUnconfiguredSuperOverSeries(result.superOverSeries));
+        }
+
         private static CareerSave Validate(CareerSave career)
         {
             if (career == null || string.IsNullOrWhiteSpace(career.careerId) ||
@@ -115,6 +193,11 @@ namespace IPLLegends.Persistence
             if (career.tournament == null) career.tournament = new TournamentSnapshot();
             career.tournament = TournamentService.FromSnapshot(career.tournament).ExportSnapshot();
             career.squad = career.squad ?? new List<PlayerRecord>();
+            // Unity JsonUtility can materialize an unconfigured nested reference as an empty
+            // object when a null field is round-tripped. Treat only a truly untouched XI as
+            // absent; any partially configured XI remains subject to strict validation.
+            if (career.playingXI != null && IsUnconfiguredPlayingXI(career.playingXI))
+                career.playingXI = null;
             if (career.playingXI != null)
             {
                 PlayingXIValidationResult xiValidation = PlayingXISelectionPolicy.Validate(career, career.playingXI);
@@ -128,15 +211,23 @@ namespace IPLLegends.Persistence
             PlayerRegistrationResult squadValidation = PlayerRegistrationValidator.Validate(career.squad, 25, 8);
             if (!squadValidation.IsValid)
                 throw new InvalidDataException("Career squad is invalid: " + string.Join(" ", squadValidation.Errors));
+            if (career.latestMatchDelivery != null && IsUnconfiguredMatchDelivery(career.latestMatchDelivery))
+                career.latestMatchDelivery = null;
             if (career.latestMatchDelivery != null)
             {
                 MatchDeliveryEvent delivery = career.latestMatchDelivery;
                 if (string.IsNullOrWhiteSpace(delivery.matchId) || string.IsNullOrWhiteSpace(delivery.deliveryId) ||
-                    delivery.inningsNumber < 1 || delivery.inningsNumber > 2 || delivery.outcome == null ||
+                    delivery.inningsNumber < 1 || delivery.inningsNumber > 2 ||
+                    string.IsNullOrWhiteSpace(delivery.battingTeamId) ||
+                    string.IsNullOrWhiteSpace(delivery.bowlingTeamId) || delivery.outcome == null ||
                     delivery.score.runs < 0 || delivery.score.wickets < 0 || delivery.score.legalBalls < 0)
                     throw new InvalidDataException("Latest match delivery checkpoint is invalid.");
                 delivery.outcome.Validate();
             }
+            // JsonUtility can also materialize a null nested MatchResult as an empty object.
+            // Normalize only the all-default placeholder; partially populated results stay invalid.
+            if (career.latestMatchResult != null && IsUnconfiguredMatchResult(career.latestMatchResult))
+                career.latestMatchResult = null;
             if (career.latestMatchResult != null &&
                 (string.IsNullOrWhiteSpace(career.latestMatchResult.matchId) ||
                  career.latestMatchResult.oversPerSide != 5 && career.latestMatchResult.oversPerSide != 10 &&
