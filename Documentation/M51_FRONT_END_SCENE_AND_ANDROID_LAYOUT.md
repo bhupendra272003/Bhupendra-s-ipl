@@ -7,7 +7,7 @@ The working branch already contains four separate Unity scene assets and their i
 - `Assets/Scenes/IPLLegends_TeamSelection.unity`
 - `Assets/Scenes/IPLLegends_MatchSetup.unity`
 
-All four scenes are enabled in `ProjectSettings/EditorBuildSettings.asset`, and each references the shared `FrontEndSceneController` script. The controller routes by active scene name and uses the existing career, franchise, squad, Playing XI and match-bootstrap services.
+All four scenes are enabled in `ProjectSettings/EditorBuildSettings.asset`, and each references the shared `FrontEndSceneController` script. M51 gives each scene its own camera composition: a wide menu view, medium franchise-hub view, closer team-selection view and tight match-setup view. The controller routes by active scene name and uses the existing career, franchise, squad, Playing XI and match-bootstrap services.
 
 ## M51 changes
 - Added `FrontEndSceneLayoutPolicy.CalculatePanelRect` so the front-end panel is constrained to the screen width on common Android widths and capped at 720 logical pixels on larger screens.
