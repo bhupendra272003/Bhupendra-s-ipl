@@ -132,10 +132,8 @@ namespace IPLLegends.Tournament
                 throw new ArgumentException("Two distinct match teams are required.");
             if (normalizedSecondBatting != normalizedTeamOne && normalizedSecondBatting != normalizedTeamTwo)
                 throw new ArgumentException("The regulation second-batting team must be one of the match teams.", nameof(teamBattedSecondInRegulation));
-            teamOneRoster = ValidateRoster(teamOneMatchRoster, nameof(teamOneMatchRoster));
-            teamTwoRoster = ValidateRoster(teamTwoMatchRoster, nameof(teamTwoMatchRoster));
-            this.teamOneRoster = new HashSet<string>(teamOneRoster, StringComparer.Ordinal);
-            this.teamTwoRoster = new HashSet<string>(teamTwoRoster, StringComparer.Ordinal);
+            this.teamOneRoster = new HashSet<string>(ValidateRoster(teamOneMatchRoster, nameof(teamOneMatchRoster)), StringComparer.Ordinal);
+            this.teamTwoRoster = new HashSet<string>(ValidateRoster(teamTwoMatchRoster, nameof(teamTwoMatchRoster)), StringComparer.Ordinal);
             foreach (string playerId in this.teamOneRoster)
                 if (this.teamTwoRoster.Contains(playerId))
                     throw new ArgumentException("A player cannot belong to both Super Over match squads.");
@@ -271,6 +269,7 @@ namespace IPLLegends.Tournament
                 throw new InvalidOperationException("The Super Over series is already abandoned.");
             if (activeRound != null && activeInnings != null)
             {
+                activeRound.isAbandoned = true;
                 if (data.status == SuperOverSeriesStatus.FirstInnings)
                     activeRound.firstInnings = activeInnings.ExportResult();
                 else if (data.status == SuperOverSeriesStatus.SecondInnings)
@@ -425,7 +424,8 @@ namespace IPLLegends.Tournament
                 firstInnings = Clone(source.firstInnings),
                 secondInnings = Clone(source.secondInnings),
                 winnerTeamId = source.winnerTeamId,
-                isTied = source.isTied
+                isTied = source.isTied,
+                isAbandoned = source.isAbandoned
             };
         }
 
