@@ -26,12 +26,33 @@ namespace IPLLegends.Presentation
     }
     public static class FrontEndSceneLayoutPolicy
     {
+        private const float PanelMargin = 12f;
+
         public static Rect CalculatePanelRect(float screenWidth, float screenHeight)
         {
-            float safeWidth = Mathf.Max(1f, screenWidth - 24f);
-            float width = Mathf.Min(720f, safeWidth);
-            float height = Mathf.Max(1f, screenHeight - 24f);
-            return new Rect((screenWidth - width) * 0.5f, 12f, width, height);
+            return CalculatePanelRect(screenWidth, screenHeight,
+                new Rect(0f, 0f, screenWidth, screenHeight), 0f);
+        }
+
+        /// <summary>
+        /// Returns a top-left-origin IMGUI panel rectangle inside the device safe area,
+        /// reserving the branded Canvas header so the first interactive control is not
+        /// hidden beneath the higher-sorting overlay.
+        /// </summary>
+        public static Rect CalculatePanelRect(float screenWidth, float screenHeight,
+            Rect safeAreaBottomLeft, float reservedHeaderHeight)
+        {
+            float safeWidth = Mathf.Max(1f, safeAreaBottomLeft.width);
+            float width = Mathf.Min(720f, Mathf.Max(1f, safeWidth - PanelMargin * 2f));
+            float safeTopInset = Mathf.Max(0f, screenHeight - safeAreaBottomLeft.yMax);
+            float safeBottomInset = Mathf.Max(0f, safeAreaBottomLeft.yMin);
+            float availableHeight = Mathf.Max(1f,
+                safeAreaBottomLeft.height - Mathf.Max(0f, reservedHeaderHeight) - PanelMargin * 2f);
+            float x = safeAreaBottomLeft.xMin + (safeWidth - width) * 0.5f;
+            float y = safeTopInset + Mathf.Max(0f, reservedHeaderHeight) + PanelMargin;
+            float height = Mathf.Min(availableHeight,
+                Mathf.Max(1f, screenHeight - safeTopInset - safeBottomInset - y - PanelMargin));
+            return new Rect(x, y, width, height);
         }
     }
 
@@ -70,7 +91,7 @@ namespace IPLLegends.Presentation
         private void OnGUI()
         {
             ApplyVisualTheme();
-            Rect panel = FrontEndSceneLayoutPolicy.CalculatePanelRect(Screen.width, Screen.height);
+            Rect panel = FrontEndSceneLayoutPolicy.CalculatePanelRect(Screen.width, Screen.height,\n                Screen.safeArea, FrontEndMobileChromePolicy.CalculateHeaderHeight(Screen.height));
             GUILayout.BeginArea(panel, GUI.skin.box);
             scroll = GUILayout.BeginScrollView(scroll);
             GUILayout.Space(12);
