@@ -30,6 +30,7 @@ namespace IPLLegends.Tests.PlayMode
                 Assert.IsTrue(adapter.BeginDelivery("crease-delivery-01", match.ActiveStrikerId, match.ActiveNonStrikerId));
 
                 BatterGroundContactSensor contact = batterObject.AddComponent<BatterGroundContactSensor>();
+                SetPrivateField(contact, "groundLayers", (LayerMask)(1 << 0));
                 BoxCollider foot = footObject.AddComponent<BoxCollider>();
                 BatterGroundingIdentity identity = batterObject.AddComponent<BatterGroundingIdentity>();
                 SetPrivateField(identity, "batterId", match.ActiveStrikerId);
