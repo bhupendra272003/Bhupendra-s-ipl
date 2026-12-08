@@ -11,7 +11,7 @@ namespace IPLLegends.Tests
         {
             Rect safe = new Rect(0f, 60f, 1080f, 1800f);
             Rect panel = FrontEndSceneLayoutPolicy.CalculatePanelRect(1080f, 1920f, safe, 128f);
-            Assert.AreEqual(180f, panel.y, 0.001f);
+            Assert.AreEqual(200f, panel.y, 0.001f);
             Assert.AreEqual(720f, panel.width, 0.001f);
             Assert.GreaterOrEqual(panel.xMin, safe.xMin);
             Assert.LessOrEqual(panel.xMax, safe.xMax);

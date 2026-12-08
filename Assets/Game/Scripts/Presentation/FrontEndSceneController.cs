@@ -50,9 +50,7 @@ namespace IPLLegends.Presentation
                 safeAreaBottomLeft.height - Mathf.Max(0f, reservedHeaderHeight) - PanelMargin * 2f);
             float x = safeAreaBottomLeft.xMin + (safeWidth - width) * 0.5f;
             float y = safeTopInset + Mathf.Max(0f, reservedHeaderHeight) + PanelMargin;
-            float height = Mathf.Min(availableHeight,
-                Mathf.Max(1f, screenHeight - safeTopInset - safeBottomInset - y - PanelMargin));
-            return new Rect(x, y, width, height);
+            return new Rect(x, y, width, availableHeight);
         }
     }
 
