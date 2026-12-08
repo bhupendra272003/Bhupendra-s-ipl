@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - ci/unity-test-runner-v5-license-check
+  pull_request:
+    branches:
+      - feature/m66-combined-gameplay-ai
   workflow_dispatch:
 
 permissions:
