@@ -97,7 +97,8 @@ namespace IPLLegends.Presentation
         private void OnGUI()
         {
             ApplyVisualTheme();
-            Rect panel = FrontEndSceneLayoutPolicy.CalculatePanelRect(Screen.width, Screen.height,\n                Screen.safeArea, FrontEndMobileChromePolicy.CalculateHeaderHeight(Screen.height));
+            Rect panel = FrontEndSceneLayoutPolicy.CalculatePanelRect(Screen.width, Screen.height,
+                Screen.safeArea, FrontEndMobileChromePolicy.CalculateHeaderHeight(Screen.height));
             GUILayout.BeginArea(panel, GUI.skin.box);
             scroll = GUILayout.BeginScrollView(scroll);
             GUILayout.Space(12);
