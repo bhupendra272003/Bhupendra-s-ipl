@@ -58,7 +58,7 @@ namespace IPLLegends.Tests
             player.contract = PlayerContract.Create(franchise.franchiseId, 200, 3);
             career.squad.Add(player);
 
-            CareerSeasonProgressionService.AdvanceSeason(career);
+            CareerSeasonProgressionService.AdvanceSeason(career, career.currentSeasonNumber);
             Assert.AreEqual(25, player.age);
             Assert.AreEqual(2, player.contract.seasonsRemaining);
 
