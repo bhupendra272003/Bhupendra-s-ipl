@@ -10,7 +10,7 @@ namespace IPLLegends.Persistence
         private const string ProfileFileName = "profile.json";
         private const string BackupFileName = "profile.json.bak";
         private readonly string directory;
-        public LocalSaveService(string rootDirectory = null) { directory = string.IsNullOrWhiteSpace(rootDirectory) ? Path.Combine(Application.persistentDataPath, "IPL_LEGENDS") : rootDirectory; }
+        public LocalSaveService(string rootDirectory = null) { directory = string.IsNullOrWhiteSpace(rootDirectory) ? Path.Combine(UnityEngine.Application.persistentDataPath, "IPL_LEGENDS") : rootDirectory; }
         public string ProfilePath => Path.Combine(directory, ProfileFileName);
         private string BackupPath => Path.Combine(directory, BackupFileName);
         public void SaveProfile(LocalProfile profile)
