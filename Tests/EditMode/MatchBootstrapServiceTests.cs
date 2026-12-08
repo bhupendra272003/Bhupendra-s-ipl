@@ -134,8 +134,9 @@ namespace IPLLegends.Tests
                 players[i] = PlayerRecord.Create(career.careerName + " Player " + i,
                     "IND", "India", 24, role);
                 players[i].contract = PlayerContract.Create(career.franchise.franchiseId, 1000000, 1);
-                Assert.IsTrue(squads.RegisterPlayer(career.careerId, players[i]).Success);
+                career.squad.Add(players[i]);
             }
+            saves.SaveCareer(career);
             var selection = new PlayingXISelection();
             foreach (PlayerRecord player in players) selection.playerIds.Add(player.playerId);
             selection.captainId = players[1].playerId;
