@@ -11,3 +11,4 @@ The scoring engine remains the sole authority for legal-ball progression, inning
 
 ## Validation
 Tests are authored for the Unity EditMode test assembly. A green Unity Actions run is required before this milestone is considered validated. Full scene PlayMode, save/reload and Android device validation remain separate gates.
+- The QA workflow runs PlayMode and EditMode suites sequentially so scene evidence and rules coverage are both exercised.
