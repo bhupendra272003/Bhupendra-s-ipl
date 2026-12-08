@@ -1,6 +1,9 @@
 name: Unity Personal License Compatibility Check
 
 on:
+  push:
+    branches:
+      - ci/unity-test-runner-v5-license-check
   workflow_dispatch:
 
 permissions:
