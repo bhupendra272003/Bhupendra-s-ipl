@@ -17,7 +17,7 @@ namespace IPLLegends.Persistence
         public CareerSaveService(string rootDirectory = null)
         {
             directory = string.IsNullOrWhiteSpace(rootDirectory)
-                ? Path.Combine(Application.persistentDataPath, "IPL_LEGENDS", "Careers") : rootDirectory;
+                ? Path.Combine(UnityEngine.Application.persistentDataPath, "IPL_LEGENDS", "Careers") : rootDirectory;
         }
         public CareerSave CreateCareer(string careerName, GameMode gameMode, string seasonId, FranchiseRecord franchise)
         {
