@@ -24,6 +24,17 @@ namespace IPLLegends.Presentation
             return result;
         }
     }
+    public static class FrontEndSceneLayoutPolicy
+    {
+        public static Rect CalculatePanelRect(float screenWidth, float screenHeight)
+        {
+            float safeWidth = Mathf.Max(1f, screenWidth - 24f);
+            float width = Mathf.Min(720f, safeWidth);
+            float height = Mathf.Max(1f, screenHeight - 24f);
+            return new Rect((screenWidth - width) * 0.5f, 12f, width, height);
+        }
+    }
+
     /// <summary>Offline front-end navigation with explicit local player entry and career squad management.</summary>
     public sealed class FrontEndSceneController : MonoBehaviour
     {
@@ -58,12 +69,14 @@ namespace IPLLegends.Presentation
         }
         private void OnGUI()
         {
-            float w = Mathf.Min(720, Screen.width - 28);
-            GUILayout.BeginArea(new Rect((Screen.width-w)/2, 14, w, Screen.height-28), GUI.skin.box);
+            ApplyVisualTheme();
+            Rect panel = FrontEndSceneLayoutPolicy.CalculatePanelRect(Screen.width, Screen.height);
+            GUILayout.BeginArea(panel, GUI.skin.box);
             scroll = GUILayout.BeginScrollView(scroll);
             GUILayout.Space(12);
             GUILayout.Label("IPL LEGENDS", new GUIStyle(GUI.skin.label) { fontSize=30, fontStyle=FontStyle.Bold, alignment=TextAnchor.MiddleCenter });
-            GUILayout.Label("OFFLINE CRICKET FRANCHISE SIMULATOR", new GUIStyle(GUI.skin.label) { alignment=TextAnchor.MiddleCenter });
+            GUILayout.Label("OFFLINE CRICKET FRANCHISE SIMULATOR", new GUIStyle(GUI.skin.label) { alignment=TextAnchor.MiddleCenter, fontSize=12, fontStyle=FontStyle.Bold });
+            GUILayout.Label("BCR GROUP  •  BUILD YOUR LEGACY", new GUIStyle(GUI.skin.label) { alignment=TextAnchor.MiddleCenter, fontSize=10 });
             GUILayout.Space(20);
             string page = SceneManager.GetActiveScene().name;
             if (page == "IPLLegends_MainMenu") MainMenu();
@@ -74,6 +87,26 @@ namespace IPLLegends.Presentation
             if (!string.IsNullOrEmpty(message)) GUILayout.Label(message, GUI.skin.box);
             GUILayout.EndScrollView(); GUILayout.EndArea();
         }
+        private static void ApplyVisualTheme()
+        {
+            Color ivory = new Color(0.93f, 0.94f, 0.97f, 1f);
+            Color gold = new Color(0.96f, 0.73f, 0.27f, 1f);
+            GUI.color = ivory;
+            GUI.backgroundColor = new Color(0.10f, 0.14f, 0.22f, 1f);
+            GUI.skin.label.normal.textColor = ivory;
+            GUI.skin.label.fontSize = 14;
+            GUI.skin.button.fontSize = 14;
+            GUI.skin.button.fontStyle = FontStyle.Bold;
+            GUI.skin.button.normal.textColor = gold;
+            GUI.skin.button.hover.textColor = Color.white;
+            GUI.skin.button.active.textColor = Color.white;
+            GUI.skin.box.normal.textColor = gold;
+            GUI.skin.box.padding = new RectOffset(12, 12, 9, 9);
+            GUI.skin.textField.fontSize = 14;
+            GUI.skin.textField.fixedHeight = 34f;
+            GUI.skin.toggle.fontSize = 13;
+        }
+
         private void MainMenu()
         {
             GUILayout.Label("YOUR FRANCHISE. YOUR LEGACY.");
