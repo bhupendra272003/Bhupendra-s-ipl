@@ -102,6 +102,17 @@ namespace IPLLegends.Persistence
                 if (!Uri.IsHexDigit(careerId[i])) throw new ArgumentException("Career ID contains invalid characters.", nameof(careerId));
             return Path.Combine(directory, "career_" + careerId + ".json");
         }
+        private static bool IsUnconfiguredPlayingXI(PlayingXISelection selection)
+        {
+            return (selection.playerIds == null || selection.playerIds.Count == 0) &&
+                string.IsNullOrWhiteSpace(selection.captainId) &&
+                string.IsNullOrWhiteSpace(selection.wicketKeeperId) &&
+                string.IsNullOrWhiteSpace(selection.openingStrikerId) &&
+                string.IsNullOrWhiteSpace(selection.openingNonStrikerId) &&
+                string.IsNullOrWhiteSpace(selection.openingBowlerId) &&
+                selection.savedUtcTicks == 0;
+        }
+
         private static CareerSave Validate(CareerSave career)
         {
             if (career == null || string.IsNullOrWhiteSpace(career.careerId) ||
@@ -115,6 +126,11 @@ namespace IPLLegends.Persistence
             if (career.tournament == null) career.tournament = new TournamentSnapshot();
             career.tournament = TournamentService.FromSnapshot(career.tournament).ExportSnapshot();
             career.squad = career.squad ?? new List<PlayerRecord>();
+            // Unity JsonUtility can materialize an unconfigured nested reference as an empty
+            // object when a null field is round-tripped. Treat only a truly untouched XI as
+            // absent; any partially configured XI remains subject to strict validation.
+            if (career.playingXI != null && IsUnconfiguredPlayingXI(career.playingXI))
+                career.playingXI = null;
             if (career.playingXI != null)
             {
                 PlayingXIValidationResult xiValidation = PlayingXISelectionPolicy.Validate(career, career.playingXI);
