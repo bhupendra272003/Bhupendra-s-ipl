@@ -112,6 +112,22 @@ namespace IPLLegends.Persistence
                 string.IsNullOrWhiteSpace(selection.openingBowlerId);
         }
 
+        private static bool IsUnconfiguredMatchDelivery(MatchDeliveryEvent delivery)
+        {
+            if (delivery == null) return true;
+            InningsSnapshot score = delivery.score;
+            return string.IsNullOrWhiteSpace(delivery.matchId) &&
+                string.IsNullOrWhiteSpace(delivery.deliveryId) &&
+                delivery.inningsNumber == 0 &&
+                string.IsNullOrWhiteSpace(delivery.battingTeamId) &&
+                string.IsNullOrWhiteSpace(delivery.bowlingTeamId) &&
+                delivery.outcome == null &&
+                score.runs == 0 && score.wickets == 0 && score.legalBalls == 0 &&
+                score.totalOvers == 0 && score.target == 0 &&
+                !score.isComplete && string.IsNullOrWhiteSpace(score.completionReason) &&
+                delivery.phase == MatchSessionPhase.NotStarted;
+        }
+
         private static CareerSave Validate(CareerSave career)
         {
             if (career == null || string.IsNullOrWhiteSpace(career.careerId) ||
@@ -143,11 +159,15 @@ namespace IPLLegends.Persistence
             PlayerRegistrationResult squadValidation = PlayerRegistrationValidator.Validate(career.squad, 25, 8);
             if (!squadValidation.IsValid)
                 throw new InvalidDataException("Career squad is invalid: " + string.Join(" ", squadValidation.Errors));
+            if (career.latestMatchDelivery != null && IsUnconfiguredMatchDelivery(career.latestMatchDelivery))
+                career.latestMatchDelivery = null;
             if (career.latestMatchDelivery != null)
             {
                 MatchDeliveryEvent delivery = career.latestMatchDelivery;
                 if (string.IsNullOrWhiteSpace(delivery.matchId) || string.IsNullOrWhiteSpace(delivery.deliveryId) ||
-                    delivery.inningsNumber < 1 || delivery.inningsNumber > 2 || delivery.outcome == null ||
+                    delivery.inningsNumber < 1 || delivery.inningsNumber > 2 ||
+                    string.IsNullOrWhiteSpace(delivery.battingTeamId) ||
+                    string.IsNullOrWhiteSpace(delivery.bowlingTeamId) || delivery.outcome == null ||
                     delivery.score.runs < 0 || delivery.score.wickets < 0 || delivery.score.legalBalls < 0)
                     throw new InvalidDataException("Latest match delivery checkpoint is invalid.");
                 delivery.outcome.Validate();

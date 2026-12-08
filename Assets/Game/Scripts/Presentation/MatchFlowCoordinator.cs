@@ -49,7 +49,7 @@ namespace IPLLegends.Presentation
         private readonly FieldingDeliveryPipeline fieldingPipeline = new FieldingDeliveryPipeline();
         private BatterRunningState activeFieldingBatters;
         private string pendingFieldingDismissedId;
-        private readonly PlayerPerformanceLedger performanceLedger = new PlayerPerformanceLedger();
+        private PlayerPerformanceLedger performanceLedger = new PlayerPerformanceLedger();
         private readonly MatchFlowStateMachine flow = new MatchFlowStateMachine();
         private bool runIntent;
         private bool pendingBatterChange;
@@ -125,19 +125,11 @@ namespace IPLLegends.Presentation
                 data.openingStrikerId == data.openingNonStrikerId)
                 return false;
 
-            // EditMode tests and lightweight scene bootstraps may call this before Awake has
-            // initialized the placeholder session. Create a valid empty session from the
-            // supplied match data instead of rejecting an otherwise valid bootstrap.
-            if (matchSession == null)
-            {
-                matchSession = new MatchSessionCoordinator(data.matchId, data.firstBattingTeamId,
-                    data.secondBattingTeamId, data.firstBattingTeamId, data.oversPerInnings, 10,
-                    performanceLedger);
-                matchSession.Start();
-                sessionBridge = new MatchFlowSessionBridge(flow, matchSession, fieldingPipeline);
-            }
-            if (matchSession.Phase != MatchSessionPhase.FirstInnings ||
-                matchSession.CurrentScore.legalBalls != 0)
+            // The scene may already have started its serialized placeholder match in Awake.
+            // Only replace an untouched first-innings placeholder; never discard live match data.
+            if (matchSession != null &&
+                (matchSession.Phase != MatchSessionPhase.FirstInnings ||
+                 matchSession.CurrentScore.legalBalls != 0))
                 return false;
 
             PlayerRecord striker = data.firstBattingXI.Find(p => p != null && p.playerId == data.openingStrikerId);
@@ -173,6 +165,10 @@ namespace IPLLegends.Presentation
             bowlerName = bowler.displayName;
             targetRuns = 0;
 
+            // A placeholder session started in Awake has already opened an innings in its
+            // ledger. Start the selected match with a fresh season ledger to avoid overlapping
+            // innings while keeping the placeholder session completely isolated.
+            performanceLedger = new PlayerPerformanceLedger();
             matchSession = new MatchSessionCoordinator(matchId, battingTeam, bowlingTeam,
                 battingTeam, inningsOvers, 10, performanceLedger);
             matchSession.Start();
