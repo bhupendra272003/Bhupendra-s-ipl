@@ -64,7 +64,7 @@ namespace IPLLegends.Presentation
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             scaler.matchWidthOrHeight = 0.5f;
 
-            var background = Image(root.transform, "Background", Navy);
+            var background = Image(root, "Background", Navy);
             Stretch(background.rectTransform);
             var safe = Rect("Safe Content", root.transform);
             safe.gameObject.AddComponent<SafeAreaFitter>();
