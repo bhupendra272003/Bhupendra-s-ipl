@@ -525,7 +525,6 @@ namespace IPLLegends.Presentation
             currentOverRuns = 0;
             currentOverWickets = 0;
             currentOverLegalBalls = 0;
-            currentOverBowlerRuns = 0;
             activeDeliveryId = null;
             runIntent = false;
 
