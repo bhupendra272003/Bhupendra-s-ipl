@@ -1,0 +1,46 @@
+name: IPL LEGENDS M77 PlayMode Validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - qa/m77-playmode-validation
+
+permissions:
+  contents: read
+  checks: write
+
+concurrency:
+  group: ipl-legends-m77-playmode-validation
+  cancel-in-progress: false
+
+jobs:
+  playmode-tests:
+    name: Run Unity PlayMode gameplay and scene tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run PlayMode tests with verified GameCI v5 Personal activation
+        uses: game-ci/unity-test-runner@v5.0.0-beta.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          testMode: PlayMode
+          artifactsPath: artifacts
+          containerRegistryImageVersion: 4
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload PlayMode diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: IPL-LEGENDS-M77-PlayMode-Test-Results
+          path: artifacts
+          if-no-files-found: ignore
+          retention-days: 14
