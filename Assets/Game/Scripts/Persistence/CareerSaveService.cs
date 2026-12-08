@@ -141,6 +141,29 @@ namespace IPLLegends.Persistence
                 delivery.phase == MatchSessionPhase.NotStarted;
         }
 
+        private static bool IsUnconfiguredSuperOverSeries(SuperOverSeriesSnapshot series)
+        {
+            return series != null &&
+                series.schemaVersion == 1 &&
+                string.IsNullOrWhiteSpace(series.matchId) &&
+                string.IsNullOrWhiteSpace(series.teamOneId) &&
+                string.IsNullOrWhiteSpace(series.teamTwoId) &&
+                string.IsNullOrWhiteSpace(series.regulationSecondBattingTeamId) &&
+                string.IsNullOrWhiteSpace(series.winnerTeamId) &&
+                series.status == SuperOverSeriesStatus.AwaitingNominations &&
+                series.currentRoundNumber == 1 &&
+                string.IsNullOrWhiteSpace(series.nextRoundFirstBattingTeamId) &&
+                (series.teamOneDismissedInSuperOvers == null || series.teamOneDismissedInSuperOvers.Count == 0) &&
+                (series.teamTwoDismissedInSuperOvers == null || series.teamTwoDismissedInSuperOvers.Count == 0) &&
+                string.IsNullOrWhiteSpace(series.teamOnePreviousBowlerId) &&
+                string.IsNullOrWhiteSpace(series.teamTwoPreviousBowlerId) &&
+                string.IsNullOrWhiteSpace(series.teamOneSelectedBallId) &&
+                string.IsNullOrWhiteSpace(series.teamTwoSelectedBallId) &&
+                string.IsNullOrWhiteSpace(series.teamOnePreviousBowlingEndId) &&
+                string.IsNullOrWhiteSpace(series.teamTwoPreviousBowlingEndId) &&
+                (series.rounds == null || series.rounds.Count == 0);
+        }
+
         private static bool IsUnconfiguredMatchResult(MatchResult result)
         {
             return result != null &&
@@ -153,7 +176,8 @@ namespace IPLLegends.Persistence
                 result.oversPerSide == 0 && result.firstInningsLegalBalls == 0 &&
                 result.secondInningsLegalBalls == 0 && !result.firstInningsAllOut &&
                 !result.secondInningsAllOut && result.winningMargin == 0 &&
-                string.IsNullOrWhiteSpace(result.summary) && result.superOverSeries == null;
+                string.IsNullOrWhiteSpace(result.summary) &&
+                (result.superOverSeries == null || IsUnconfiguredSuperOverSeries(result.superOverSeries));
         }
 
         private static CareerSave Validate(CareerSave career)
