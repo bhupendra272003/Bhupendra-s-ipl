@@ -29,6 +29,7 @@ jobs:
           testMode: EditMode
           artifactsPath: artifacts
           containerRegistryImageVersion: 4
+          cliVersion: v0.1.77
           githubToken: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload test results
