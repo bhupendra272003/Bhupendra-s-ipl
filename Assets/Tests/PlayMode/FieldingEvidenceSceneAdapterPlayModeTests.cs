@@ -166,6 +166,9 @@ namespace IPLLegends.Tests.PlayMode
                 SetPrivateField(adapter, "matchFlow", match);
                 MatchFlowStateMachine flow = (MatchFlowStateMachine)GetPrivateField(match, "flow");
                 Assert.IsTrue(flow.TryStartDelivery());
+                // Simulate the delivery identity assigned by MatchFlowCoordinator.TryStartDelivery
+                // before the adapter subscribes to the already-active match flow.
+                SetPrivateField(match, "activeDeliveryId", "adapter-enable-delivery");
                 adapter.enabled = false;
                 adapter.enabled = true;
                 Assert.IsTrue(adapter.HasActiveDelivery);
@@ -191,6 +194,7 @@ namespace IPLLegends.Tests.PlayMode
                 SetPrivateField(adapter, "matchFlow", match);
                 MatchFlowStateMachine flow = (MatchFlowStateMachine)GetPrivateField(match, "flow");
                 Assert.IsTrue(flow.TryStartDelivery());
+                SetPrivateField(match, "activeDeliveryId", "adapter-run-delivery");
                 adapter.enabled = false;
                 adapter.enabled = true;
                 Assert.IsTrue(adapter.ReportRunStarted());

@@ -1,0 +1,110 @@
+name: IPL LEGENDS M77 PlayMode Validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - qa/m77-playmode-validation
+
+permissions:
+  contents: read
+  checks: write
+
+concurrency:
+  group: ipl-legends-m77-playmode-validation
+  cancel-in-progress: false
+
+jobs:
+  playmode-tests:
+    name: Run Unity PlayMode gameplay and scene tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run PlayMode tests with verified GameCI v5 Personal activation
+        uses: game-ci/unity-test-runner@v5.0.0-beta.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          testMode: PlayMode
+          artifactsPath: artifacts
+          containerRegistryImageVersion: 4
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Reject empty PlayMode test discovery
+        if: always()
+        shell: bash
+        run: |
+          results_file="artifacts/playmode-results.xml"
+          if [ ! -f "$results_file" ]; then
+            echo "::error::Unity did not produce PlayMode test results at $results_file"
+            exit 1
+          fi
+          testcase_count=$(grep -oE 'testcasecount="[0-9]+"' "$results_file" | head -n 1 | cut -d '"' -f 2)
+          if [ -z "$testcase_count" ] || [ "$testcase_count" -eq 0 ]; then
+            echo "::error::Unity discovered zero PlayMode tests. This is not a valid gameplay test pass."
+            exit 1
+          fi
+          echo "Unity discovered $testcase_count PlayMode test cases."
+
+      - name: Upload PlayMode diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: IPL-LEGENDS-M77-PlayMode-Test-Results
+          path: artifacts
+          if-no-files-found: ignore
+          retention-days: 14
+
+  editmode-tests:
+    name: Run Unity EditMode rules and match-format tests
+    needs: playmode-tests
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run EditMode tests with verified GameCI v5 Personal activation
+        uses: game-ci/unity-test-runner@v5.0.0-beta.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          testMode: EditMode
+          artifactsPath: artifacts
+          containerRegistryImageVersion: 4
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Reject empty EditMode test discovery
+        if: always()
+        shell: bash
+        run: |
+          results_file="artifacts/editmode-results.xml"
+          if [ ! -f "$results_file" ]; then
+            echo "::error::Unity did not produce EditMode test results at $results_file"
+            exit 1
+          fi
+          testcase_count=$(grep -oE 'testcasecount="[0-9]+"' "$results_file" | head -n 1 | cut -d '"' -f 2)
+          if [ -z "$testcase_count" ] || [ "$testcase_count" -eq 0 ]; then
+            echo "::error::Unity discovered zero EditMode tests. This is not a valid rules test pass."
+            exit 1
+          fi
+          echo "Unity discovered $testcase_count EditMode test cases."
+
+      - name: Upload EditMode diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: IPL-LEGENDS-M78-EditMode-Test-Results
+          path: artifacts
+          if-no-files-found: ignore
+          retention-days: 14
