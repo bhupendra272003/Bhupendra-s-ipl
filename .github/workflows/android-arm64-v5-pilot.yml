@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: ipl-legends-android-arm64-pilot
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   test-and-build-android:
