@@ -109,8 +109,7 @@ namespace IPLLegends.Persistence
                 string.IsNullOrWhiteSpace(selection.wicketKeeperId) &&
                 string.IsNullOrWhiteSpace(selection.openingStrikerId) &&
                 string.IsNullOrWhiteSpace(selection.openingNonStrikerId) &&
-                string.IsNullOrWhiteSpace(selection.openingBowlerId) &&
-                selection.savedUtcTicks == 0;
+                string.IsNullOrWhiteSpace(selection.openingBowlerId);
         }
 
         private static CareerSave Validate(CareerSave career)
