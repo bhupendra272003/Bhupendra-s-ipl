@@ -33,7 +33,7 @@ namespace IPLLegends.Tests
             previousPixelLightCount = QualitySettings.pixelLightCount;
             previousAnisotropicFiltering = QualitySettings.anisotropicFiltering;
             previousVSyncCount = QualitySettings.vSyncCount;
-            previousTargetFrameRate = Application.targetFrameRate;
+            previousTargetFrameRate = UnityEngine.Application.targetFrameRate;
 
             PlayerPrefs.DeleteKey(PreferenceKey);
             host = new GameObject("GraphicsQualitySettingsTests");
@@ -54,7 +54,7 @@ namespace IPLLegends.Tests
             QualitySettings.pixelLightCount = previousPixelLightCount;
             QualitySettings.anisotropicFiltering = previousAnisotropicFiltering;
             QualitySettings.vSyncCount = previousVSyncCount;
-            Application.targetFrameRate = previousTargetFrameRate;
+            UnityEngine.Application.targetFrameRate = previousTargetFrameRate;
             PlayerPrefs.DeleteKey(PreferenceKey);
         }
 
@@ -70,7 +70,7 @@ namespace IPLLegends.Tests
             Assert.That(QualitySettings.pixelLightCount, Is.EqualTo(1));
             Assert.That(QualitySettings.anisotropicFiltering, Is.EqualTo(AnisotropicFiltering.Disable));
             Assert.That(QualitySettings.vSyncCount, Is.EqualTo(0));
-            Assert.That(Application.targetFrameRate, Is.EqualTo(30));
+            Assert.That(UnityEngine.Application.targetFrameRate, Is.EqualTo(30));
             Assert.That(PlayerPrefs.GetInt(PreferenceKey, -1), Is.EqualTo(0));
         }
 
@@ -87,7 +87,7 @@ namespace IPLLegends.Tests
             Assert.That(QualitySettings.pixelLightCount, Is.EqualTo(4));
             Assert.That(QualitySettings.anisotropicFiltering, Is.EqualTo(AnisotropicFiltering.Enable));
             Assert.That(QualitySettings.vSyncCount, Is.EqualTo(0));
-            Assert.That(Application.targetFrameRate, Is.EqualTo(60));
+            Assert.That(UnityEngine.Application.targetFrameRate, Is.EqualTo(60));
             Assert.That(PlayerPrefs.GetInt(PreferenceKey, -1), Is.EqualTo(1));
         }
 
