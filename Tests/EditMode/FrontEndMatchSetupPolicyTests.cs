@@ -13,6 +13,26 @@ namespace IPLLegends.Tests
             Assert.AreEqual(quota,rules.maxOversPerBowler);
             Assert.DoesNotThrow(()=>rules.Validate());
         }
+        [TestCase(320f, 296f)]
+        [TestCase(720f, 696f)]
+        [TestCase(1080f, 720f)]
+        public void FrontEndPanelFitsCommonAndroidWidths(float screenWidth, float expectedWidth)
+        {
+            var panel = FrontEndSceneLayoutPolicy.CalculatePanelRect(screenWidth, 800f);
+            Assert.AreEqual(expectedWidth, panel.width, 0.001f);
+            Assert.GreaterOrEqual(panel.xMin, 0f);
+            Assert.LessOrEqual(panel.xMax, screenWidth);
+        }
+
+        [Test]
+        public void FrontEndPanelKeepsPositiveHeightOnSmallScreens()
+        {
+            var panel = FrontEndSceneLayoutPolicy.CalculatePanelRect(240f, 180f);
+            Assert.Greater(panel.width, 0f);
+            Assert.Greater(panel.height, 0f);
+            Assert.AreEqual(12f, panel.y);
+        }
+
         [Test]
         public void UnsupportedFormatIsRejected()
         {
