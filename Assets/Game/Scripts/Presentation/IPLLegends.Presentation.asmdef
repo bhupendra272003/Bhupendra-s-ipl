@@ -3,7 +3,8 @@
   "rootNamespace": "IPLLegends.Presentation",
   "references": [
     "IPLLegends.Runtime",
-    "UnityEngine.UI"
+    "UnityEngine.UI",
+    "UnityEngine.AndroidJNIModule"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],
