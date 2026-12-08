@@ -88,8 +88,7 @@ namespace IPLLegends.Tests
             {
                 strikerId = "batter_noball",
                 bowlerId = "same_bowler",
-                extraType = ExtraType.NoBall,
-                extraRuns = 1
+                extraType = ExtraType.NoBall
             });
 
             Assert.AreEqual(quotaBalls - 1, engine.GetBowlerLegalBalls("same_bowler"));
