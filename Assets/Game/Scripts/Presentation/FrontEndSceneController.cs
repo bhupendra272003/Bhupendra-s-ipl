@@ -95,7 +95,7 @@ namespace IPLLegends.Presentation
             QualitySettings.anisotropicFiltering = highGraphics
                 ? AnisotropicFiltering.Enable : AnisotropicFiltering.Disable;
             QualitySettings.vSyncCount = 0;
-            Application.targetFrameRate = highGraphics ? 60 : 30;
+            UnityEngine.Application.targetFrameRate = highGraphics ? 60 : 30;
 
             if (savePreference)
             {
