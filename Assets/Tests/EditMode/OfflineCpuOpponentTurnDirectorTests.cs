@@ -55,7 +55,7 @@ namespace IPLLegends.Tests
                     (bowlingSide && i >= 1 ? PlayerRole.Bowler :
                     (!bowlingSide && i >= 8 ? PlayerRole.Bowler : PlayerRole.Batter));
                 PlayerRecord player = PlayerRecord.Create(prefix + " Player " + i, "IND", "India", 25, role);
-                if (bowlingSide && player.attributes != null) player.attributes.bowling = 85;
+                if (bowlingSide && i >= 1 && player.attributes != null) player.attributes.bowling = 85;
                 players.Add(player);
             }
             return players;

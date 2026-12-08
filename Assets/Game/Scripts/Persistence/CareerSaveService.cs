@@ -112,6 +112,19 @@ namespace IPLLegends.Persistence
                 string.IsNullOrWhiteSpace(selection.openingBowlerId);
         }
 
+        private static bool IsUnconfiguredDeliveryOutcome(DeliveryOutcome outcome)
+        {
+            return outcome == null ||
+                (string.IsNullOrWhiteSpace(outcome.strikerId) &&
+                 string.IsNullOrWhiteSpace(outcome.bowlerId) &&
+                 outcome.batterRuns == 0 && outcome.extraRuns == 0 &&
+                 outcome.extraType == ExtraType.None && !outcome.isNoBall &&
+                 !outcome.isWicket && outcome.wicketKind == WicketKind.None &&
+                 string.IsNullOrWhiteSpace(outcome.dismissedPlayerId) &&
+                 string.IsNullOrWhiteSpace(outcome.fielderId) &&
+                 string.IsNullOrWhiteSpace(outcome.assistFielderId));
+        }
+
         private static bool IsUnconfiguredMatchDelivery(MatchDeliveryEvent delivery)
         {
             if (delivery == null) return true;
@@ -121,7 +134,7 @@ namespace IPLLegends.Persistence
                 delivery.inningsNumber == 0 &&
                 string.IsNullOrWhiteSpace(delivery.battingTeamId) &&
                 string.IsNullOrWhiteSpace(delivery.bowlingTeamId) &&
-                delivery.outcome == null &&
+                IsUnconfiguredDeliveryOutcome(delivery.outcome) &&
                 score.runs == 0 && score.wickets == 0 && score.legalBalls == 0 &&
                 score.totalOvers == 0 && score.target == 0 &&
                 !score.isComplete && string.IsNullOrWhiteSpace(score.completionReason) &&
