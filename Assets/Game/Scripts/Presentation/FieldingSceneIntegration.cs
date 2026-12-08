@@ -88,7 +88,7 @@ namespace IPLLegends.Presentation
             Transform old = transform.Find(generatedRootName);
             if (old != null)
             {
-                if (Application.isPlaying) Destroy(old.gameObject);
+                if (UnityEngine.Application.isPlaying) Destroy(old.gameObject);
                 else DestroyImmediate(old.gameObject);
             }
 
