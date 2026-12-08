@@ -79,6 +79,14 @@ namespace IPLLegends.Presentation
         private int playerRoleIndex;
         private Vector2 scroll;
         private string message = "";
+        /// <summary>Opens a selected locally saved career from native front-end UI.</summary>
+        public static void SelectCareerAndOpenTeams(string careerId)
+        {
+            if (string.IsNullOrWhiteSpace(careerId)) return;
+            selectedCareerId = careerId;
+            SceneNavigator.Load(Teams);
+        }
+
         private void Start()
         {
             squads = new CareerSquadService(saves);
