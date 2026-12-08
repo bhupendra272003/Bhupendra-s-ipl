@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: ipl-legends-android-arm64-pilot
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   test-and-build-android:
@@ -35,6 +35,21 @@ jobs:
           artifactsPath: artifacts
           containerRegistryImageVersion: 4
           githubToken: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Reject empty EditMode test discovery
+        shell: bash
+        run: |
+          results_file="artifacts/editmode-results.xml"
+          if [ ! -s "$results_file" ]; then
+            echo "::error::Unity did not produce EditMode test results."
+            exit 1
+          fi
+          testcase_count=$(grep -oE 'testcasecount="[0-9]+"' "$results_file" | head -n 1 | cut -d '"' -f 2)
+          if [ -z "$testcase_count" ] || [ "$testcase_count" -eq 0 ]; then
+            echo "::error::Unity discovered zero EditMode tests."
+            exit 1
+          fi
+          echo "Unity discovered $testcase_count EditMode test cases."
 
       - name: Upload EditMode test diagnostics
         if: always()
@@ -60,6 +75,18 @@ jobs:
           containerRegistryImageVersion: 4
           buildMethod: IPLLegends.EditorTools.AndroidBuildPipeline.BuildAndroidApk
           allowDirtyBuild: true
+
+      - name: Verify APK output and calculate SHA-256
+        shell: bash
+        run: |
+          apk="Build/Android/IPLLegends.apk"
+          if [ ! -s "$apk" ]; then
+            echo "::error::Android ARM64 APK is missing or empty: $apk"
+            exit 1
+          fi
+          echo "APK size: $(stat -c%s "$apk") bytes"
+          file "$apk"
+          sha256sum "$apk"
 
       - name: Upload Android ARM64 APK
         if: success()
