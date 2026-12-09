@@ -1,0 +1,69 @@
+name: IPL LEGENDS EditMode Regression
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/m88-editmode-ci-validation
+
+permissions:
+  contents: read
+  checks: write
+
+concurrency:
+  group: ipl-legends-editmode-regression
+  cancel-in-progress: false
+
+jobs:
+  editmode-regressions:
+    name: Run Unity EditMode gameplay and rules regressions
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run EditMode tests with GameCI v5
+        uses: game-ci/unity-test-runner@v5.0.0-beta.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          testMode: EditMode
+          artifactsPath: artifacts
+          containerRegistryImageVersion: 4
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Reject missing, empty, or failed EditMode results
+        shell: bash
+        run: |
+          results_file="artifacts/editmode-results.xml"
+          if [ ! -s "$results_file" ]; then
+            echo "::error::Unity did not produce EditMode test results."
+            exit 1
+          fi
+
+          testcase_count=$(grep -oE 'testcasecount="[0-9]+"' "$results_file" | head -n 1 | cut -d '"' -f 2)
+          if [ -z "$testcase_count" ] || [ "$testcase_count" -eq 0 ]; then
+            echo "::error::Unity discovered zero EditMode test cases."
+            exit 1
+          fi
+
+          if grep -q 'result="Failed"' "$results_file"; then
+            echo "::error::One or more Unity EditMode tests failed."
+            grep -n 'result="Failed"' "$results_file" || true
+            exit 1
+          fi
+
+          echo "Unity discovered $testcase_count EditMode test cases; no failed test cases were reported."
+
+      - name: Upload EditMode diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: IPL-LEGENDS-EditMode-Regression-Results
+          path: artifacts
+          if-no-files-found: ignore
+          retention-days: 14
