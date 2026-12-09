@@ -18,25 +18,63 @@ namespace IPLLegends.Presentation
         [SerializeField, Min(0f)] private float decisionDelay = 0.18f;
         [SerializeField, Min(0.1f)] private float retryDelay = 0.35f;
 
+        private FielderBallControlController pendingCarrier;
         private float nextDecisionTime;
 
         private void Update()
         {
             if (evidenceAdapter == null || !evidenceAdapter.HasActiveDelivery ||
-                fielders == null || Time.time < nextDecisionTime)
-                return;
-
-            foreach (FielderBallControlController fielder in fielders)
+                fielders == null)
             {
-                if (fielder == null || !fielder.HasPossession) continue;
-                Transform target = SelectThrowTarget(fielder.transform.position);
-                if (target == null) return;
-                if (fielder.TryThrowAt(target))
-                    nextDecisionTime = Time.time + Mathf.Max(0.1f, decisionDelay + retryDelay);
-                else
-                    nextDecisionTime = Time.time + Mathf.Max(0.1f, retryDelay);
+                ResetPendingDecision();
                 return;
             }
+
+            FielderBallControlController carrier = FindPossessingFielder();
+            if (carrier == null)
+            {
+                ResetPendingDecision();
+                return;
+            }
+
+            // A new possession starts a new reaction window. Do not let the first
+            // observed possession bypass decisionDelay.
+            if (carrier != pendingCarrier)
+            {
+                pendingCarrier = carrier;
+                if (!OfflineFielderActionTimingPolicy.TryScheduleDecision(
+                    Time.time, decisionDelay, out nextDecisionTime))
+                {
+                    ResetPendingDecision();
+                    return;
+                }
+            }
+
+            if (!OfflineFielderActionTimingPolicy.IsDecisionReady(Time.time, nextDecisionTime))
+                return;
+
+            Transform target = SelectThrowTarget(carrier.transform.position);
+            if (target == null) return;
+
+            if (carrier.TryThrowAt(target))
+                ResetPendingDecision();
+            else if (!OfflineFielderActionTimingPolicy.TryScheduleDecision(
+                Time.time, retryDelay, out nextDecisionTime))
+                ResetPendingDecision();
+        }
+
+        private FielderBallControlController FindPossessingFielder()
+        {
+            foreach (FielderBallControlController fielder in fielders)
+                if (fielder != null && fielder.HasPossession)
+                    return fielder;
+            return null;
+        }
+
+        private void ResetPendingDecision()
+        {
+            pendingCarrier = null;
+            nextDecisionTime = 0f;
         }
 
         private Transform SelectThrowTarget(Vector3 carrierPosition)
