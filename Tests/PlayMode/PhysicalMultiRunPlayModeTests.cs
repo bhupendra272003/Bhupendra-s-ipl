@@ -35,8 +35,11 @@ namespace IPLLegends.Tests.PlayMode
                 nonStrikerZoneObject.transform.position = new Vector3(5f, 0f, 0f);
                 BoxCollider strikerZone = strikerZoneObject.AddComponent<BoxCollider>();
                 BoxCollider nonStrikerZone = nonStrikerZoneObject.AddComponent<BoxCollider>();
+                strikerZone.isTrigger = true;
+                nonStrikerZone.isTrigger = true;
 
                 batterObject.transform.position = strikerZone.bounds.center;
+                batterObject.AddComponent<CapsuleCollider>();
                 Rigidbody body = batterObject.AddComponent<Rigidbody>();
                 BatterRunningMotionController controller =
                     batterObject.AddComponent<BatterRunningMotionController>();
