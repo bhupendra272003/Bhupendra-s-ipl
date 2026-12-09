@@ -1,0 +1,61 @@
+name: IPL LEGENDS M93 Android Player Settings Audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/m93-android-player-settings-audit
+
+permissions:
+  contents: read
+
+jobs:
+  audit-android-player-settings:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate tracked Unity Android configuration
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          errors = []
+          settings = Path("ProjectSettings/ProjectSettings.asset")
+          if not settings.is_file() or settings.stat().st_size == 0:
+              errors.append("ProjectSettings/ProjectSettings.asset is missing or empty; Android Player Settings are not version-controlled.")
+          else:
+              content = settings.read_text(encoding="utf-8", errors="replace")
+              for key in ("applicationIdentifier:", "bundleVersion:", "AndroidMinSdkVersion:", "AndroidTargetSdkVersion:"):
+                  if key not in content:
+                      errors.append(f"ProjectSettings.asset is missing expected setting key: {key}")
+              if "Android:" not in content:
+                  errors.append("ProjectSettings.asset does not expose an Android application identifier entry.")
+
+          manifest = Path("Assets/Plugins/Android/AndroidManifest.xml")
+          if not manifest.is_file():
+              errors.append("Custom AndroidManifest.xml is missing.")
+          else:
+              try:
+                  ET.parse(manifest)
+              except ET.ParseError as exc:
+                  errors.append(f"AndroidManifest.xml is invalid XML: {exc}")
+
+          build_settings = Path("ProjectSettings/EditorBuildSettings.asset")
+          if not build_settings.is_file():
+              errors.append("EditorBuildSettings.asset is missing.")
+          else:
+              content = build_settings.read_text(encoding="utf-8", errors="replace")
+              if content.count("enabled: 1") < 5:
+                  errors.append("Expected at least five enabled IPL LEGENDS scenes in Build Settings.")
+
+          if errors:
+              for error in errors:
+                  print("::error::" + error)
+              sys.exit(f"M93 Android configuration audit failed with {len(errors)} finding(s).")
+          print("M93 Android Player Settings audit passed.")
+          PY
