@@ -18,3 +18,6 @@ A successful CI build is still not a physical-device test. The Android offline s
 
 ## CI status
 The branch push should trigger the M95 workflow; inspect the associated run before treating any acceptance criterion as complete.
+
+## Follow-up correction
+The first fix updated only one legacy reference and missed three remaining Arial.ttf references in the scene builder. The follow-up correction replaced all three. The new CI run must verify the corrected source.
