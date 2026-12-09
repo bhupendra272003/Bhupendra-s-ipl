@@ -58,6 +58,7 @@ namespace IPLLegends.Presentation
         public int GroundingEvidenceCount => grounding.Count;
         public int FielderActionCount => fielderActions.Count;
         public BoundaryResult? SceneBoundaryResult => sceneBoundaryResult;
+        public bool HasBoundaryBeenReached => boundaryReached;
         public event Action<FielderSceneActionEvidence> FielderActionReported;
 
         private void OnEnable()
