@@ -37,6 +37,9 @@ namespace IPLLegends.Tests.PlayMode
                 SetPrivateField(identity, "groundingParts", new Collider[] { foot });
 
                 BoxCollider ground = groundObject.AddComponent<BoxCollider>();
+                // The contact sensor requires an explicit ground-layer mask; the test's
+                // ground collider is on Unity's Default layer (or its configured layer).
+                SetPrivateField(contact, "groundLayers", (LayerMask)(1 << ground.gameObject.layer));
                 BoxCollider approach = sensorObject.AddComponent<BoxCollider>();
                 approach.isTrigger = true;
                 BoxCollider safe = safeObject.AddComponent<BoxCollider>();
