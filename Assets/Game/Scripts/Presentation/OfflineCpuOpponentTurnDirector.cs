@@ -149,7 +149,7 @@ namespace IPLLegends.Presentation
             if (!IsCpuBattingTurn() || evidenceAdapter == null ||
                 !evidenceAdapter.HasActiveDelivery ||
                 evidenceAdapter.HasCatchEvidence || evidenceAdapter.HasWicketBreakEvidence ||
-                evidenceAdapter.SceneBoundaryResult.HasValue)
+                evidenceAdapter.HasBoundaryBeenReached)
                 return;
 
             IPLLegends.Rules.MatchFlowState state = coordinator.State;
@@ -185,7 +185,7 @@ namespace IPLLegends.Presentation
 
             if (!OfflineAdditionalRunDecisionPolicy.ShouldAttemptAdditionalRun(
                 running.CompletedRuns, cpuMaximumRunsPerShot, deliveryLive,
-                evidenceAdapter.SceneBoundaryResult.HasValue, fielderHasPossession,
+                evidenceAdapter.HasBoundaryBeenReached, fielderHasPossession,
                 nearestFielderDistance, ballBody.velocity.magnitude))
                 return;
 
