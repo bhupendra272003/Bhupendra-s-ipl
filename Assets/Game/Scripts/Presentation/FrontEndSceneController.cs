@@ -35,7 +35,7 @@ namespace IPLLegends.Presentation
         private static int selectedOvers = 20;
         private string opponentCareerId = "";
         private bool homeBatsFirst = true;
-        private readonly CareerSaveService saves = new CareerSaveService();
+        private CareerSaveService saves;
         private CareerSquadService squads;
         private PlayingXISelectionService playingXI;
         private readonly List<string> selectedXiIds = new List<string>();
@@ -54,6 +54,10 @@ namespace IPLLegends.Presentation
 
         private void Start()
         {
+            // Unity APIs such as Application.persistentDataPath are unavailable in
+            // MonoBehaviour constructors/field initializers. Create persistence services
+            // after Unity enters the component lifecycle.
+            saves = new CareerSaveService();
             squads = new CareerSquadService(saves);
             playingXI = new PlayingXISelectionService(saves);
             highGraphics = PlayerPrefs.GetInt(GraphicsPreferenceKey, 0) == 1;
