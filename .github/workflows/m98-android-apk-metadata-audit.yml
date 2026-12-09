@@ -1,0 +1,190 @@
+name: IPL LEGENDS M98 Gated Android ARM64 APK
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - feature/m96-ruleset-asset-integrity
+  push:
+    branches:
+      - feature/m98-unity-built-in-font-compatibility
+
+permissions:
+  contents: read
+  checks: write
+
+concurrency:
+  group: ipl-legends-m98-android-arm64-gated-build
+  cancel-in-progress: false
+
+jobs:
+  test-and-build-android:
+    name: EditMode + PlayMode gates, then Android ARM64 APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run EditMode tests
+        uses: game-ci/unity-test-runner@v5.0.0-beta.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          testMode: EditMode
+          artifactsPath: artifacts
+          containerRegistryImageVersion: 4
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Validate EditMode NUnit results
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          path = Path("artifacts/editmode-results.xml")
+          if not path.is_file() or path.stat().st_size == 0:
+              sys.exit("::error::Missing EditMode NUnit results.")
+          root = ET.parse(path).getroot()
+          count = int(root.attrib.get("testcasecount", root.attrib.get("total", "0")))
+          failed = [n for n in root.iter() if n.tag in ("test-case", "testcase") and
+                    (n.attrib.get("result") == "Failed" or n.attrib.get("success") == "False")]
+          if count <= 0 or failed:
+              sys.exit(f"::error::EditMode gate failed: discovered={count}, failed={len(failed)}.")
+          print(f"EditMode gate passed: {count} tests discovered, zero failed.")
+          PY
+
+      - name: Run PlayMode tests
+        uses: game-ci/unity-test-runner@v5.0.0-beta.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          testMode: PlayMode
+          artifactsPath: artifacts
+          containerRegistryImageVersion: 4
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Validate PlayMode NUnit results
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          path = Path("artifacts/playmode-results.xml")
+          if not path.is_file() or path.stat().st_size == 0:
+              sys.exit("::error::Missing PlayMode NUnit results.")
+          root = ET.parse(path).getroot()
+          count = int(root.attrib.get("testcasecount", root.attrib.get("total", "0")))
+          failed = [n for n in root.iter() if n.tag in ("test-case", "testcase") and
+                    (n.attrib.get("result") == "Failed" or n.attrib.get("success") == "False")]
+          if count <= 0 or failed:
+              for node in failed:
+                  print("FAILED:", node.attrib.get("fullname") or node.attrib.get("name"))
+              sys.exit(f"::error::PlayMode gate failed: discovered={count}, failed={len(failed)}.")
+          print(f"PlayMode gate passed: {count} tests discovered, zero failed.")
+          PY
+
+      - name: Upload test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: IPL-LEGENDS-M98-Unity-Test-Results
+          path: artifacts
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Build Android ARM64 APK with GameCI Builder v5
+        uses: game-ci/unity-builder@v5.0.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: Android
+          projectPath: .
+          buildName: IPLLegends
+          buildsPath: Build
+          androidExportType: androidPackage
+          containerRegistryImageVersion: 4
+          buildMethod: IPLLegends.EditorTools.AndroidBuildPipeline.BuildAndroidApk
+          allowDirtyBuild: true
+
+      - name: Verify APK output and calculate SHA-256
+        shell: bash
+        run: |
+          apk="Build/Android/IPLLegends.apk"
+          if [ ! -s "$apk" ]; then
+            echo "::error::Android ARM64 APK is missing or empty: $apk"
+            exit 1
+          fi
+          echo "APK size: $(stat -c%s "$apk") bytes"
+          file "$apk"
+          sha256sum "$apk"
+
+      - name: Inspect APK package, SDK levels, and native ABIs
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="Build/Android/IPLLegends.apk"
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$sdk_root" ]; then
+            echo "::error::Android SDK root is not available in this runner."
+            exit 1
+          fi
+          aapt="$(find "$sdk_root/build-tools" -type f -name aapt 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$aapt" ]; then
+            echo "::error::Android aapt tool was not found."
+            exit 1
+          fi
+          mkdir -p Build/Android
+          "$aapt" dump badging "$apk" | tee Build/Android/apk-metadata.txt
+          python3 - <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          text = Path("Build/Android/apk-metadata.txt").read_text()
+          package = re.search(r"^package: name='([^']+)'", text, re.M)
+          min_sdk = re.search(r"^sdkVersion:'([^']+)'", text, re.M)
+          target_sdk = re.search(r"^targetSdkVersion:'([^']+)'", text, re.M)
+          native = re.search(r"^native-code: (.*)$", text, re.M)
+
+          if not package:
+              sys.exit("::error::APK manifest package name could not be read.")
+          if not min_sdk:
+              sys.exit("::error::APK minSdkVersion could not be read.")
+          if not native or "arm64-v8a" not in native.group(1):
+              sys.exit("::error::APK does not declare arm64-v8a native code.")
+
+          print("APK manifest audit passed.")
+          print("Application ID:", package.group(1))
+          print("Minimum SDK:", min_sdk.group(1))
+          print("Target SDK:", target_sdk.group(1) if target_sdk else "not declared")
+          print("Native ABIs:", native.group(1))
+          PY
+
+      - name: Upload APK metadata audit
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: IPL-LEGENDS-M98-APK-Metadata
+          path: Build/Android/apk-metadata.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Android ARM64 APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: IPL-LEGENDS-Android-ARM64-APK-M98
+          path: Build/Android/IPLLegends.apk
+          if-no-files-found: error
+          retention-days: 14
