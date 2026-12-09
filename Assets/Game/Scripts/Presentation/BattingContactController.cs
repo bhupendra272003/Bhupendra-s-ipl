@@ -127,7 +127,7 @@ namespace IPLLegends.Presentation
             outgoing = outgoing.normalized * outgoingSpeed;
 
             ballBody.isKinematic = false;
-            ballBody.velocity = outgoing;
+            ballBody.linearVelocity = outgoing;
             contactConsumed = true;
             pendingCommand = null;
 

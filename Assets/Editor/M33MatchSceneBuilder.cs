@@ -504,7 +504,7 @@ namespace IPLLegends.EditorTools
             rect.sizeDelta = size;
             rect.anchoredPosition = position;
             Text text = textObject.GetComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             text.fontSize = fontSize;
             text.color = Color.white;
             text.alignment = alignment;
@@ -539,7 +539,7 @@ namespace IPLLegends.EditorTools
             arrowRect.sizeDelta = new Vector2(40f, 48f);
             arrowRect.anchoredPosition = new Vector2(-22f, 0f);
             Text arrowText = arrow.GetComponent<Text>();
-            arrowText.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            arrowText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             arrowText.fontSize = 22;
             arrowText.color = Color.white;
             arrowText.alignment = TextAnchor.MiddleCenter;
@@ -597,7 +597,7 @@ namespace IPLLegends.EditorTools
             itemLabelRect.offsetMin = new Vector2(16f, 0f);
             itemLabelRect.offsetMax = new Vector2(-12f, 0f);
             Text itemLabel = itemLabelObject.GetComponent<Text>();
-            itemLabel.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            itemLabel.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             itemLabel.fontSize = 18;
             itemLabel.color = Color.white;
             itemLabel.alignment = TextAnchor.MiddleLeft;
@@ -811,7 +811,7 @@ namespace IPLLegends.EditorTools
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
             Text text = textObject.GetComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             text.fontSize = fontSize;
             text.alignment = alignment;
             text.color = Color.white;

@@ -47,7 +47,7 @@ namespace IPLLegends.Presentation
         private void FixedUpdate()
         {
             if (ballBody == null || fielders == null || fielders.Length == 0) return;
-            Vector3 velocity = ballBody.velocity;
+            Vector3 velocity = ballBody.linearVelocity;
             for (int i = 0; i < fielders.Length; i++)
                 if (fielders[i] != null)
                     fielders[i].SetBallInterceptionContext(ballBody.position, velocity, groundY);

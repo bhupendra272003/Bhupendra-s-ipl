@@ -101,7 +101,7 @@ namespace IPLLegends.Presentation
 
             Rigidbody body = ball.Body;
             if (body == null || !FieldingBallControlPolicy.CanCollect(
-                transform.position, body.position, body.velocity,
+                transform.position, body.position, body.linearVelocity,
                 collectionRadius, maximumCollectionSpeed))
                 return false;
 
@@ -109,7 +109,7 @@ namespace IPLLegends.Presentation
                 fielder.FielderPlayerId, body.position, true))
                 return false;
 
-            body.velocity = Vector3.zero;
+            body.linearVelocity = Vector3.zero;
             body.angularVelocity = Vector3.zero;
             body.isKinematic = true;
             ball.transform.SetParent(handAnchor, false);
@@ -169,7 +169,7 @@ namespace IPLLegends.Presentation
             Rigidbody body = ball.Body;
             if (body != null)
             {
-                body.velocity = Vector3.zero;
+                body.linearVelocity = Vector3.zero;
                 body.angularVelocity = Vector3.zero;
                 body.isKinematic = false;
             }

@@ -35,7 +35,7 @@ namespace IPLLegends.Presentation
         private static int selectedOvers = 20;
         private string opponentCareerId = "";
         private bool homeBatsFirst = true;
-        private readonly CareerSaveService saves = new CareerSaveService();
+        private CareerSaveService saves;
         private CareerSquadService squads;
         private PlayingXISelectionService playingXI;
         private readonly List<string> selectedXiIds = new List<string>();
@@ -49,12 +49,63 @@ namespace IPLLegends.Presentation
         private int playerRoleIndex;
         private Vector2 scroll;
         private string message = "";
+        private const string GraphicsPreferenceKey = "IPL.Graphics.High";
+        private bool highGraphics;
+
         private void Start()
         {
+            // Unity APIs such as Application.persistentDataPath are unavailable in
+            // MonoBehaviour constructors/field initializers. Create persistence services
+            // after Unity enters the component lifecycle.
+            saves = new CareerSaveService();
             squads = new CareerSquadService(saves);
             playingXI = new PlayingXISelectionService(saves);
+            highGraphics = PlayerPrefs.GetInt(GraphicsPreferenceKey, 0) == 1;
+            ApplyGraphicsQuality(false);
             Refresh();
             activeCareer = LoadSelectedCareer();
+        }
+
+        private void RenderGraphicsQuality()
+        {
+            GUILayout.Space(12);
+            GUILayout.BeginHorizontal(GUI.skin.box);
+            GUILayout.Label("GRAPHICS", GUILayout.Width(90));
+            if (GUILayout.Button((!highGraphics ? "✓ " : "") + "LOW", GUILayout.Height(38)))
+            {
+                highGraphics = false;
+                ApplyGraphicsQuality(true);
+            }
+            if (GUILayout.Button((highGraphics ? "✓ " : "") + "HIGH", GUILayout.Height(38)))
+            {
+                highGraphics = true;
+                ApplyGraphicsQuality(true);
+            }
+            GUILayout.EndHorizontal();
+            GUILayout.Label(highGraphics
+                ? "High: enhanced shadows, lighting and detail. Target 60 FPS where supported."
+                : "Low: reduced shadows and effects for smoother play on entry-level phones.");
+        }
+
+        private void ApplyGraphicsQuality(bool savePreference)
+        {
+            QualitySettings.shadows = highGraphics ? ShadowQuality.All : ShadowQuality.Disable;
+            QualitySettings.shadowResolution = highGraphics
+                ? ShadowResolution.High : ShadowResolution.Low;
+            QualitySettings.shadowDistance = highGraphics ? 90f : 0f;
+            QualitySettings.antiAliasing = highGraphics ? 2 : 0;
+            QualitySettings.lodBias = highGraphics ? 1.5f : 0.7f;
+            QualitySettings.pixelLightCount = highGraphics ? 4 : 1;
+            QualitySettings.anisotropicFiltering = highGraphics
+                ? AnisotropicFiltering.Enable : AnisotropicFiltering.Disable;
+            QualitySettings.vSyncCount = 0;
+            UnityEngine.Application.targetFrameRate = highGraphics ? 60 : 30;
+
+            if (savePreference)
+            {
+                PlayerPrefs.SetInt(GraphicsPreferenceKey, highGraphics ? 1 : 0);
+                PlayerPrefs.Save();
+            }
         }
         private void OnGUI()
         {
@@ -71,6 +122,7 @@ namespace IPLLegends.Presentation
             else if (page == Teams) TeamSelection();
             else if (page == Setup) MatchSetup();
             else StadiumPreview();
+            RenderGraphicsQuality();
             if (!string.IsNullOrEmpty(message)) GUILayout.Label(message, GUI.skin.box);
             GUILayout.EndScrollView(); GUILayout.EndArea();
         }

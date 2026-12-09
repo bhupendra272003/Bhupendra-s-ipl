@@ -43,11 +43,11 @@ namespace IPLLegends.Presentation
         private void Awake()
         {
             if (coordinator == null) coordinator = GetComponent<MatchFlowCoordinator>();
-            if (coordinator == null) coordinator = FindObjectOfType<MatchFlowCoordinator>();
-            if (inputRouter == null) inputRouter = FindObjectOfType<MatchInputRouter>();
-            if (bowlingLauncher == null) bowlingLauncher = FindObjectOfType<BowlingDeliveryLaunchController>();
-            if (battingContact == null) battingContact = FindObjectOfType<BattingContactController>();
-            if (evidenceAdapter == null) evidenceAdapter = FindObjectOfType<FieldingEvidenceSceneAdapter>();
+            if (coordinator == null) coordinator = FindFirstObjectByType<MatchFlowCoordinator>();
+            if (inputRouter == null) inputRouter = FindFirstObjectByType<MatchInputRouter>();
+            if (bowlingLauncher == null) bowlingLauncher = FindFirstObjectByType<BowlingDeliveryLaunchController>();
+            if (battingContact == null) battingContact = FindFirstObjectByType<BattingContactController>();
+            if (evidenceAdapter == null) evidenceAdapter = FindFirstObjectByType<FieldingEvidenceSceneAdapter>();
         }
 
         private void OnEnable()
@@ -207,18 +207,18 @@ namespace IPLLegends.Presentation
                 return;
 
             Rigidbody body = bowlingLauncher.Ball.Body;
-            if (body == null || body.isKinematic || body.velocity.sqrMagnitude < 0.01f)
+            if (body == null || body.isKinematic || body.linearVelocity.sqrMagnitude < 0.01f)
                 return;
 
             Vector3 toContact = batterContactPoint.position - body.position;
-            float timeToContact = Vector3.Dot(toContact, body.velocity) /
-                Mathf.Max(body.velocity.sqrMagnitude, 0.001f);
+            float timeToContact = Vector3.Dot(toContact, body.linearVelocity) /
+                Mathf.Max(body.linearVelocity.sqrMagnitude, 0.001f);
 
             // The contact controller evaluates timing against the same 0.14 s lead by default.
             // Queue once inside a narrow window; never force a collision or award a score.
             if (timeToContact > shotInputLeadSeconds || timeToContact < -0.04f)
                 return;
-            Vector3 closestPoint = body.position + body.velocity * Mathf.Max(0f, timeToContact);
+            Vector3 closestPoint = body.position + body.linearVelocity * Mathf.Max(0f, timeToContact);
             if ((batterContactPoint.position - closestPoint).sqrMagnitude > 0.75f)
                 return;
 
@@ -232,7 +232,7 @@ namespace IPLLegends.Presentation
             float requiredRunRate = oversRemaining > 0.001f && score.target > 0
                 ? Mathf.Max(0f, (score.target - score.runs) / oversRemaining)
                 : 7.5f;
-            float boundaryOpportunity = Mathf.Clamp01(body.velocity.magnitude / 35f);
+            float boundaryOpportunity = Mathf.Clamp01(body.linearVelocity.magnitude / 35f);
 
             if (!OfflineOpponentDecisionService.TryCreateBattingCommand(
                 requiredRunRate,
