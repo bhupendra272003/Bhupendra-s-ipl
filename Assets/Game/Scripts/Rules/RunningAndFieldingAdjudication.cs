@@ -175,8 +175,8 @@ namespace IPLLegends.Rules
                 double.IsInfinity(wicketBreak.timestamp) || wicketBreak.timestamp < 0)
                 return Safe("No valid wicket-break evidence.", wicketBreak);
 
-            string batterAtRisk = wicketBreak.attackedEnd == BattingEnd.Striker
-                ? batters.StrikerId : batters.NonStrikerId;
+            if (!TryGetBatterAtRisk(batters, wicketBreak.attackedEnd, out string batterAtRisk))
+                return Safe("No batter was approaching the attacked end when the wicket was broken.", wicketBreak);
 
             CreaseGroundingEvidence latestGrounding = null;
             if (groundingEvidence != null)
@@ -209,6 +209,37 @@ namespace IPLLegends.Rules
                 AttackedEnd = wicketBreak.attackedEnd,
                 Reason = "Batter had not grounded at the attacked end when the wicket was broken."
             });
+        }
+
+        /// <summary>
+        /// During a run, the striker moves toward the non-striker end and vice versa.
+        /// A batter who has already grounded at the attacked end is no longer at risk there.
+        /// Outside an active attempt, the current batting slots retain their normal end mapping.
+        /// </summary>
+        private static bool TryGetBatterAtRisk(BatterRunningState batters,
+            BattingEnd attackedEnd, out string batterId)
+        {
+            batterId = null;
+            if (batters.AttemptState == RunningAttemptState.Running)
+            {
+                if (attackedEnd == BattingEnd.Striker)
+                {
+                    if (batters.NonStrikerReachedOppositeEnd) return false;
+                    batterId = batters.NonStrikerId;
+                }
+                else
+                {
+                    if (batters.StrikerReachedOppositeEnd) return false;
+                    batterId = batters.StrikerId;
+                }
+            }
+            else
+            {
+                batterId = attackedEnd == BattingEnd.Striker
+                    ? batters.StrikerId : batters.NonStrikerId;
+            }
+
+            return !string.IsNullOrWhiteSpace(batterId);
         }
 
         private RunOutDecision Store(string id, RunOutDecision decision)
