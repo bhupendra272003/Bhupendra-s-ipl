@@ -18,6 +18,7 @@ namespace IPLLegends.Presentation
 
         private Rigidbody body;
         private bool wasRunning;
+        private double activeAttemptStartedAt = double.NegativeInfinity;
         private Collider activeTargetZone;
 
         private void Awake()
@@ -33,21 +34,26 @@ namespace IPLLegends.Presentation
 
         private void FixedUpdate()
         {
+            BatterRunningState runningState = evidenceAdapter != null
+                ? evidenceAdapter.RunningState : null;
             if (evidenceAdapter == null || !evidenceAdapter.HasActiveDelivery ||
-                evidenceAdapter.RunningState == null ||
-                evidenceAdapter.RunningState.AttemptState != RunningAttemptState.Running)
+                runningState == null || runningState.AttemptState != RunningAttemptState.Running)
             {
                 wasRunning = false;
+                activeAttemptStartedAt = double.NegativeInfinity;
                 activeTargetZone = null;
                 return;
             }
 
-            // Latch the opposite crease at the beginning of each attempt. Recomputing the
-            // nearest end every frame would reverse direction after crossing the midpoint.
-            if (!wasRunning)
+            // Latch the opposite crease at the beginning of each attempt. A continuation
+            // can begin before this controller observes an intervening non-running frame,
+            // so the attempt timestamp also detects a newly started run.
+            double currentAttemptStartedAt = runningState.AttemptStartedAt;
+            if (!wasRunning || currentAttemptStartedAt != activeAttemptStartedAt)
             {
                 Collider currentSafe = FindNearestSafeZone();
                 activeTargetZone = currentSafe == strikerSafeZone ? nonStrikerSafeZone : strikerSafeZone;
+                activeAttemptStartedAt = currentAttemptStartedAt;
                 wasRunning = true;
             }
             if (activeTargetZone == null) return;
