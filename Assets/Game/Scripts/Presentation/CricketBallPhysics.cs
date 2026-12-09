@@ -34,10 +34,10 @@ namespace IPLLegends.Presentation
             body.useGravity = true;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-            body.drag = airDrag;
+            body.linearDamping = airDrag;
             SphereCollider sphere = GetComponent<SphereCollider>();
             sphere.radius = radius;
-            if (resetOnAwake) body.velocity = Vector3.zero;
+            if (resetOnAwake) body.linearVelocity = Vector3.zero;
         }
 
         public void ConfigureAerodynamics(float swingAmount, Vector3 swingDirection, Vector3 spinAxisDirection, float spinAmount)
@@ -52,7 +52,7 @@ namespace IPLLegends.Presentation
         {
             if (body == null) body = GetComponent<Rigidbody>();
             body.isKinematic = false;
-            body.velocity = initialVelocity;
+            body.linearVelocity = initialVelocity;
             body.angularVelocity = angularVelocity;
             launched = true;
         }
@@ -60,7 +60,7 @@ namespace IPLLegends.Presentation
         public void ResetBall(Vector3 worldPosition)
         {
             if (body == null) body = GetComponent<Rigidbody>();
-            body.velocity = Vector3.zero;
+            body.linearVelocity = Vector3.zero;
             body.angularVelocity = Vector3.zero;
             body.position = worldPosition;
             body.rotation = Quaternion.identity;
@@ -71,7 +71,7 @@ namespace IPLLegends.Presentation
         private void FixedUpdate()
         {
             if (!launched || body == null || body.isKinematic) return;
-            Vector3 velocity = body.velocity;
+            Vector3 velocity = body.linearVelocity;
             float speed = velocity.magnitude;
             if (speed < 0.05f) return;
 
@@ -95,7 +95,7 @@ namespace IPLLegends.Presentation
         private void OnCollisionStay(Collision collision)
         {
             if (!launched || body == null) return;
-            if (body.velocity.sqrMagnitude < 0.0025f)
+            if (body.linearVelocity.sqrMagnitude < 0.0025f)
             {
                 launched = false;
                 Stopped?.Invoke(body.position);
