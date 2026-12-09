@@ -2,6 +2,9 @@ name: IPL LEGENDS M95 Gated Android ARM64 APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - feature/m92-android-arm64-gated-build
   push:
     branches:
       - feature/m95-unity-built-in-font-compatibility
