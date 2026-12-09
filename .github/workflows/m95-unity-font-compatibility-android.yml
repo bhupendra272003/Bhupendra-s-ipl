@@ -1,0 +1,139 @@
+name: IPL LEGENDS M95 Gated Android ARM64 APK
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - feature/m92-android-arm64-gated-build
+  push:
+    branches:
+      - feature/m95-unity-built-in-font-compatibility
+
+permissions:
+  contents: read
+  checks: write
+
+concurrency:
+  group: ipl-legends-m95-android-arm64-gated-build
+  cancel-in-progress: false
+
+jobs:
+  test-and-build-android:
+    name: EditMode + PlayMode gates, then Android ARM64 APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run EditMode tests
+        uses: game-ci/unity-test-runner@v5.0.0-beta.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          testMode: EditMode
+          artifactsPath: artifacts
+          containerRegistryImageVersion: 4
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Validate EditMode NUnit results
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          path = Path("artifacts/editmode-results.xml")
+          if not path.is_file() or path.stat().st_size == 0:
+              sys.exit("::error::Missing EditMode NUnit results.")
+          root = ET.parse(path).getroot()
+          count = int(root.attrib.get("testcasecount", root.attrib.get("total", "0")))
+          failed = [n for n in root.iter() if n.tag in ("test-case", "testcase") and
+                    (n.attrib.get("result") == "Failed" or n.attrib.get("success") == "False")]
+          if count <= 0 or failed:
+              sys.exit(f"::error::EditMode gate failed: discovered={count}, failed={len(failed)}.")
+          print(f"EditMode gate passed: {count} tests discovered, zero failed.")
+          PY
+
+      - name: Run PlayMode tests
+        uses: game-ci/unity-test-runner@v5.0.0-beta.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          testMode: PlayMode
+          artifactsPath: artifacts
+          containerRegistryImageVersion: 4
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Validate PlayMode NUnit results
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          path = Path("artifacts/playmode-results.xml")
+          if not path.is_file() or path.stat().st_size == 0:
+              sys.exit("::error::Missing PlayMode NUnit results.")
+          root = ET.parse(path).getroot()
+          count = int(root.attrib.get("testcasecount", root.attrib.get("total", "0")))
+          failed = [n for n in root.iter() if n.tag in ("test-case", "testcase") and
+                    (n.attrib.get("result") == "Failed" or n.attrib.get("success") == "False")]
+          if count <= 0 or failed:
+              for node in failed:
+                  print("FAILED:", node.attrib.get("fullname") or node.attrib.get("name"))
+              sys.exit(f"::error::PlayMode gate failed: discovered={count}, failed={len(failed)}.")
+          print(f"PlayMode gate passed: {count} tests discovered, zero failed.")
+          PY
+
+      - name: Upload test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: IPL-LEGENDS-M95-Unity-Test-Results
+          path: artifacts
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Build Android ARM64 APK with GameCI Builder v5
+        uses: game-ci/unity-builder@v5.0.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: Android
+          projectPath: .
+          buildName: IPLLegends
+          buildsPath: Build
+          androidExportType: androidPackage
+          containerRegistryImageVersion: 4
+          buildMethod: IPLLegends.EditorTools.AndroidBuildPipeline.BuildAndroidApk
+          allowDirtyBuild: true
+
+      - name: Verify APK output and calculate SHA-256
+        shell: bash
+        run: |
+          apk="Build/Android/IPLLegends.apk"
+          if [ ! -s "$apk" ]; then
+            echo "::error::Android ARM64 APK is missing or empty: $apk"
+            exit 1
+          fi
+          echo "APK size: $(stat -c%s "$apk") bytes"
+          file "$apk"
+          sha256sum "$apk"
+
+      - name: Upload Android ARM64 APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: IPL-LEGENDS-Android-ARM64-APK-M95
+          path: Build/Android/IPLLegends.apk
+          if-no-files-found: error
+          retention-days: 14
