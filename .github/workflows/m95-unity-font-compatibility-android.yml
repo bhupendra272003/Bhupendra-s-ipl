@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - feature/m95-android-arm64-gated-build
+      - feature/m95-unity-built-in-font-compatibility
 
 permissions:
   contents: read
