@@ -166,6 +166,9 @@ namespace IPLLegends.Tests.PlayMode
                 SetPrivateField(adapter, "matchFlow", match);
                 MatchFlowStateMachine flow = (MatchFlowStateMachine)GetPrivateField(match, "flow");
                 Assert.IsTrue(flow.TryStartDelivery());
+                // This unit test advances the state machine directly, bypassing the
+                // coordinator's public launch path that normally assigns this identity.
+                SetPrivateField(match, "activeDeliveryId", "delivery-auto-start");
                 adapter.enabled = false;
                 adapter.enabled = true;
                 Assert.IsTrue(adapter.HasActiveDelivery);
@@ -191,6 +194,8 @@ namespace IPLLegends.Tests.PlayMode
                 SetPrivateField(adapter, "matchFlow", match);
                 MatchFlowStateMachine flow = (MatchFlowStateMachine)GetPrivateField(match, "flow");
                 Assert.IsTrue(flow.TryStartDelivery());
+                // Keep coordinator identity in sync with the state-machine-only test setup.
+                SetPrivateField(match, "activeDeliveryId", "delivery-unsafe-crease");
                 adapter.enabled = false;
                 adapter.enabled = true;
                 Assert.IsTrue(adapter.ReportRunStarted());

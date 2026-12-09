@@ -58,14 +58,21 @@ namespace IPLLegends.Tests
             Assert.IsTrue(evidence.crossedWideGuidelineAtBatterPlane);
             Assert.IsFalse(evidence.batterCouldReachBallWithNormalStroke);
 
-            // A ball beyond the guideline but still within calibrated stroke reach is not wide.
+            // Calibration is sampled when the ball crosses the plane. Verify a changed
+            // reach calibration on a fresh delivery rather than mutating past evidence.
+            sensor.EndDelivery("sensor-test-01");
+            Assert.IsFalse(sensor.TryBuildEvidence(out evidence));
             Set(sensor, "normalStrokeReachHalfWidth", 1.3f);
+            ball.transform.position = new Vector3(1.2f, 1.2f, -1f);
+            Assert.IsTrue(sensor.BeginDelivery("sensor-test-04"));
+            Assert.IsTrue(sensor.ReportFrontFootObservation("sensor-test-04", true, false));
+            Assert.IsTrue(sensor.ReportAdditionalRuleEvidence("sensor-test-04", false, false, false, true));
+            ball.transform.position = new Vector3(1.2f, 1.2f, 1f);
+            yield return new WaitForFixedUpdate();
             Assert.IsTrue(sensor.TryBuildEvidence(out evidence));
             Assert.IsTrue(evidence.batterCouldReachBallWithNormalStroke);
             Assert.IsTrue(evidence.waistHighFullTossConfirmed);
-
-            sensor.EndDelivery("sensor-test-01");
-            Assert.IsFalse(sensor.TryBuildEvidence(out evidence));
+            sensor.EndDelivery("sensor-test-04");
 
             Object.Destroy(ball);
             Object.Destroy(planeObject);
