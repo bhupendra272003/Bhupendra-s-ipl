@@ -17,6 +17,8 @@ namespace IPLLegends.Rules
         public int CompletedRuns { get; private set; }
         public RunningAttemptState AttemptState { get; private set; } = RunningAttemptState.Idle;
         public double AttemptStartedAt { get; private set; }
+        /// <summary>Monotonic token identifying each distinct run attempt, even within one frame.</summary>
+        public int AttemptSequence { get; private set; }
         public bool StrikerReachedOppositeEnd { get; private set; }
         public bool NonStrikerReachedOppositeEnd { get; private set; }
 
@@ -37,6 +39,7 @@ namespace IPLLegends.Rules
             if (AttemptState == RunningAttemptState.Running) return false;
             AttemptState = RunningAttemptState.Running;
             AttemptStartedAt = timestamp;
+            unchecked { AttemptSequence++; }
             StrikerReachedOppositeEnd = false;
             NonStrikerReachedOppositeEnd = false;
             return true;

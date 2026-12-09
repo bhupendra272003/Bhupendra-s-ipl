@@ -18,7 +18,7 @@ namespace IPLLegends.Presentation
 
         private Rigidbody body;
         private bool wasRunning;
-        private double activeAttemptStartedAt = double.NegativeInfinity;
+        private int activeAttemptSequence = -1;
         private Collider activeTargetZone;
 
         private void Awake()
@@ -40,20 +40,20 @@ namespace IPLLegends.Presentation
                 runningState == null || runningState.AttemptState != RunningAttemptState.Running)
             {
                 wasRunning = false;
-                activeAttemptStartedAt = double.NegativeInfinity;
+                activeAttemptSequence = -1;
                 activeTargetZone = null;
                 return;
             }
 
-            // Latch the opposite crease at the beginning of each attempt. A continuation
-            // can begin before this controller observes an intervening non-running frame,
-            // so the attempt timestamp also detects a newly started run.
-            double currentAttemptStartedAt = runningState.AttemptStartedAt;
-            if (!wasRunning || currentAttemptStartedAt != activeAttemptStartedAt)
+            // Latch the opposite crease at the beginning of each attempt. Use a monotonic
+            // attempt token rather than its timestamp: two starts can legitimately occur
+            // in the same frame and therefore share the same Time.timeAsDouble value.
+            int currentAttemptSequence = runningState.AttemptSequence;
+            if (!wasRunning || currentAttemptSequence != activeAttemptSequence)
             {
                 Collider currentSafe = FindNearestSafeZone();
                 activeTargetZone = currentSafe == strikerSafeZone ? nonStrikerSafeZone : strikerSafeZone;
-                activeAttemptStartedAt = currentAttemptStartedAt;
+                activeAttemptSequence = currentAttemptSequence;
                 wasRunning = true;
             }
             if (activeTargetZone == null) return;
