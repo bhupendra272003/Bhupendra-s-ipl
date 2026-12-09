@@ -504,7 +504,7 @@ namespace IPLLegends.EditorTools
             rect.sizeDelta = size;
             rect.anchoredPosition = position;
             Text text = textObject.GetComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             text.fontSize = fontSize;
             text.color = Color.white;
             text.alignment = alignment;
