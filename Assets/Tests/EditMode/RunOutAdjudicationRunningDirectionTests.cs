@@ -86,7 +86,30 @@ namespace IPLLegends.Tests
                 });
 
             Assert.IsFalse(decision.IsOut);
-            StringAssert.Contains("No batter was approaching", decision.Reason);
+            StringAssert.Contains("grounded at the attacked end", decision.Reason);
+        }
+
+
+        [Test]
+        public void LatestUngroundedEvidenceCanSupersedeEarlierSafeGrounding()
+        {
+            var batters = new BatterRunningState("batter-striker", "batter-non-striker");
+            Assert.IsTrue(batters.StartRun(1.0));
+            Assert.IsTrue(batters.RecordGrounding("batter-non-striker", BattingEnd.Striker, 2.0));
+
+            RunOutDecision decision = new RunOutAdjudicationService().Resolve(
+                "delivery-left-crease", batters,
+                Break("delivery-left-crease", BattingEnd.Striker, 3.0),
+                new List<CreaseGroundingEvidence>
+                {
+                    Grounding("delivery-left-crease", "batter-non-striker",
+                        BattingEnd.Striker, 2.0, true),
+                    Grounding("delivery-left-crease", "batter-non-striker",
+                        BattingEnd.Striker, 2.5, false)
+                });
+
+            Assert.IsTrue(decision.IsOut);
+            Assert.AreEqual("batter-non-striker", decision.DismissedBatterId);
         }
 
         private static WicketBreakEvidence Break(string deliveryId, BattingEnd end, double timestamp)
