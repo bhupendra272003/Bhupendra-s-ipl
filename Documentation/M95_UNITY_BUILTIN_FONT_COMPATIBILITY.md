@@ -15,3 +15,6 @@ The M92 gated Android build passed both Unity regression suites but failed durin
 4. A non-empty `Build/Android/IPLLegends.apk` is produced, SHA-256 is printed, and the APK artifact is uploaded.
 
 A successful CI build is still not a physical-device test. The Android offline smoke-test plan remains a separate required step.
+
+## CI status
+The branch push should trigger the M95 workflow; inspect the associated run before treating any acceptance criterion as complete.
