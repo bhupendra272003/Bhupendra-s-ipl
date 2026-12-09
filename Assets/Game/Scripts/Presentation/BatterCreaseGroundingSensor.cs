@@ -51,8 +51,11 @@ namespace IPLLegends.Presentation
         {
             BatterGroundingIdentity identity = other != null ? other.GetComponentInParent<BatterGroundingIdentity>() : null;
             if (identity == null) return;
-            // Leaving the approach volume means this batter is no longer grounded in the safe zone.
-            Report(identity, false);
+
+            // A batter can have separate bat and foot colliders. One part leaving the
+            // approach trigger must not mark the batter unsafe while another grounded
+            // part is still overlapping the safe crease zone.
+            ReportCurrentGroundingState(identity);
         }
 
         /// <summary>
@@ -66,7 +69,9 @@ namespace IPLLegends.Presentation
                 return false;
 
             SyncDelivery();
-            bool groundedBehindCrease = identity.IsGrounded && OverlapsSafeZone(identity);
+            bool overlapsSafeZone = OverlapsSafeZone(identity);
+            bool groundedBehindCrease = CreaseGroundingPolicy.IsGroundedBehindCrease(
+                identity.IsGrounded, overlapsSafeZone);
             return Report(identity, groundedBehindCrease);
         }
 
