@@ -1,0 +1,117 @@
+name: IPL LEGENDS M98 Android identity and launcher validation
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - feature/m95-unity-built-in-font-compatibility
+  push:
+    branches:
+      - feature/m98-android-launcher-identity-fix
+permissions:
+  contents: read
+  checks: write
+concurrency:
+  group: ipl-legends-m98-android-identity
+  cancel-in-progress: false
+jobs:
+  validate-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Run EditMode tests
+        uses: game-ci/unity-test-runner@v5.0.0-beta.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          testMode: EditMode
+          artifactsPath: artifacts
+          containerRegistryImageVersion: 4
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+      - name: Validate EditMode NUnit results
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          from pathlib import Path
+          p = Path("artifacts/editmode-results.xml")
+          if not p.is_file() or p.stat().st_size == 0: sys.exit("Missing EditMode NUnit results")
+          root = ET.parse(p).getroot()
+          count = int(root.attrib.get("testcasecount", root.attrib.get("total", "0")))
+          failed = [n for n in root.iter() if n.tag in ("test-case", "testcase") and (n.attrib.get("result") == "Failed" or n.attrib.get("success") == "False")]
+          if count <= 0 or failed: sys.exit(f"EditMode failed: discovered={count}, failed={len(failed)}")
+          print(f"EditMode passed: {count} tests")
+          PY
+      - name: Run PlayMode tests
+        uses: game-ci/unity-test-runner@v5.0.0-beta.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          testMode: PlayMode
+          artifactsPath: artifacts
+          containerRegistryImageVersion: 4
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+      - name: Validate PlayMode NUnit results
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          from pathlib import Path
+          p = Path("artifacts/playmode-results.xml")
+          if not p.is_file() or p.stat().st_size == 0: sys.exit("Missing PlayMode NUnit results")
+          root = ET.parse(p).getroot()
+          count = int(root.attrib.get("testcasecount", root.attrib.get("total", "0")))
+          failed = [n for n in root.iter() if n.tag in ("test-case", "testcase") and (n.attrib.get("result") == "Failed" or n.attrib.get("success") == "False")]
+          if count <= 0 or failed: sys.exit(f"PlayMode failed: discovered={count}, failed={len(failed)}")
+          print(f"PlayMode passed: {count} tests")
+          PY
+      - name: Build Android ARM64 APK
+        uses: game-ci/unity-builder@v5.0.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: Android
+          projectPath: .
+          buildName: IPLLegends
+          buildsPath: Build
+          androidExportType: androidPackage
+          containerRegistryImageVersion: 4
+          buildMethod: IPLLegends.EditorTools.AndroidBuildPipeline.BuildAndroidApk
+          allowDirtyBuild: true
+      - name: Install Android build tools for APK manifest inspection
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'build-tools;35.0.0'
+      - name: Verify package ID, app label, launcher and ARM64 payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="Build/Android/IPLLegends.apk"
+          test -s "$apk"
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          AAPT="$(find "$SDK/build-tools" -name aapt -type f | sort | tail -n 1)"
+          test -n "$AAPT"
+          BADGING="$($AAPT dump badging "$apk")"
+          echo "$BADGING"
+          echo "$BADGING" | grep -F "package: name='com.bcrgroup.ipllegends'"
+          echo "$BADGING" | grep -F "application-label:'IPL LEGENDS'"
+          echo "$BADGING" | grep -F "launchable-activity:"
+          unzip -l "$apk" | grep -F "lib/arm64-v8a/"
+          echo "APK size: $(stat -c%s "$apk") bytes"
+          sha256sum "$apk"
+      - name: Upload verified Android ARM64 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: IPL-LEGENDS-Android-ARM64-APK-M98
+          path: Build/Android/IPLLegends.apk
+          if-no-files-found: error
+          retention-days: 14
