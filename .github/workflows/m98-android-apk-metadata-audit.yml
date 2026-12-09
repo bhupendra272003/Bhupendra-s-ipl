@@ -7,7 +7,7 @@ on:
       - feature/m96-ruleset-asset-integrity
   push:
     branches:
-      - feature/m98-unity-built-in-font-compatibility
+      - feature/m98-android-apk-metadata-audit
 
 permissions:
   contents: read
