@@ -77,7 +77,7 @@ namespace IPLLegends.Presentation
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.matchWidthOrHeight = 0.5f;
             gameObject.AddComponent<GraphicRaycaster>();
-            if (FindObjectOfType<EventSystem>() == null)
+            if (FindFirstObjectByType<EventSystem>() == null)
             {
                 GameObject events = new GameObject("M33_EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
                 events.transform.SetParent(transform, false);
