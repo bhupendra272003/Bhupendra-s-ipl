@@ -25,6 +25,7 @@ namespace IPLLegends.Presentation
         [SerializeField, Min(0f)] private float bowlingDecisionDelay = 0.35f;
         [SerializeField, Min(0.01f)] private float shotInputLeadSeconds = 0.14f;
         [SerializeField, Range(0f, 1f)] private float pitchGrip01 = 0.5f;
+        [SerializeField, Range(1, 3)] private int cpuMaximumRunsPerShot = 3;
 
         private float nextBowlingDecisionTime;
 
@@ -95,6 +96,8 @@ namespace IPLLegends.Presentation
             if (coordinator.State == IPLLegends.Rules.MatchFlowState.BallInFlight &&
                 IsCpuBattingTurn() && !shotQueuedForDelivery)
                 TryQueueCpuShotAtContactWindow();
+
+            TryContinueCpuRunning();
         }
 
         private void HandleStateChanged(IPLLegends.Rules.MatchFlowState state)
@@ -134,6 +137,61 @@ namespace IPLLegends.Presentation
             if (OfflineRunningDecisionPolicy.ShouldAttemptSingleRun(
                 contact, nearestFielderDistance, coordinator.Score.wickets, boundaryLikely))
                 evidenceAdapter.ReportRunStarted();
+        }
+
+
+        /// <summary>
+        /// Requests a further single run only after the previous run is complete and
+        /// current loose-ball/nearest-fielder evidence still clears the conservative gate.
+        /// </summary>
+        private void TryContinueCpuRunning()
+        {
+            if (!IsCpuBattingTurn() || evidenceAdapter == null ||
+                !evidenceAdapter.HasActiveDelivery ||
+                evidenceAdapter.HasCatchEvidence || evidenceAdapter.HasWicketBreakEvidence ||
+                evidenceAdapter.SceneBoundaryResult.HasValue)
+                return;
+
+            IPLLegends.Rules.MatchFlowState state = coordinator.State;
+            bool deliveryLive = state == IPLLegends.Rules.MatchFlowState.BallInFlight ||
+                state == IPLLegends.Rules.MatchFlowState.AwaitingAdjudication;
+            if (!deliveryLive) return;
+
+            BatterRunningState running = evidenceAdapter.RunningState;
+            if (running == null || running.AttemptState != RunningAttemptState.Completed)
+                return;
+
+            Rigidbody ballBody = bowlingLauncher != null && bowlingLauncher.Ball != null
+                ? bowlingLauncher.Ball.Body : null;
+            if (ballBody == null || ballBody.isKinematic) return;
+
+            bool fielderHasPossession = false;
+            float nearestFielderDistance = float.PositiveInfinity;
+            if (fielders != null)
+            {
+                foreach (FielderChaseController fielder in fielders)
+                {
+                    if (fielder == null) continue;
+                    float distance = Vector3.Distance(fielder.transform.position, ballBody.position);
+                    if (!float.IsNaN(distance) && !float.IsInfinity(distance) &&
+                        distance < nearestFielderDistance)
+                        nearestFielderDistance = distance;
+
+                    FielderBallControlController control = fielder.GetComponent<FielderBallControlController>();
+                    if (control != null && control.HasPossession)
+                        fielderHasPossession = true;
+                }
+            }
+
+            if (!OfflineAdditionalRunDecisionPolicy.ShouldAttemptAdditionalRun(
+                running.CompletedRuns, cpuMaximumRunsPerShot, deliveryLive,
+                evidenceAdapter.SceneBoundaryResult.HasValue, fielderHasPossession,
+                nearestFielderDistance, ballBody.velocity.magnitude))
+                return;
+
+            if (evidenceAdapter.ReportRunStarted())
+                Debug.Log("CPU batting: continuing for another run; completed runs = " +
+                    running.CompletedRuns + ".");
         }
 
         private void HandleDeliveryLaunched(BowlingDeliveryCommand ignored)
@@ -257,6 +315,8 @@ namespace IPLLegends.Presentation
             cpuTeamId = string.IsNullOrWhiteSpace(cpuTeamId) ? string.Empty : cpuTeamId.Trim();
             shotInputLeadSeconds = Mathf.Max(0.01f, shotInputLeadSeconds);
             pitchGrip01 = Mathf.Clamp01(pitchGrip01);
+            cpuMaximumRunsPerShot = Mathf.Clamp(cpuMaximumRunsPerShot, 1,
+                OfflineAdditionalRunDecisionPolicy.MaximumRunsPerShot);
         }
     }
 }
