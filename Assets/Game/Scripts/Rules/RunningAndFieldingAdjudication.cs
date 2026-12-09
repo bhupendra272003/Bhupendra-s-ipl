@@ -222,16 +222,11 @@ namespace IPLLegends.Rules
             batterId = null;
             if (batters.AttemptState == RunningAttemptState.Running)
             {
-                if (attackedEnd == BattingEnd.Striker)
-                {
-                    if (batters.NonStrikerReachedOppositeEnd) return false;
-                    batterId = batters.NonStrikerId;
-                }
-                else
-                {
-                    if (batters.StrikerReachedOppositeEnd) return false;
-                    batterId = batters.StrikerId;
-                }
+                // Keep evaluating the same runner even after first reaching the crease:
+                // the latest timestamped grounding event (true or false) determines
+                // whether they were actually safe at the instant the wicket broke.
+                batterId = attackedEnd == BattingEnd.Striker
+                    ? batters.NonStrikerId : batters.StrikerId;
             }
             else
             {
