@@ -1,0 +1,76 @@
+name: IPL LEGENDS M97 Unity Font Compatibility Regression
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - feature/m95-unity-built-in-font-compatibility
+  push:
+    branches:
+      - feature/m97-font-compatibility-regression-test
+
+permissions:
+  contents: read
+  checks: write
+
+concurrency:
+  group: ipl-legends-m97-font-compatibility-regression
+  cancel-in-progress: false
+
+jobs:
+  editmode-font-compatibility:
+    name: Unity EditMode font compatibility regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run Unity EditMode tests
+        uses: game-ci/unity-test-runner@v5.0.0-beta.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          testMode: EditMode
+          artifactsPath: artifacts
+          containerRegistryImageVersion: 4
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Validate EditMode NUnit results
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          path = Path("artifacts/editmode-results.xml")
+          if not path.is_file() or path.stat().st_size == 0:
+              sys.exit("::error::Missing EditMode NUnit results.")
+
+          root = ET.parse(path).getroot()
+          count = int(root.attrib.get("testcasecount", root.attrib.get("total", "0")))
+          failed = [
+              node for node in root.iter()
+              if node.tag in ("test-case", "testcase") and
+              (node.attrib.get("result") == "Failed" or node.attrib.get("success") == "False")
+          ]
+          if count <= 0 or failed:
+              for node in failed:
+                  print("FAILED:", node.attrib.get("fullname") or node.attrib.get("name"))
+              sys.exit(f"::error::EditMode gate failed: discovered={count}, failed={len(failed)}.")
+
+          print(f"EditMode gate passed: {count} tests discovered, zero failed.")
+          PY
+
+      - name: Upload Unity test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: IPL-LEGENDS-M97-Unity-Font-Regression-Results
+          path: artifacts
+          if-no-files-found: ignore
+          retention-days: 14
