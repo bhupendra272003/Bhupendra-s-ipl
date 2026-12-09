@@ -1,0 +1,69 @@
+name: IPL LEGENDS PlayMode Physics Regression
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/m87-playmode-ci-validation
+
+permissions:
+  contents: read
+  checks: write
+
+concurrency:
+  group: ipl-legends-playmode-regression
+  cancel-in-progress: false
+
+jobs:
+  playmode-regressions:
+    name: Run Unity PlayMode physics and match regressions
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run PlayMode tests with verified GameCI v5 activation
+        uses: game-ci/unity-test-runner@v5.0.0-beta.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          testMode: PlayMode
+          artifactsPath: artifacts
+          containerRegistryImageVersion: 4
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Reject empty or failed PlayMode test results
+        shell: bash
+        run: |
+          results_file="artifacts/playmode-results.xml"
+          if [ ! -s "$results_file" ]; then
+            echo "::error::Unity did not produce PlayMode test results."
+            exit 1
+          fi
+
+          testcase_count=$(grep -oE 'testcasecount="[0-9]+"' "$results_file" | head -n 1 | cut -d '"' -f 2)
+          if [ -z "$testcase_count" ] || [ "$testcase_count" -eq 0 ]; then
+            echo "::error::Unity discovered zero PlayMode test cases."
+            exit 1
+          fi
+
+          if grep -q 'result="Failed"' "$results_file"; then
+            echo "::error::One or more Unity PlayMode tests failed."
+            grep -n 'result="Failed"' "$results_file" || true
+            exit 1
+          fi
+
+          echo "Unity discovered $testcase_count PlayMode test cases; no failed test cases were reported."
+
+      - name: Upload PlayMode test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: IPL-LEGENDS-PlayMode-Regression-Results
+          path: artifacts
+          if-no-files-found: ignore
+          retention-days: 14
