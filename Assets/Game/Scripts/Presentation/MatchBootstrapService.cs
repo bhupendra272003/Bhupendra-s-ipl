@@ -122,8 +122,8 @@ namespace IPLLegends.Presentation
                 UnityEngine.Debug.LogError("No validated offline match setup was supplied. Return to Match Setup.");
                 return;
             }
-            MatchFlowCoordinator coordinator = FindObjectOfType<MatchFlowCoordinator>();
-            MatchLifecycleScreenPresenter presenter = FindObjectOfType<MatchLifecycleScreenPresenter>();
+            MatchFlowCoordinator coordinator = FindFirstObjectByType<MatchFlowCoordinator>();
+            MatchLifecycleScreenPresenter presenter = FindFirstObjectByType<MatchLifecycleScreenPresenter>();
             if (coordinator == null || presenter == null)
             {
                 UnityEngine.Debug.LogError("Match bootstrap requires the match coordinator and lifecycle presenter.");
@@ -135,17 +135,17 @@ namespace IPLLegends.Presentation
                 return;
             }
             presenter.Configure(coordinator, data.secondBattingXI, data.firstBattingXI);
-            OfflineCpuOpponentTurnDirector cpuDirector = FindObjectOfType<OfflineCpuOpponentTurnDirector>();
+            OfflineCpuOpponentTurnDirector cpuDirector = FindFirstObjectByType<OfflineCpuOpponentTurnDirector>();
             if (cpuDirector == null || !cpuDirector.ConfigureCpuTeam(data.cpuTeamId))
             {
                 UnityEngine.Debug.LogError("Match bootstrap could not configure the offline CPU opponent team.");
                 return;
             }
-            CareerMatchAutosaveController autosave = FindObjectOfType<CareerMatchAutosaveController>();
+            CareerMatchAutosaveController autosave = FindFirstObjectByType<CareerMatchAutosaveController>();
             if (autosave == null || !autosave.Configure(coordinator, data.humanCareer))
                 UnityEngine.Debug.LogError("The match started without a successful career autosave setup. Check the local save path and career data.");
 
-            MatchRosterIdentityBinder rosterBinder = FindObjectOfType<MatchRosterIdentityBinder>();
+            MatchRosterIdentityBinder rosterBinder = FindFirstObjectByType<MatchRosterIdentityBinder>();
             if (rosterBinder == null || !rosterBinder.Configure(coordinator))
             {
                 UnityEngine.Debug.LogError("Match bootstrap could not bind selected player IDs to live batter and crease scene identities.");
