@@ -17,3 +17,6 @@ Protect the three bundled quick-match ruleset assets from drifting away from the
 
 ## Scope and limitations
 This is an EditMode asset-integrity regression check. It does not claim that an APK has been built or tested on a physical Android device. The M95 Unity 6 font compatibility repair is inherited from the base branch and remains subject to its own gated Android build validation.
+
+## Follow-up correction
+The M96 branch also contains the follow-up Unity 6 font correction: all remaining Arial.ttf references in the match-scene builder were replaced with LegacyRuntime.ttf so the gated Android build can proceed past commentary HUD generation.
