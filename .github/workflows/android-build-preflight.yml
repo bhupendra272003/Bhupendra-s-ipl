@@ -1,0 +1,56 @@
+name: IPL LEGENDS Android Build Preflight
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/m90-android-build-preflight
+
+permissions:
+  contents: read
+
+jobs:
+  android-build-preflight:
+    name: Validate Android build inputs before Unity build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify Android build entry point and enabled scenes
+        shell: bash
+        run: |
+          set -euo pipefail
+          pipeline="Assets/Editor/AndroidBuildPipeline.cs"
+          settings="ProjectSettings/EditorBuildSettings.asset"
+          test -s "$pipeline"
+          test -s "$settings"
+          grep -q 'public static void BuildAndroidApk()' "$pipeline"
+          grep -q 'AndroidArchitecture.ARM64' "$pipeline"
+          grep -q 'buildAppBundle = false' "$pipeline"
+          grep -q 'Build/Android/IPLLegends.apk' "$pipeline"
+
+          python3 - <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          settings = Path("ProjectSettings/EditorBuildSettings.asset").read_text()
+          enabled = re.findall(r'- enabled: 1\s+path: (.+)', settings)
+          if not enabled:
+              sys.exit("::error::No enabled scenes are registered in EditorBuildSettings.asset.")
+          missing = [scene for scene in enabled if not Path(scene.strip()).is_file()]
+          if missing:
+              for scene in missing:
+                  print("::error::Missing enabled scene:", scene)
+              sys.exit(1)
+          print(f"Verified {len(enabled)} enabled build scenes:")
+          for scene in enabled:
+              print(" -", scene.strip())
+          PY
+
+      - name: Confirm build workflow uses GameCI Builder v5
+        shell: bash
+        run: |
+          grep -R -q 'game-ci/unity-builder@v5' .github/workflows
+          echo "GameCI Builder v5 workflow reference found."
