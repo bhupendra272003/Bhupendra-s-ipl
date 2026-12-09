@@ -49,8 +49,14 @@ namespace IPLLegends.EditorTools
                 return;
             }
 
+            PlayerSettings.companyName = "BCR GROUP";
+            PlayerSettings.productName = "IPL LEGENDS";
+            PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.bcrgroup.ipllegends");
+            PlayerSettings.bundleVersion = "1.0";
+            PlayerSettings.Android.bundleVersionCode = 1;
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             EditorUserBuildSettings.buildAppBundle = false;
+            Debug.Log("Android identity: " + PlayerSettings.productName + " | " + PlayerSettings.GetApplicationIdentifier(BuildTargetGroup.Android));
 
             string absoluteOutput = Path.GetFullPath(OutputPath);
             Directory.CreateDirectory(Path.GetDirectoryName(absoluteOutput));
