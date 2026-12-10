@@ -15,7 +15,7 @@ If no match coordinator is assigned, the panel retains its earlier rules-only be
 
 ## Automated coverage
 
-EditMode tests cover a successful batting-XI replacement, stale-roster rejection without partial mutation, selection-panel-to-bridge-to-match-coordinator flow, and bowler-first completion at a combined end-of-over wicket stoppage. Unity CI requires all four regressions.
+EditMode tests cover a successful batting-XI replacement, stale-roster rejection without partial mutation, selection-panel-to-bridge-to-match-coordinator flow, a new bowler's fresh quota after replacing the current bowler at an over break, and bowler-first completion at a combined end-of-over wicket stoppage. Unity CI requires all five regressions.
 
 ## Validation boundary
 
