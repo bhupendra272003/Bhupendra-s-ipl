@@ -50,7 +50,7 @@ namespace IPLLegends.EditorTools
             }
 
             PlayerSettings.companyName = "BCR GROUP";
-            PlayerSettings.productName = "IPL LEGENDS";
+            PlayerSettings.productName = "BHUPENDRA IPL LEGENDS";
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.bcrgroup.ipllegends");
             PlayerSettings.bundleVersion = "1.0";
             PlayerSettings.Android.bundleVersionCode = 1;
