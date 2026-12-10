@@ -111,9 +111,11 @@ namespace IPLLegends.Presentation
                     out DecisionReviewWindowResolution resolution, out string resolveError))
                 return Reject(resolveError, out error);
 
+            DeliveryCall reviewedDeliveryCall = evidence.isNoBall ? DeliveryCall.NoBall :
+                evidence.isWide ? DeliveryCall.Wide : DeliveryCall.Fair;
             if (!scoringBridge.Submit(resolution,
                     resolution.review.finalDecision == ReviewableDecision.Out ? WicketKind.LBW : WicketKind.None,
-                    out string scoringError))
+                    reviewedDeliveryCall, out string scoringError))
                 return Reject(scoringError, out error);
 
             Publish(FormatResolution(resolution));
