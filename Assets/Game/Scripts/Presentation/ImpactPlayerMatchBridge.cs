@@ -58,7 +58,18 @@ namespace IPLLegends.Presentation
             int currentOverNumber, int oversPerSide)
         {
             if (selectionPanel == null) return;
-            selectionPanel.Configure(rules, teamState, roster, window, inningsNumber,
+
+            ImpactPlayerTeamState managedState;
+            if (matchFlowCoordinator == null || teamState == null ||
+                !matchFlowCoordinator.TryGetImpactPlayerTeamState(teamState.teamId, out managedState) ||
+                !ReferenceEquals(managedState, teamState))
+            {
+                selectionPanel.Configure(null, null, roster, window, inningsNumber,
+                    currentOverNumber, oversPerSide);
+                return;
+            }
+
+            selectionPanel.Configure(rules, managedState, roster, window, inningsNumber,
                 currentOverNumber, oversPerSide);
         }
 
