@@ -24,6 +24,21 @@ namespace IPLLegends.Presentation
             return result;
         }
     }
+
+    /// <summary>Single source for the user-facing BCR GROUP brand identity.</summary>
+    public static class FrontEndBrandingIdentity
+    {
+        public const string GameTitle = "BHUPENDRA IPL LEGENDS";
+        public const string CompanyName = "BCR GROUP";
+        public const string Tagline = "A Cricket Franchise Experience";
+        public const string LogoResourceName = "BCRGroupLogo";
+
+        public static Texture2D LoadOfficialLogo()
+        {
+            return Resources.Load<Texture2D>(LogoResourceName);
+        }
+    }
+
     /// <summary>Offline front-end navigation with explicit local player entry and career squad management.</summary>
     public sealed class FrontEndSceneController : MonoBehaviour
     {
@@ -49,8 +64,13 @@ namespace IPLLegends.Presentation
         private int playerRoleIndex;
         private Vector2 scroll;
         private string message = "";
+        private Texture2D officialLogo;
+
         private void Start()
         {
+            officialLogo = FrontEndBrandingIdentity.LoadOfficialLogo();
+            if (officialLogo == null)
+                Debug.LogError("Official BCRGroupLogo resource is missing from the front-end.", this);
             squads = new CareerSquadService(saves);
             playingXI = new PlayingXISelectionService(saves);
             Refresh();
@@ -61,10 +81,23 @@ namespace IPLLegends.Presentation
             float w = Mathf.Min(720, Screen.width - 28);
             GUILayout.BeginArea(new Rect((Screen.width-w)/2, 14, w, Screen.height-28), GUI.skin.box);
             scroll = GUILayout.BeginScrollView(scroll);
+            GUILayout.Space(8);
+            GUILayout.BeginHorizontal();
+            GUILayout.FlexibleSpace();
+            Rect logoRect = GUILayoutUtility.GetRect(112f, 112f, GUILayout.ExpandWidth(false));
+            GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
+            if (officialLogo != null)
+                GUI.DrawTexture(logoRect, officialLogo, ScaleMode.ScaleToFit, true);
+            GUILayout.Label(FrontEndBrandingIdentity.GameTitle,
+                new GUIStyle(GUI.skin.label) { fontSize=30, fontStyle=FontStyle.Bold, alignment=TextAnchor.MiddleCenter });
+            GUILayout.Label(FrontEndBrandingIdentity.CompanyName,
+                new GUIStyle(GUI.skin.label) { fontStyle=FontStyle.Bold, alignment=TextAnchor.MiddleCenter });
+            GUILayout.Label(FrontEndBrandingIdentity.Tagline,
+                new GUIStyle(GUI.skin.label) { alignment=TextAnchor.MiddleCenter });
+            GUILayout.Label("OFFLINE CRICKET FRANCHISE SIMULATOR",
+                new GUIStyle(GUI.skin.label) { alignment=TextAnchor.MiddleCenter });
             GUILayout.Space(12);
-            GUILayout.Label("BHUPENDRA IPL LEGENDS", new GUIStyle(GUI.skin.label) { fontSize=30, fontStyle=FontStyle.Bold, alignment=TextAnchor.MiddleCenter });
-            GUILayout.Label("OFFLINE CRICKET FRANCHISE SIMULATOR", new GUIStyle(GUI.skin.label) { alignment=TextAnchor.MiddleCenter });
-            GUILayout.Space(20);
             string page = SceneManager.GetActiveScene().name;
             if (page == "IPLLegends_MainMenu") MainMenu();
             else if (page == Hub) FranchiseHub();
