@@ -25,7 +25,7 @@ namespace IPLLegends.Presentation
         [SerializeField, Min(0.01f)] private float impactLineHalfWidth = 0.18f;
         [SerializeField, Min(0.01f)] private float projectedStumpHalfWidth = 0.12f;
         [SerializeField, Min(0.01f)] private float projectedStumpHeight = 0.72f;
-        [SerializeField, Range(0f, 1f)] private double calibratedTrackingConfidence;
+        [SerializeField, Range(0f, 1f)] private float calibratedTrackingConfidence;
 
         private CricketBallPhysics cricketBall;
         private string observationDeliveryId;
