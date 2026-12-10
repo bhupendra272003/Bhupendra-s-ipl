@@ -398,7 +398,7 @@ namespace IPLLegends.Presentation
         {
             RectTransform rect = MakeRect(name, parent, anchor, pivot, position, size);
             Text text = rect.gameObject.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             text.fontSize = fontSize;
             text.alignment = alignment;
             text.color = Color.white;
