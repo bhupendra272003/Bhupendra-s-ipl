@@ -105,6 +105,7 @@ namespace IPLLegends.EditorTools
                 RequireReference(lbwSensor, "legalitySensor", errors);
                 RequireReference(lbwSensor, "inputRouter", errors);
                 RequireReference(lbwSensor, "strikerWicket", errors);
+                RequireReference(lbwSensor, "pitchSurfaceCollider", errors);
                 RequireReference(lbwSensor, "batCollider", errors);
                 RequireReference(lbwSensor, "strikerPadCollider", errors);
                 SerializedObject lbwSerialized = new SerializedObject(lbwSensor);
