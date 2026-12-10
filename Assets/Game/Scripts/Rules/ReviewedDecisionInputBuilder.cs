@@ -10,6 +10,16 @@ namespace IPLLegends.Rules
             string deliveryId, string strikerId, string bowlerId, int completedRuns,
             WicketKind reviewedWicketKind)
         {
+            return Build(resolution, deliveryId, strikerId, bowlerId, DeliveryCall.Fair,
+                completedRuns, reviewedWicketKind);
+        }
+
+        public static DeliveryAdjudicationInput Build(DecisionReviewWindowResolution resolution,
+            string deliveryId, string strikerId, string bowlerId, DeliveryCall deliveryCall,
+            int completedRuns, WicketKind reviewedWicketKind)
+        {
+            if (!Enum.IsDefined(typeof(DeliveryCall), deliveryCall))
+                throw new ArgumentOutOfRangeException(nameof(deliveryCall));
             if (resolution == null || resolution.review == null)
                 throw new ArgumentNullException(nameof(resolution));
             if (string.IsNullOrWhiteSpace(deliveryId) ||
@@ -34,12 +44,14 @@ namespace IPLLegends.Rules
                 reviewedWicketKind != WicketKind.Bowled && reviewedWicketKind != WicketKind.LBW &&
                 reviewedWicketKind != WicketKind.Stumped && reviewedWicketKind != WicketKind.HitWicket)
                 throw new ArgumentException("This scoring bridge supports non-fielding dismissals only.", nameof(reviewedWicketKind));
+            if (resolution.review.finalDecision == ReviewableDecision.Out && deliveryCall != DeliveryCall.Fair)
+                throw new ArgumentException("A no-ball or wide cannot produce an LBW-style wicket outcome.", nameof(deliveryCall));
             if (resolution.review.finalDecision == ReviewableDecision.NotOut &&
                 reviewedWicketKind != WicketKind.None)
                 throw new ArgumentException("A not-out decision cannot carry a wicket kind.", nameof(reviewedWicketKind));
 
             DeliveryAdjudicationInput input = M33UmpireDecisionBuilder.Build(strikerId, bowlerId,
-                DeliveryCall.Fair, BoundaryResult.None, 0, completedRuns, ExtraType.None, 0);
+                deliveryCall, BoundaryResult.None, 0, completedRuns, ExtraType.None, 0);
             input.isWicket = resolution.review.finalDecision == ReviewableDecision.Out;
             input.wicketKind = input.isWicket ? reviewedWicketKind : WicketKind.None;
             input.dismissedPlayerId = input.isWicket ? strikerId : null;
