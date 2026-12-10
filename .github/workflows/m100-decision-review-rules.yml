@@ -1,0 +1,64 @@
+name: BHUPENDRA IPL LEGENDS M100 decision review rules
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - feature/m98-android-launcher-identity-fix
+permissions:
+  contents: read
+  checks: write
+concurrency:
+  group: bhupendra-ipl-legends-m100-decision-review
+  cancel-in-progress: true
+jobs:
+  decision-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Run Unity EditMode tests
+        uses: game-ci/unity-test-runner@v5.0.0-beta.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          testMode: EditMode
+          artifactsPath: artifacts
+          containerRegistryImageVersion: 4
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+      - name: Require discovered and passing decision review tests
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          result = Path("artifacts/editmode-results.xml")
+          if not result.is_file() or result.stat().st_size == 0:
+              sys.exit("Unity did not produce EditMode NUnit results.")
+          root = ET.parse(result).getroot()
+          cases = [node for node in root.iter() if node.tag in ("test-case", "testcase")]
+          tests = [node for node in cases
+                   if "DecisionReviewServiceTests" in node.attrib.get("fullname", "")
+                   or "DecisionReviewServiceTests" in node.attrib.get("name", "")]
+          failed = [node for node in tests
+                    if node.attrib.get("result") == "Failed"
+                    or node.attrib.get("success") == "False"]
+          if len(tests) < 4:
+              sys.exit(f"Expected 4 decision review tests, discovered {len(tests)}.")
+          if failed:
+              sys.exit(f"{len(failed)} decision review test(s) failed.")
+          print(f"Passed {len(tests)} decision review tests.")
+          PY
+      - name: Upload Unity test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BHUPENDRA-IPL-LEGENDS-M100-review-test-results
+          path: artifacts
+          if-no-files-found: warn
+          retention-days: 14
