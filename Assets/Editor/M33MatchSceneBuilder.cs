@@ -506,6 +506,39 @@ namespace IPLLegends.EditorTools
             resultTitle.raycastTarget = false;
             SetPanelVisibility(inningsGroup, false);
             SetPanelVisibility(resultGroup, false);
+
+            // Impact Player controls are part of the registered match scene and are
+            // connected before the scene root is activated.
+            GameObject impactPanelObject = CreateUiPanel("ImpactPlayerSelectionPanel", canvasObject.transform,
+                new Vector2(760f, 340f));
+            impactPanelObject.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, -330f);
+            CreateUiText("ImpactPlayerTitle", impactPanelObject.transform, "IMPACT PLAYER", 26,
+                new Vector2(0f, 125f), new Vector2(680f, 48f), TextAnchor.MiddleCenter);
+            Dropdown incomingImpactPlayer = CreateUiDropdown("IncomingImpactPlayer", impactPanelObject.transform,
+                new Vector2(0f, 65f), "Select nominated substitute");
+            Dropdown replacedImpactPlayer = CreateUiDropdown("ReplacedImpactPlayer", impactPanelObject.transform,
+                new Vector2(0f, 5f), "Select current XI player");
+            Text impactEligibility = CreateUiText("ImpactPlayerEligibility", impactPanelObject.transform,
+                "Waiting for match and roster data.", 17, new Vector2(0f, -65f),
+                new Vector2(680f, 48f), TextAnchor.MiddleCenter);
+            Text impactStatus = CreateUiText("ImpactPlayerStatus", impactPanelObject.transform,
+                "Impact Player selection is not configured.", 16, new Vector2(0f, -108f),
+                new Vector2(680f, 38f), TextAnchor.MiddleCenter);
+            Button applyImpactPlayer = CreateUiButton("ApplyImpactPlayer", impactPanelObject.transform,
+                "CONFIRM IMPACT PLAYER", new Vector2(0f, -150f), new Vector2(340f, 52f));
+
+            ImpactPlayerSelectionPanel selectionPanel =
+                impactPanelObject.AddComponent<ImpactPlayerSelectionPanel>();
+            SetObject(selectionPanel, "incomingPlayerDropdown", incomingImpactPlayer);
+            SetObject(selectionPanel, "replacedPlayerDropdown", replacedImpactPlayer);
+            SetObject(selectionPanel, "applyButton", applyImpactPlayer);
+            SetObject(selectionPanel, "eligibilityText", impactEligibility);
+            SetObject(selectionPanel, "statusText", impactStatus);
+
+            ImpactPlayerMatchBridge impactBridge =
+                impactPanelObject.AddComponent<ImpactPlayerMatchBridge>();
+            SetObject(impactBridge, "selectionPanel", selectionPanel);
+            SetObject(impactBridge, "matchFlowCoordinator", matchFlow);
         }
 
         private static GameObject CreateUiPanel(string name, Transform parent, Vector2 size)
