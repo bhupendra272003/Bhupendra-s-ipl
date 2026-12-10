@@ -54,7 +54,8 @@ namespace IPLLegends.Presentation
             selectionPanel.SubstitutionApplied -= HandleSubstitutionApplied;
             selectionPanel.SubstitutionApplied += HandleSubstitutionApplied;
             selectionPanel.MatchFlowCommitter = matchFlowCoordinator != null
-                ? CommitToMatchFlow : null;
+                ? (ImpactPlayerSelectionPanel.MatchFlowSubstitutionCommitter)CommitToMatchFlow
+                : null;
         }
 
         private void DetachSelectionPanel()
