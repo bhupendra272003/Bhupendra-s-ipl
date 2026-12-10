@@ -17,6 +17,7 @@ namespace IPLLegends.Presentation
         [SerializeField] private M33DeliveryLegalitySceneSensor legalitySensor;
         [SerializeField] private MatchInputRouter inputRouter;
         [SerializeField] private Transform strikerWicket;
+        [SerializeField] private Collider pitchSurfaceCollider;
         [SerializeField] private Collider batCollider;
         [SerializeField] private Collider strikerPadCollider;
         [SerializeField] private LayerMask groundLayers;
@@ -59,12 +60,13 @@ namespace IPLLegends.Presentation
 
         private void OnCollisionEnter(Collision collision)
         {
-            if (collision == null || collision.collider == null) return;
-            ContactPoint contact = collision.contactCount > 0 ? collision.GetContact(0) : default;
+            if (collision == null || collision.collider == null || collision.contactCount == 0) return;
+            ContactPoint contact = collision.GetContact(0);
             string deliveryId = evidenceAdapter != null ? evidenceAdapter.ActiveDeliveryId : null;
             double timestamp = Time.realtimeSinceStartupAsDouble;
 
-            if ((groundLayers.value & (1 << collision.collider.gameObject.layer)) != 0)
+            if (pitchSurfaceCollider != null && collision.collider == pitchSurfaceCollider &&
+                (groundLayers.value & (1 << collision.collider.gameObject.layer)) != 0)
                 ReportGroundContact(deliveryId, contact.point, timestamp);
             if (batCollider != null && collision.collider == batCollider)
                 ReportBatContact(deliveryId, timestamp);
