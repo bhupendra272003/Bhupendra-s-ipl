@@ -19,6 +19,7 @@
             android:resizeableActivity="true"
             android:screenOrientation="landscape"
             android:theme="@style/UnityThemeSelector">
+            <meta-data android:name="unityplayer.UnityActivity" android:value="true" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
