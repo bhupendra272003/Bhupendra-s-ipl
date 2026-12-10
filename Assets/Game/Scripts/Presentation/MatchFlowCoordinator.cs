@@ -633,6 +633,108 @@ namespace IPLLegends.Presentation
             return true;
         }
 
+        /// <summary>
+        /// Atomically applies an eligible Impact Player substitution to the authoritative match XI.
+        /// Only legal dead-ball windows are accepted; active batters and mid-over bowler changes are rejected.
+        /// </summary>
+        public bool TryApplyImpactPlayerSubstitution(ImpactPlayerRuleset rules, ImpactPlayerTeamState teamState,
+            ImpactPlayerRequest request, out ImpactPlayerDecision decision)
+        {
+            decision = new ImpactPlayerDecision { isAllowed = false, reason = "Match lineup is not ready for an Impact Player substitution." };
+            if (rules == null || teamState == null || request == null || matchSession == null ||
+                activeBattingXI == null || activeBowlingXI == null || activeDeliveryId != null ||
+                matchSession.CurrentScore.isComplete || request.inningsNumber != activeInningsNumber ||
+                request.oversPerSide != inningsOvers)
+                return false;
+
+            bool battingSide = teamState.teamId == battingTeam;
+            bool bowlingSide = teamState.teamId == bowlingTeam;
+            if ((!battingSide && !bowlingSide) || teamState.isBattingTeam != battingSide)
+                return false;
+
+            List<PlayerRecord> activeXI = battingSide ? activeBattingXI : activeBowlingXI;
+            List<PlayerRecord> opposingXI = battingSide ? activeBowlingXI : activeBattingXI;
+            if (!TeamStateMatchesActiveXI(teamState, activeXI) ||
+                FindPlayer(opposingXI, request.incomingPlayer != null ? request.incomingPlayer.playerId : null) != null)
+                return false;
+
+            InningsSnapshot score = matchSession.CurrentScore;
+            bool legalWindow = false;
+            if (request.window == ImpactSubstitutionWindow.StartOfInnings)
+                legalWindow = score.legalBalls == 0 && request.currentOverNumber == 0 &&
+                    flow.State == MatchFlowState.ReadyForDelivery && !pendingBatterChange && !pendingBowlerChange;
+            else if (request.window == ImpactSubstitutionWindow.EndOfOver)
+                legalWindow = pendingBowlerChange &&
+                    (flow.State == MatchFlowState.AwaitingBowlerChange ||
+                     flow.State == MatchFlowState.AwaitingBatterAndBowlerChange) &&
+                    request.currentOverNumber == score.legalBalls / 6;
+            else if (request.window == ImpactSubstitutionWindow.FallOfWicket ||
+                     request.window == ImpactSubstitutionWindow.BatterRetired)
+                legalWindow = pendingBatterChange &&
+                    (flow.State == MatchFlowState.AwaitingBatterChange ||
+                     flow.State == MatchFlowState.AwaitingBatterAndBowlerChange) &&
+                    request.currentOverNumber == score.legalBalls / 6 + 1;
+            if (!legalWindow) return false;
+
+            if (battingSide && (request.replacedPlayerId == strikerId ||
+                                request.replacedPlayerId == nonStrikerId))
+                return false;
+            bool replacesActiveBowler = bowlingSide && request.replacedPlayerId == bowlerId;
+            if (replacesActiveBowler &&
+                (request.window != ImpactSubstitutionWindow.EndOfOver &&
+                 request.window != ImpactSubstitutionWindow.StartOfInnings ||
+                 !PlayingXISelectionPolicy.CanBowl(request.incomingPlayer)))
+                return false;
+
+            if (!ImpactPlayerSubstitutionService.Apply(rules, teamState, request, out decision))
+                return false;
+
+            int replacementIndex = activeXI.FindIndex(player =>
+                player != null && player.playerId == request.replacedPlayerId);
+            if (replacementIndex < 0)
+                throw new InvalidOperationException("Active XI changed after Impact Player validation.");
+            activeXI[replacementIndex] = request.incomingPlayer;
+
+            string teamId = teamState.teamId;
+            performanceLedger.RegisterPlayerDisplayName(request.incomingPlayer.playerId, teamId,
+                request.incomingPlayer.displayName);
+            if (replacesActiveBowler)
+            {
+                bowlerId = request.incomingPlayer.playerId;
+                bowlerName = string.IsNullOrWhiteSpace(request.incomingPlayer.displayName)
+                    ? bowlerId : request.incomingPlayer.displayName;
+                performanceLedger.RegisterPlayerDisplayName(bowlerId, bowlingTeam, bowlerName);
+                if (request.window == ImpactSubstitutionWindow.EndOfOver)
+                {
+                    pendingBowlerChange = false;
+                    if (!flow.CompleteBowlerChange())
+                        throw new InvalidOperationException("The match flow could not complete the replaced bowler's change.");
+                }
+            }
+
+            ApplyActivePlayerTuning();
+            lastStatus = "Impact Player registered — active XI updated";
+            RenderHud();
+            SetState(flow.State);
+            return true;
+        }
+
+        private static bool TeamStateMatchesActiveXI(ImpactPlayerTeamState teamState,
+            List<PlayerRecord> activeXI)
+        {
+            if (teamState.playingXIPlayerIds == null || activeXI == null ||
+                teamState.playingXIPlayerIds.Count != activeXI.Count)
+                return false;
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            foreach (PlayerRecord player in activeXI)
+                if (player == null || string.IsNullOrWhiteSpace(player.playerId) || !ids.Add(player.playerId))
+                    return false;
+            foreach (string playerId in teamState.playingXIPlayerIds)
+                if (string.IsNullOrWhiteSpace(playerId) || !ids.Remove(playerId))
+                    return false;
+            return ids.Count == 0;
+        }
+
         private float GetFieldGroundY()
         {
             if (fielders != null)
