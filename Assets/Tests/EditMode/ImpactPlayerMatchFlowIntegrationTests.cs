@@ -60,6 +60,51 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void ImpactBowlerCanReplaceOpeningBowlerBeforeTheFirstDelivery()
+        {
+            var root = new GameObject("OpeningImpactBowlerMatchFlowTest");
+            try
+            {
+                var coordinator = root.AddComponent<MatchFlowCoordinator>();
+                List<PlayerRecord> battingXI = CreateXI("home", PlayerRole.Batter);
+                List<PlayerRecord> bowlingXI = CreateXI("away", PlayerRole.Bowler);
+                Assert.IsTrue(coordinator.ConfigureMatchBootstrap(CreateBootstrap(battingXI, bowlingXI)));
+
+                PlayerRecord outgoing = bowlingXI[0];
+                var incoming = new PlayerRecord
+                {
+                    playerId = "away-opening-impact",
+                    displayName = "Opening Impact Bowler",
+                    countryCode = "IND",
+                    role = PlayerRole.Bowler
+                };
+                var state = CreateTeamState("AWAY", false, bowlingXI, incoming.playerId);
+                var request = new ImpactPlayerRequest
+                {
+                    incomingPlayer = incoming,
+                    replacedPlayer = outgoing,
+                    replacedPlayerId = outgoing.playerId,
+                    window = ImpactSubstitutionWindow.StartOfInnings,
+                    inningsNumber = 1,
+                    currentOverNumber = 0,
+                    oversPerSide = 20
+                };
+
+                ImpactPlayerDecision decision;
+                Assert.IsTrue(coordinator.TryApplyImpactPlayerSubstitution(
+                    new ImpactPlayerRuleset(), state, request, out decision), decision.reason);
+                Assert.IsTrue(decision.canBowlInCurrentInnings);
+                Assert.AreEqual(incoming.playerId, coordinator.ActiveBowlerId);
+                Assert.AreEqual(MatchFlowState.ReadyForDelivery, coordinator.State);
+                Assert.AreEqual(0, coordinator.GetBowlerLegalBalls(incoming.playerId));
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
         public void ImpactBowlerCanReplaceCurrentBowlerAtOverBreakAndStartFreshQuota()
         {
             var root = new GameObject("ImpactBowlerMatchFlowTest");
