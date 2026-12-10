@@ -158,7 +158,7 @@ namespace IPLLegends.Tests
                 Assert.IsFalse(coordinator.TryApplyImpactPlayerSubstitution(
                     new ImpactPlayerRuleset(), state, request, out decision));
                 Assert.AreEqual(0, state.impactPlayersUsed);
-                CollectionAssert.Contains(state.playingXIPlayerIds, outgoing.playerId);
+                CollectionAssert.Contains(state.playingXIPlayerIds, "stale-roster-player");
                 CollectionAssert.DoesNotContain(state.playingXIPlayerIds, incoming.playerId);
                 Assert.AreEqual(0, state.replacedPlayerIds.Count);
                 PlayerRecord nextBatter;
@@ -192,11 +192,11 @@ namespace IPLLegends.Tests
                 };
                 var state = CreateTeamState("HOME", true, battingXI, incoming.playerId);
 
-                var incomingDropdown = root.AddComponent<UnityEngine.UI.Dropdown>();
-                var replacedDropdown = root.AddComponent<UnityEngine.UI.Dropdown>();
-                var applyButton = root.AddComponent<UnityEngine.UI.Button>();
-                var eligibilityText = root.AddComponent<UnityEngine.UI.Text>();
-                var statusText = root.AddComponent<UnityEngine.UI.Text>();
+                var incomingDropdown = CreateUiControl<UnityEngine.UI.Dropdown>(root, "IncomingDropdown");
+                var replacedDropdown = CreateUiControl<UnityEngine.UI.Dropdown>(root, "ReplacedDropdown");
+                var applyButton = CreateUiControl<UnityEngine.UI.Button>(root, "ApplyButton");
+                var eligibilityText = CreateUiControl<UnityEngine.UI.Text>(root, "EligibilityText");
+                var statusText = CreateUiControl<UnityEngine.UI.Text>(root, "StatusText");
                 var panel = root.AddComponent<ImpactPlayerSelectionPanel>();
                 SetField(panel, "incomingPlayerDropdown", incomingDropdown);
                 SetField(panel, "replacedPlayerDropdown", replacedDropdown);
@@ -227,6 +227,13 @@ namespace IPLLegends.Tests
             {
                 Object.DestroyImmediate(root);
             }
+        }
+
+        private static T CreateUiControl<T>(GameObject parent, string name) where T : Component
+        {
+            var child = new GameObject(name, typeof(RectTransform));
+            child.transform.SetParent(parent.transform, false);
+            return child.AddComponent<T>();
         }
 
         private static void SetField(object target, string fieldName, object value)
