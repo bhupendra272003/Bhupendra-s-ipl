@@ -368,12 +368,26 @@ namespace IPLLegends.EditorTools
             SetObject(umpireController, "matchFlow", matchFlow);
             SetObject(umpireController, "evidenceAdapter", adapter);
 
+            ReviewedDecisionScoringBridge scoringBridge =
+                touchHudObject.AddComponent<ReviewedDecisionScoringBridge>();
+            SetObject(scoringBridge, "matchFlow", matchFlow);
+            SetObject(scoringBridge, "evidenceAdapter", adapter);
+
+            DecisionReviewMatchController reviewController =
+                touchHudObject.AddComponent<DecisionReviewMatchController>();
+            SetObject(reviewController, "matchFlow", matchFlow);
+            SetObject(reviewController, "evidenceAdapter", adapter);
+            SetObject(reviewController, "lbwEvidenceSensor", lbwReviewSensor);
+            SetObject(reviewController, "umpireController", umpireController);
+            SetObject(reviewController, "scoringBridge", scoringBridge);
+
             M33MatchTouchHud touchHud = touchHudObject.AddComponent<M33MatchTouchHud>();
             SetObject(touchHud, "matchFlow", matchFlow);
             SetObject(touchHud, "inputRouter", inputRouter);
             SetObject(touchHud, "battingPanel", battingPanel);
             SetObject(touchHud, "bowlingPanel", bowlingPanel);
             SetObject(touchHud, "umpireController", umpireController);
+            SetObject(touchHud, "reviewController", reviewController);
 
             SetObject(adapter, "matchFlow", matchFlow);
             SetObject(lbwReviewSensor, "matchFlow", matchFlow);
