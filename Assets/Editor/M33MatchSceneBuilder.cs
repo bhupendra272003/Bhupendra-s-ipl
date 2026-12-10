@@ -72,7 +72,7 @@ namespace IPLLegends.EditorTools
 
             CreatePrimitive("Ground", PrimitiveType.Cube, environment.transform,
                 new Vector3(0f, -0.2f, 0f), new Vector3(90f, 0.4f, 90f), groundLayer);
-            CreatePrimitive("PitchSurface", PrimitiveType.Cube, pitch.transform,
+            GameObject pitchSurfaceObject = CreatePrimitive("PitchSurface", PrimitiveType.Cube, pitch.transform,
                 new Vector3(0f, 0.015f, 0f), new Vector3(3.05f, 0.03f, 20.12f), groundLayer);
             BuildStadiumBlockout(environment.transform);
 
@@ -381,6 +381,7 @@ namespace IPLLegends.EditorTools
             SetObject(lbwReviewSensor, "legalitySensor", legalitySensor);
             SetObject(lbwReviewSensor, "inputRouter", inputRouter);
             SetObject(lbwReviewSensor, "strikerWicket", strikerWicket);
+            SetObject(lbwReviewSensor, "pitchSurfaceCollider", pitchSurfaceObject.GetComponent<Collider>());
             SetObject(lbwReviewSensor, "batCollider", battingContact.GetComponent<Collider>());
             SetObject(lbwReviewSensor, "strikerPadCollider", strikerPadCollider);
             SetLayerMask(lbwReviewSensor, "groundLayers", 1 << groundLayer);
