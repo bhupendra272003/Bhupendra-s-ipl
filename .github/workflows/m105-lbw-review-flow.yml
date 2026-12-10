@@ -1,4 +1,4 @@
-name: BHUPENDRA IPL LEGENDS M110 Impact Player innings-state integration
+name: BHUPENDRA IPL LEGENDS M111 Impact Player scene wiring
 on:
   workflow_dispatch:
   pull_request:
@@ -140,7 +140,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: BHUPENDRA-IPL-LEGENDS-M110-editmode-tests
+          name: BHUPENDRA-IPL-LEGENDS-M111-editmode-tests
           path: artifacts
           if-no-files-found: warn
           retention-days: 14
@@ -212,7 +212,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: BHUPENDRA-IPL-LEGENDS-M110-playmode-tests
+          name: BHUPENDRA-IPL-LEGENDS-M111-playmode-tests
           path: artifacts
           if-no-files-found: warn
           retention-days: 14

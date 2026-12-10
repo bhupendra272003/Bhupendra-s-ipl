@@ -322,6 +322,57 @@ namespace IPLLegends.Tests
             finally { Object.DestroyImmediate(root); }
         }
 
+        [Test]
+        public void SceneBridgeConfiguresPickerAndRoutesCommitsThroughMatchFlow()
+        {
+            var root = new GameObject("ImpactPlayerSceneBridgeConfigurationTest");
+            try
+            {
+                var coordinator = root.AddComponent<MatchFlowCoordinator>();
+                List<PlayerRecord> battingXI = CreateXI("home", PlayerRole.Batter);
+                List<PlayerRecord> bowlingXI = CreateXI("away", PlayerRole.Bowler);
+                Assert.IsTrue(coordinator.ConfigureMatchBootstrap(CreateBootstrap(battingXI, bowlingXI)));
+
+                var panel = root.AddComponent<ImpactPlayerSelectionPanel>();
+                var bridge = root.AddComponent<ImpactPlayerMatchBridge>();
+                bridge.SetSelectionPanel(panel);
+                bridge.SetMatchFlowCoordinator(coordinator);
+
+                PlayerRecord nominated = new PlayerRecord
+                {
+                    playerId = "home-impact",
+                    displayName = "Impact Batter",
+                    countryCode = "IND",
+                    role = PlayerRole.Batter
+                };
+                var roster = new List<PlayerRecord>(battingXI) { nominated };
+                ImpactPlayerTeamState state = CreateTeamState("HOME", true, battingXI, nominated.playerId);
+                ImpactPlayerTeamState awayState = CreateTeamState("AWAY", false, bowlingXI, "away-impact");
+                Assert.IsTrue(coordinator.ConfigureImpactPlayerTeamStates(state, awayState));
+                ImpactPlayerTeamState registeredState;
+                Assert.IsTrue(coordinator.TryGetImpactPlayerTeamState("HOME", out registeredState));
+                Assert.AreSame(state, registeredState);
+
+                bridge.ConfigureSelection(new ImpactPlayerRuleset(), state, roster,
+                    ImpactSubstitutionWindow.StartOfInnings, 1, 0, 20);
+
+                var configuredField = typeof(ImpactPlayerSelectionPanel).GetField("configured",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                var stateField = typeof(ImpactPlayerSelectionPanel).GetField("teamState",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                Assert.IsNotNull(configuredField);
+                Assert.IsNotNull(stateField);
+                Assert.IsTrue((bool)configuredField.GetValue(panel));
+                Assert.AreSame(state, stateField.GetValue(panel));
+                Assert.IsNotNull(panel.MatchFlowCommitter,
+                    "The scene bridge must route selection commits through the live match coordinator.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
         private static T CreateUiControl<T>(GameObject parent, string name) where T : Component
         {
             var child = new GameObject(name, typeof(RectTransform));
