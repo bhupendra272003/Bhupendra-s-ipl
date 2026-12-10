@@ -77,6 +77,7 @@ namespace IPLLegends.EditorTools
             Require<M33UmpireAdjudicationController>(scene, errors);
             Require<M33MatchTouchHud>(scene, errors);
             Require<FieldingEvidenceSceneAdapter>(scene, errors);
+            Require<LbwReviewEvidenceSceneSensor>(scene, errors);
             Require<CricketBallPhysics>(scene, errors);
             Require<BattingContactController>(scene, errors);
             Require<BowlingDeliveryLaunchController>(scene, errors);
@@ -94,6 +95,23 @@ namespace IPLLegends.EditorTools
             WicketBreakStateSensor[] wickets = FindAll<WicketBreakStateSensor>(scene);
             if (wickets.Length != 2)
                 errors.Add("Expected two wicket-break sensors; found " + wickets.Length + ".");
+
+            LbwReviewEvidenceSceneSensor lbwSensor =
+                FindAll<LbwReviewEvidenceSceneSensor>(scene).FirstOrDefault();
+            if (lbwSensor != null)
+            {
+                RequireReference(lbwSensor, "matchFlow", errors);
+                RequireReference(lbwSensor, "evidenceAdapter", errors);
+                RequireReference(lbwSensor, "legalitySensor", errors);
+                RequireReference(lbwSensor, "inputRouter", errors);
+                RequireReference(lbwSensor, "strikerWicket", errors);
+                RequireReference(lbwSensor, "batCollider", errors);
+                RequireReference(lbwSensor, "strikerPadCollider", errors);
+                SerializedObject lbwSerialized = new SerializedObject(lbwSensor);
+                SerializedProperty groundLayers = lbwSerialized.FindProperty("groundLayers");
+                if (groundLayers == null || groundLayers.intValue == 0)
+                    errors.Add("LBW review sensor groundLayers must include the pitch ground layer.");
+            }
 
             MatchFlowCoordinator flow = FindAll<MatchFlowCoordinator>(scene).FirstOrDefault();
             if (flow != null)
