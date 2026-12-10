@@ -95,8 +95,9 @@ namespace IPLLegends.Tests
                 Assert.IsFalse(coordinator.TryApplyImpactPlayerSubstitution(
                     new ImpactPlayerRuleset(), state, request, out decision));
                 Assert.AreEqual(0, state.impactPlayersUsed);
-                Assert.AreEqual(outgoing.playerId, state.replacedPlayerIds.Count == 0
-                    ? outgoing.playerId : state.replacedPlayerIds[0]);
+                CollectionAssert.Contains(state.playingXIPlayerIds, outgoing.playerId);
+                CollectionAssert.DoesNotContain(state.playingXIPlayerIds, incoming.playerId);
+                Assert.AreEqual(0, state.replacedPlayerIds.Count);
                 PlayerRecord nextBatter;
                 Assert.IsTrue(coordinator.TryGetNextCpuBatter(out nextBatter));
                 Assert.AreEqual(outgoing.playerId, nextBatter.playerId);
@@ -105,6 +106,72 @@ namespace IPLLegends.Tests
             {
                 Object.DestroyImmediate(root);
             }
+        }
+
+        [Test]
+        public void SelectionPanelCommitsThroughBridgeIntoTheLiveMatchCoordinator()
+        {
+            var root = new GameObject("ImpactPlayerSelectionIntegrationTest");
+            try
+            {
+                var coordinator = root.AddComponent<MatchFlowCoordinator>();
+                List<PlayerRecord> battingXI = CreateXI("home", PlayerRole.Batter);
+                List<PlayerRecord> bowlingXI = CreateXI("away", PlayerRole.Bowler);
+                Assert.IsTrue(coordinator.ConfigureMatchBootstrap(CreateBootstrap(battingXI, bowlingXI)));
+
+                PlayerRecord outgoing = battingXI[2];
+                var incoming = new PlayerRecord
+                {
+                    playerId = "home-impact",
+                    displayName = "Impact Batter",
+                    countryCode = "IND",
+                    role = PlayerRole.Batter
+                };
+                var state = CreateTeamState("HOME", true, battingXI, incoming.playerId);
+
+                var incomingDropdown = root.AddComponent<UnityEngine.UI.Dropdown>();
+                var replacedDropdown = root.AddComponent<UnityEngine.UI.Dropdown>();
+                var applyButton = root.AddComponent<UnityEngine.UI.Button>();
+                var eligibilityText = root.AddComponent<UnityEngine.UI.Text>();
+                var statusText = root.AddComponent<UnityEngine.UI.Text>();
+                var panel = root.AddComponent<ImpactPlayerSelectionPanel>();
+                SetField(panel, "incomingPlayerDropdown", incomingDropdown);
+                SetField(panel, "replacedPlayerDropdown", replacedDropdown);
+                SetField(panel, "applyButton", applyButton);
+                SetField(panel, "eligibilityText", eligibilityText);
+                SetField(panel, "statusText", statusText);
+                var roster = new List<PlayerRecord>(battingXI) { incoming };
+                panel.Configure(new ImpactPlayerRuleset(), state, roster,
+                    ImpactSubstitutionWindow.StartOfInnings, 1, 0, 20);
+
+                var bridge = root.AddComponent<ImpactPlayerMatchBridge>();
+                bridge.SetMatchFlowCoordinator(coordinator);
+                bridge.SetSelectionPanel(panel);
+                incomingDropdown.value = 1;
+                replacedDropdown.value = 3; // Placeholder, then XI indices 0, 1, 2.
+                panel.RefreshEligibility();
+
+                Assert.IsTrue(applyButton.interactable);
+                applyButton.onClick.Invoke();
+
+                Assert.AreEqual(1, state.impactPlayersUsed);
+                PlayerRecord nextBatter;
+                Assert.IsTrue(coordinator.TryGetNextCpuBatter(out nextBatter));
+                Assert.AreEqual(incoming.playerId, nextBatter.playerId);
+                Assert.AreEqual("Impact Player registered: Impact Batter. Match lineup updated.", statusText.text);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        private static void SetField(object target, string fieldName, object value)
+        {
+            var field = target.GetType().GetField(fieldName,
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Assert.IsNotNull(field);
+            field.SetValue(target, value);
         }
 
         [Test]
