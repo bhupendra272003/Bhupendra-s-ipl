@@ -127,6 +127,18 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void AWideCannotProduceAnLbwDismissal()
+        {
+            LbwReviewEvidence evidence = Evidence();
+            evidence.isWide = true;
+            evidence.trackingAvailable = false;
+            Assert.IsTrue(LbwReviewEvidenceResolver.TryResolve("delivery-1", "striker",
+                WicketKind.LBW, ReviewableDecision.Out, evidence,
+                out ReviewEvidenceResolution result, out _));
+            Assert.AreEqual(ReviewEvidenceResolution.OverturnsDecision, result);
+        }
+
+        [Test]
         public void RejectsStaleDeliveryWrongStrikerOrUnknownLegality()
         {
             LbwReviewEvidence evidence = Evidence();
