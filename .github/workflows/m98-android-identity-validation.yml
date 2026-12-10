@@ -1,4 +1,4 @@
-name: IPL LEGENDS M98 Android identity and launcher validation
+name: BHUPENDRA IPL LEGENDS M98 Android identity and launcher validation
 on:
   workflow_dispatch:
   pull_request:
@@ -100,7 +100,7 @@ jobs:
           BADGING="$($AAPT dump badging "$apk")"
           echo "$BADGING"
           echo "$BADGING" | grep -F "package: name='com.bcrgroup.ipllegends'"
-          echo "$BADGING" | grep -F "application-label:'IPL LEGENDS'"
+          echo "$BADGING" | grep -F "application-label:'BHUPENDRA IPL LEGENDS'"
           echo "$BADGING" | grep -F "launchable-activity:"
           unzip -l "$apk" | grep -F "lib/arm64-v8a/"
           echo "APK size: $(stat -c%s "$apk") bytes"
