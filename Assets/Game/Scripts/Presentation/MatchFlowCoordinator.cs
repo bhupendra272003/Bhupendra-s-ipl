@@ -680,8 +680,10 @@ namespace IPLLegends.Presentation
                                 request.replacedPlayerId == nonStrikerId))
                 return false;
             bool replacesActiveBowler = bowlingSide && request.replacedPlayerId == bowlerId;
-            if (replacesActiveBowler && (request.window != ImpactSubstitutionWindow.EndOfOver ||
-                !PlayingXISelectionPolicy.CanBowl(request.incomingPlayer)))
+            if (replacesActiveBowler &&
+                (request.window != ImpactSubstitutionWindow.EndOfOver &&
+                 request.window != ImpactSubstitutionWindow.StartOfInnings ||
+                 !PlayingXISelectionPolicy.CanBowl(request.incomingPlayer)))
                 return false;
 
             if (!ImpactPlayerSubstitutionService.Apply(rules, teamState, request, out decision))
@@ -702,9 +704,12 @@ namespace IPLLegends.Presentation
                 bowlerName = string.IsNullOrWhiteSpace(request.incomingPlayer.displayName)
                     ? bowlerId : request.incomingPlayer.displayName;
                 performanceLedger.RegisterPlayerDisplayName(bowlerId, bowlingTeam, bowlerName);
-                pendingBowlerChange = false;
-                if (!flow.CompleteBowlerChange())
-                    throw new InvalidOperationException("The match flow could not complete the replaced bowler's change.");
+                if (request.window == ImpactSubstitutionWindow.EndOfOver)
+                {
+                    pendingBowlerChange = false;
+                    if (!flow.CompleteBowlerChange())
+                        throw new InvalidOperationException("The match flow could not complete the replaced bowler's change.");
+                }
             }
 
             ApplyActivePlayerTuning();
