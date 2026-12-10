@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using IPLLegends.Players;
+using IPLLegends.Rules;
 using IPLLegends.Players;
 using IPLLegends.Rules;
 using UnityEngine;
@@ -46,6 +49,26 @@ namespace IPLLegends.Presentation
             if (matchFlowCoordinator == coordinator) return;
             matchFlowCoordinator = coordinator;
             if (isActiveAndEnabled) AttachSelectionPanel();
+        }
+
+        /// <summary>
+        /// Supplies the current team's nominated substitutes and live match window to the
+        /// scene-owned picker. Match bootstrap remains responsible for creating valid team state.
+        /// </summary>
+        public void ConfigureSelection(ImpactPlayerRuleset rules, ImpactPlayerTeamState teamState,
+            IList<PlayerRecord> roster, ImpactSubstitutionWindow window, int inningsNumber,
+            int currentOverNumber, int oversPerSide)
+        {
+            if (selectionPanel == null) return;
+            selectionPanel.Configure(rules, teamState, roster, window, inningsNumber,
+                currentOverNumber, oversPerSide);
+        }
+
+        public void SetSelectionContext(ImpactSubstitutionWindow window, int inningsNumber,
+            int currentOverNumber, int oversPerSide)
+        {
+            if (selectionPanel == null) return;
+            selectionPanel.SetMatchContext(window, inningsNumber, currentOverNumber, oversPerSide);
         }
 
         private void AttachSelectionPanel()
