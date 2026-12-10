@@ -15,17 +15,25 @@
 3. Front-end and match scenes: compact BCR Group crest and studio/game label.
 4. Credits panel: creator credit and family acknowledgement.
 
-The overlay uses the exact official artwork through Unity's Resources lookup, not a recreated crest.
+The overlay loads the official artwork with `Resources.Load<Texture2D>("BCRGroupLogo")`.
 
-## Required artwork import
-Copy the official image supplied by the project owner into this exact Unity path:
+## Official artwork — verified in repository
+The exact official BCR Group artwork is already committed at both paths:
+- `Assets/Resources/BCRGroupLogo.png` — Unity Resources asset used by the runtime overlay.
+- `bcr logo.png` — canonical repository copy.
 
-`Assets/Resources/BCRGroupLogo.png`
+At the M99 audit, GitHub reported both paths with the same Git blob SHA (`8fe548013f398a927e7578c1e7a25607d09b37aa`) and size (2,850,951 bytes). The previous note claiming the PNG was missing was stale and has been corrected.
 
-The imported resource name must be `BCRGroupLogo` (Unity's Resources.Load name without extension). PNG or JPG is supported. Preserve the original artwork and its black-and-gold appearance; do not redraw, recolour, crop, or replace it with the earlier simplified crest.
+Do not redraw, recolour, crop, or replace the official black-and-gold artwork.
 
-**Asset status:** The branding runtime and all four display surfaces are committed. The attached binary image itself has not yet been committed to the repository through the available GitHub text-file workflow, so Unity currently displays a text fallback until the owner places the official image at the path above. Do not describe the art asset as embedded in the APK until that import and an Android build are verified.
+## Regression coverage
+`BCRBrandingAssetTests` verifies:
+1. The Resources PNG exists and imports as a non-empty Unity Texture2D.
+2. `Resources.Load<Texture2D>("BCRGroupLogo")` resolves the image.
+3. The Resources copy remains byte-identical to the canonical `bcr logo.png`.
+
+M99 adds an isolated Unity EditMode workflow that requires these tests to be discovered and pass.
 
 ## Verification boundary
-- Source and Unity metadata committed.
-- Unity Editor compilation, splash/transition timing, mobile safe-area review, scene-by-scene playthrough and APK packaging are still pending.
+- Repository presence, file identity, and Unity asset-load behavior have automated checks.
+- The branding overlay's visual timing, safe-area layout, scene-by-scene appearance, launcher icon configuration, and final APK packaging still require Unity/device verification.
