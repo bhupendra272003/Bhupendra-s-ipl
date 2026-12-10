@@ -1,0 +1,64 @@
+name: BHUPENDRA IPL LEGENDS M104 LBW scene sensor
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - feature/m103-lbw-review-evidence
+permissions:
+  contents: read
+  checks: write
+concurrency:
+  group: bhupendra-ipl-legends-m104-lbw-scene-sensor
+  cancel-in-progress: true
+jobs:
+  lbw-scene-sensor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Run Unity PlayMode tests
+        uses: game-ci/unity-test-runner@v5.0.0-beta.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          testMode: PlayMode
+          artifactsPath: artifacts
+          containerRegistryImageVersion: 4
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+      - name: Require discovered and passing LBW sensor tests
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          result = Path("artifacts/playmode-results.xml")
+          if not result.is_file() or result.stat().st_size == 0:
+              sys.exit("Unity did not produce PlayMode NUnit results.")
+          root = ET.parse(result).getroot()
+          cases = [node for node in root.iter() if node.tag in ("test-case", "testcase")]
+          tests = [node for node in cases
+                   if "LbwReviewEvidenceSceneSensorPlayModeTests" in node.attrib.get("fullname", "")
+                   or "LbwReviewEvidenceSceneSensorPlayModeTests" in node.attrib.get("name", "")]
+          failed = [node for node in tests
+                    if node.attrib.get("result") == "Failed"
+                    or node.attrib.get("success") == "False"]
+          if len(tests) < 9:
+              sys.exit(f"Expected 9 LBW scene sensor tests, discovered {len(tests)}.")
+          if failed:
+              sys.exit(f"{len(failed)} LBW scene sensor test(s) failed.")
+          print(f"Passed {len(tests)} LBW scene sensor tests.")
+          PY
+      - name: Upload Unity test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BHUPENDRA-IPL-LEGENDS-M104-lbw-scene-sensor-tests
+          path: artifacts
+          if-no-files-found: warn
+          retention-days: 14
