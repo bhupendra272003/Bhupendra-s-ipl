@@ -177,22 +177,14 @@ namespace IPLLegends.Presentation
 
         private bool TryProjectToWicketPlane(out bool pathHitsWickets)
         {
-            pathHitsWickets = false;
-            if (!hasPadImpact || strikerWicket == null || cricketBall == null) return false;
-            Vector3 localPoint = strikerWicket.InverseTransformPoint(padImpactPoint);
-            Vector3 localVelocity = strikerWicket.InverseTransformDirection(padImpactVelocity);
-            if (Mathf.Abs(localVelocity.z) < 0.001f) return false;
-            double secondsToPlane = -localPoint.z / localVelocity.z;
-            if (double.IsNaN(secondsToPlane) || double.IsInfinity(secondsToPlane) || secondsToPlane < 0d)
+            if (!hasPadImpact || strikerWicket == null || cricketBall == null)
+            {
+                pathHitsWickets = false;
                 return false;
-
-            Vector3 localGravity = strikerWicket.InverseTransformDirection(Physics.gravity);
-            double projectedX = localPoint.x + localVelocity.x * secondsToPlane;
-            double projectedY = localPoint.y + localVelocity.y * secondsToPlane +
-                0.5d * localGravity.y * secondsToPlane * secondsToPlane;
-            pathHitsWickets = Math.Abs(projectedX) <= projectedStumpHalfWidth &&
-                projectedY >= 0d && projectedY <= projectedStumpHeight;
-            return true;
+            }
+            return LbwReviewPathProjection.TryProject(strikerWicket, padImpactPoint,
+                padImpactVelocity, projectedStumpHalfWidth, projectedStumpHeight,
+                out pathHitsWickets);
         }
 
         private bool IsValidObservation(string deliveryId, double timestamp)
