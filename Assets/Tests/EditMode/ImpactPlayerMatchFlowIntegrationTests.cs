@@ -349,6 +349,9 @@ namespace IPLLegends.Tests
                 ImpactPlayerTeamState state = CreateTeamState("HOME", true, battingXI, nominated.playerId);
                 ImpactPlayerTeamState awayState = CreateTeamState("AWAY", false, bowlingXI, "away-impact");
                 Assert.IsTrue(coordinator.ConfigureImpactPlayerTeamStates(state, awayState));
+                ImpactPlayerTeamState registeredState;
+                Assert.IsTrue(coordinator.TryGetImpactPlayerTeamState("HOME", out registeredState));
+                Assert.AreSame(state, registeredState);
 
                 bridge.ConfigureSelection(new ImpactPlayerRuleset(), state, roster,
                     ImpactSubstitutionWindow.StartOfInnings, 1, 0, 20);
