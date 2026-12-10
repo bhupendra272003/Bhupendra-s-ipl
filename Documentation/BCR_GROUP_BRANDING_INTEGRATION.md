@@ -3,14 +3,14 @@
 ## Identity
 - Parent company: **BCR GROUP**
 - Studio label: **BCR STUDIOS**
-- Game: **IPL LEGENDS**
+- Game: **BHUPENDRA IPL LEGENDS**
 - Established line: **SINCE 2026**
 - Creator credit: **Bhupendra Singh Deora**
 - Family acknowledgement: **Chandan Singh Deora** and **Rekha Kunwar**
 
 ## Runtime placements
 `BCRBrandingOverlay` is installed before the first scene and persists across scene loads:
-1. Startup splash: BCR Group crest, BCR Studios presents, IPL LEGENDS.
+1. Startup splash: BCR Group crest, BCR Studios presents, BHUPENDRA IPL LEGENDS.
 2. Scene transition/loading card: BCR Group identity and loading label.
 3. Front-end and match scenes: compact BCR Group crest and studio/game label.
 4. Credits panel: creator credit and family acknowledgement.
