@@ -16,3 +16,7 @@ The workflow runs the existing EditMode and PlayMode suites, builds the APK, the
 
 ## Scope and limitations
 This validates the built APK's manifest and ABI payload in CI. It does not prove installation or successful launch on the user's physical Android device; that remains a required manual smoke test. The application icon is not changed by this milestone.
+
+
+## M98 follow-up — explicit launcher registration
+The initial APK passed package name, application label, and ARM64 checks but failed the `aapt dump badging` launcher check: no `launchable-activity` was reported. The Android plugin manifest now explicitly contributes a `MAIN` / `LAUNCHER` intent filter for Unity's `com.unity3d.player.UnityPlayerActivity`, marked exported for Android 12+. CI must rebuild and confirm `launchable-activity` before the artifact is considered installable. This is a manifest-level repair candidate; only a successful rebuilt APK and physical-device launch can confirm resolution.
