@@ -208,6 +208,31 @@ namespace IPLLegends.Presentation
             return snapshot;
         }
 
+        /// <summary>
+        /// Submit a DRS-resolved non-fielding decision through the authoritative match scorer.
+        /// Fielding and boundary evidence cannot be discarded through this path.
+        /// </summary>
+        public InningsSnapshot SubmitReviewedDecision(DeliveryAdjudicationInput input)
+        {
+            if (!HasActiveDelivery || matchFlow == null || matchFlow.State != MatchFlowState.AwaitingAdjudication)
+                throw new InvalidOperationException("A reviewed decision can only be submitted after the ball has settled.");
+            if (input == null) throw new ArgumentNullException(nameof(input));
+            if ((input.isWicket && input.wicketKind != WicketKind.Bowled &&
+                 input.wicketKind != WicketKind.LBW && input.wicketKind != WicketKind.Stumped &&
+                 input.wicketKind != WicketKind.HitWicket) ||
+                (!input.isWicket && input.wicketKind != WicketKind.None))
+                throw new InvalidOperationException("Only a reviewed non-fielding decision may use this submission path.");
+            if (boundaryReached || sceneBoundaryResult.HasValue ||
+                HasCleanCatchDecision(DeliveryCall.Fair) || HasRunOutDecision)
+                throw new InvalidOperationException("Resolve boundary or fielding evidence through the fielding adjudication path.");
+            if (batters != null && batters.AttemptState == RunningAttemptState.Running)
+                throw new InvalidOperationException("Resolve the active running attempt before applying a review.");
+
+            InningsSnapshot snapshot = matchFlow.SubmitAdjudication(input);
+            ClearDelivery();
+            return snapshot;
+        }
+
         /// <summary>Called by the RUN input/animation relay when the batters commit to a run.</summary>
         public bool ReportRunStarted()
         {
