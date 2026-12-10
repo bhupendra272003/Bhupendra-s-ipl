@@ -1,14 +1,15 @@
-name: BHUPENDRA IPL LEGENDS M108 front-end BCR branding
+name: BHUPENDRA IPL LEGENDS M109 Impact Player match-flow integration
 on:
   workflow_dispatch:
   pull_request:
     branches:
       - feature/m107-unity6-hud-font
+      - feature/m108-frontend-bcr-branding
 permissions:
   contents: read
   checks: write
 concurrency:
-  group: bhupendra-ipl-legends-m108-frontend-branding
+  group: bhupendra-ipl-legends-m109-impact-player-matchflow
   cancel-in-progress: true
 jobs:
   editmode:
@@ -101,11 +102,39 @@ jobs:
                   sys.exit(f"Expected front-end branding regression {required_name} to pass exactly once; found {len(tests)}, failed {len(failed)}.")
           print("Passed exact front-end title, tagline and logo resource regressions.")
           PY
+      - name: Require Impact Player match-flow integration regressions
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          result = Path("artifacts/editmode-results.xml")
+          root = ET.parse(result).getroot()
+          required = (
+              "MatchFlowAtomicallyReplacesAnUnusedBatterAtInningsStart",
+              "MatchFlowRejectsRosterMismatchBeforeMutatingImpactPlayerState",
+              "SelectionPanelCommitsThroughBridgeIntoTheLiveMatchCoordinator",
+              "BowlerCanBeCompletedBeforeBatterAtCombinedEndOfOverStoppage",
+          )
+          cases = [node for node in root.iter() if node.tag in ("test-case", "testcase")]
+          for required_name in required:
+              tests = [node for node in cases
+                       if required_name in node.attrib.get("fullname", "")
+                       or required_name in node.attrib.get("name", "")]
+              failed = [node for node in tests
+                        if node.attrib.get("result") == "Failed"
+                        or node.attrib.get("success") == "False"]
+              if len(tests) != 1 or failed:
+                  sys.exit(f"Expected Impact Player regression {required_name} to pass exactly once; found {len(tests)}, failed {len(failed)}.")
+          print("Passed four Impact Player match-flow integration regressions.")
+          PY
       - name: Upload Unity EditMode diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: BHUPENDRA-IPL-LEGENDS-M108-editmode-tests
+          name: BHUPENDRA-IPL-LEGENDS-M109-editmode-tests
           path: artifacts
           if-no-files-found: warn
           retention-days: 14
@@ -177,7 +206,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: BHUPENDRA-IPL-LEGENDS-M108-playmode-tests
+          name: BHUPENDRA-IPL-LEGENDS-M109-playmode-tests
           path: artifacts
           if-no-files-found: warn
           retention-days: 14
