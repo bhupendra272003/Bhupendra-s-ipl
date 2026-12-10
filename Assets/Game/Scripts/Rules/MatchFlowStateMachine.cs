@@ -63,9 +63,17 @@ namespace IPLLegends.Rules
 
         public bool CompleteBowlerChange()
         {
-            if (State != MatchFlowState.AwaitingBowlerChange) return false;
-            State = MatchFlowState.ReadyForDelivery;
-            return true;
+            if (State == MatchFlowState.AwaitingBowlerChange)
+            {
+                State = MatchFlowState.ReadyForDelivery;
+                return true;
+            }
+            if (State == MatchFlowState.AwaitingBatterAndBowlerChange)
+            {
+                State = MatchFlowState.AwaitingBatterChange;
+                return true;
+            }
+            return false;
         }
     }
 }
