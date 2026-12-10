@@ -76,6 +76,8 @@ namespace IPLLegends.EditorTools
             Require<UnifiedMatchSceneEvidenceController>(scene, errors);
             Require<M33UmpireAdjudicationController>(scene, errors);
             Require<M33MatchTouchHud>(scene, errors);
+            Require<ReviewedDecisionScoringBridge>(scene, errors);
+            Require<DecisionReviewMatchController>(scene, errors);
             Require<FieldingEvidenceSceneAdapter>(scene, errors);
             Require<LbwReviewEvidenceSceneSensor>(scene, errors);
             Require<CricketBallPhysics>(scene, errors);
@@ -113,6 +115,29 @@ namespace IPLLegends.EditorTools
                 if (groundLayers == null || groundLayers.intValue == 0)
                     errors.Add("LBW review sensor groundLayers must include the pitch ground layer.");
             }
+
+            ReviewedDecisionScoringBridge reviewScoring =
+                FindAll<ReviewedDecisionScoringBridge>(scene).FirstOrDefault();
+            if (reviewScoring != null)
+            {
+                RequireReference(reviewScoring, "matchFlow", errors);
+                RequireReference(reviewScoring, "evidenceAdapter", errors);
+            }
+
+            DecisionReviewMatchController reviewController =
+                FindAll<DecisionReviewMatchController>(scene).FirstOrDefault();
+            if (reviewController != null)
+            {
+                RequireReference(reviewController, "matchFlow", errors);
+                RequireReference(reviewController, "evidenceAdapter", errors);
+                RequireReference(reviewController, "lbwEvidenceSensor", errors);
+                RequireReference(reviewController, "umpireController", errors);
+                RequireReference(reviewController, "scoringBridge", errors);
+            }
+
+            M33MatchTouchHud matchHud = FindAll<M33MatchTouchHud>(scene).FirstOrDefault();
+            if (matchHud != null)
+                RequireReference(matchHud, "reviewController", errors);
 
             MatchFlowCoordinator flow = FindAll<MatchFlowCoordinator>(scene).FirstOrDefault();
             if (flow != null)

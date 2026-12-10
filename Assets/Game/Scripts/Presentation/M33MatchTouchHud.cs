@@ -17,6 +17,7 @@ namespace IPLLegends.Presentation
         [SerializeField] private BattingControlPanel battingPanel;
         [SerializeField] private BowlingControlPanel bowlingPanel;
         [SerializeField] private M33UmpireAdjudicationController umpireController;
+        [SerializeField] private DecisionReviewMatchController reviewController;
 
         private Text scoreLabel;
         private Text phaseLabel;
@@ -30,6 +31,7 @@ namespace IPLLegends.Presentation
         private RectTransform pitchPad;
         private bool runHeld;
         private Button[] dismissalButtons;
+        private Button reviewButton;
         private GameObject nextBatterButton;
         private GameObject nextBowlerButton;
         private int replacementBatterNumber = 3;
@@ -37,7 +39,7 @@ namespace IPLLegends.Presentation
 
         private void Awake()
         {
-            if (matchFlow == null || inputRouter == null || battingPanel == null || bowlingPanel == null || umpireController == null)
+            if (matchFlow == null || inputRouter == null || battingPanel == null || bowlingPanel == null || umpireController == null || reviewController == null)
             {
                 Debug.LogError("M33 touch HUD is missing its match flow, input router or control panels.", this);
                 enabled = false;
@@ -47,6 +49,7 @@ namespace IPLLegends.Presentation
             matchFlow.ScoreUpdated += RefreshScore;
             matchFlow.StateChanged += HandleState;
             umpireController.MessageChanged += HandleUmpireMessage;
+            reviewController.MessageChanged += HandleReviewMessage;
             RefreshScore(matchFlow.Score);
             HandleState(matchFlow.State);
         }
@@ -54,7 +57,7 @@ namespace IPLLegends.Presentation
         private void Update()
         {
             // Running/crease evidence can change without a match-state transition.
-            RefreshDismissalControls();
+            RefreshReviewControls();
         }
 
         private void OnDestroy()
@@ -65,6 +68,7 @@ namespace IPLLegends.Presentation
                 matchFlow.StateChanged -= HandleState;
             }
             if (umpireController != null) umpireController.MessageChanged -= HandleUmpireMessage;
+            if (reviewController != null) reviewController.MessageChanged -= HandleReviewMessage;
         }
 
         private void Build()
@@ -130,7 +134,7 @@ namespace IPLLegends.Presentation
                 new Vector2(145f, -10f), new Vector2(250f, 76f), SelectNextBowler).gameObject;
 
             umpireGroup = MakePanel("UmpireAdjudicationControls", transform, new Vector2(0.5f, 0.5f),
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(780f, 410f));
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(780f, 480f));
             Text umpireTitle = MakeText("UmpireTitle", umpireGroup.transform, new Vector2(0.5f, 1f),
                 new Vector2(0.5f, 1f), new Vector2(0f, -26f), new Vector2(700f, 48f), 24, TextAnchor.MiddleCenter);
             umpireTitle.text = "UMPIRE / SCOREKEEPER  •  REVIEW THE DELIVERY";
@@ -163,7 +167,7 @@ namespace IPLLegends.Presentation
             UnityEngine.Events.UnityAction[] dismissalActions =
             {
                 () => SubmitUmpire(umpireController.SubmitBowled()),
-                () => SubmitUmpire(umpireController.SubmitLBW()),
+                BeginLbwReview,
                 () => SubmitUmpire(umpireController.SubmitStumped()),
                 () => SubmitUmpire(umpireController.SubmitHitWicket())
             };
@@ -172,7 +176,10 @@ namespace IPLLegends.Presentation
                 dismissalButtons[i] = AddButton(dismissalLabels[i], umpireGroup.transform,
                     new Vector2(0f, 1f), new Vector2(0f, 1f),
                     new Vector2(12f + i * 192f, -258f), new Vector2(174f, 58f), dismissalActions[i]);
-            RefreshDismissalControls();
+            reviewButton = AddButton("REVIEW LBW", umpireGroup.transform,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -336f), new Vector2(340f, 58f), RequestLbwReview);
+            RefreshReviewControls();
 
             umpireStatusLabel = MakeText("UmpireStatus", umpireGroup.transform, new Vector2(0.5f, 0f),
                 new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(730f, 42f), 16, TextAnchor.MiddleCenter);
@@ -239,7 +246,7 @@ namespace IPLLegends.Presentation
             nextBowlerButton.SetActive(state == MatchFlowState.AwaitingBowlerChange ||
                                        state == MatchFlowState.AwaitingBatterAndBowlerChange);
             umpireGroup.SetActive(state == MatchFlowState.AwaitingAdjudication);
-            RefreshDismissalControls();
+            RefreshReviewControls();
             phaseLabel.text = state == MatchFlowState.ReadyForDelivery ? "BOWLING  •  SET YOUR DELIVERY" :
                 state == MatchFlowState.BallInFlight ? "BATTING  •  TIME YOUR SHOT" :
                 state == MatchFlowState.AwaitingAdjudication ? "BALL SETTLED  •  UMPIRE DECISION REQUIRED" :
@@ -257,7 +264,46 @@ namespace IPLLegends.Presentation
         private void HandleUmpireMessage(string message)
         {
             if (umpireStatusLabel != null) umpireStatusLabel.text = message;
-            RefreshDismissalControls();
+            RefreshReviewControls();
+        }
+
+        private void HandleReviewMessage(string message)
+        {
+            if (umpireStatusLabel != null) umpireStatusLabel.text = message;
+            RefreshReviewControls();
+        }
+
+        private void BeginLbwReview()
+        {
+            if (!reviewController.TryOpenLbwOutReviewWindow(out string error) &&
+                umpireStatusLabel != null)
+                umpireStatusLabel.text = "Not recorded: " + error;
+            RefreshReviewControls();
+        }
+
+        private void RequestLbwReview()
+        {
+            if (!reviewController.TryRequestReviewForBattingTeam(out string error) &&
+                umpireStatusLabel != null)
+                umpireStatusLabel.text = "Not recorded: " + error;
+            RefreshReviewControls();
+        }
+
+        private void RefreshReviewControls()
+        {
+            if (reviewController == null || reviewButton == null) return;
+            bool reviewOpen = reviewController.IsReviewWindowOpen;
+            reviewButton.gameObject.SetActive(reviewOpen);
+            reviewButton.interactable = reviewOpen && reviewController.CanRequestForBattingTeam;
+            Text label = reviewButton.GetComponentInChildren<Text>();
+            if (label != null) label.text = reviewController.ReviewButtonLabel;
+            if (umpireGroup != null)
+            {
+                foreach (Button button in umpireGroup.GetComponentsInChildren<Button>(true))
+                    if (button != null && button != reviewButton)
+                        button.interactable = !reviewOpen;
+            }
+            if (!reviewOpen) RefreshDismissalControls();
         }
 
         private void RefreshDismissalControls()
