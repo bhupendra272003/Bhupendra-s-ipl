@@ -16,6 +16,12 @@ namespace IPLLegends.Presentation
         public bool Submit(DecisionReviewWindowResolution resolution, WicketKind reviewedWicketKind,
             out string error)
         {
+            return Submit(resolution, reviewedWicketKind, DeliveryCall.Fair, out error);
+        }
+
+        public bool Submit(DecisionReviewWindowResolution resolution, WicketKind reviewedWicketKind,
+            DeliveryCall deliveryCall, out string error)
+        {
             error = null;
             if (matchFlow == null || evidenceAdapter == null)
                 return Reject("The reviewed-decision scoring bridge is not connected.", out error);
@@ -32,7 +38,7 @@ namespace IPLLegends.Presentation
                     ? evidenceAdapter.RunningState.CompletedRuns : 0;
                 DeliveryAdjudicationInput input = ReviewedDecisionInputBuilder.Build(resolution,
                     matchFlow.ActiveDeliveryId, matchFlow.ActiveStrikerId, matchFlow.ActiveBowlerId,
-                    completedRuns, reviewedWicketKind);
+                    deliveryCall, completedRuns, reviewedWicketKind);
                 InningsSnapshot score = evidenceAdapter.SubmitReviewedDecision(input);
                 error = "Recorded reviewed decision: " + score.runs + "/" + score.wickets + ".";
                 return true;
