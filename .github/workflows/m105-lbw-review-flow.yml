@@ -6,6 +6,7 @@ on:
       - feature/m107-unity6-hud-font
       - feature/m108-frontend-bcr-branding
       - feature/m109-impact-player-matchflow
+      - feature/m110-impact-player-innings-state
 permissions:
   contents: read
   checks: write
