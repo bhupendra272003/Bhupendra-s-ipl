@@ -32,6 +32,11 @@ namespace IPLLegends.Presentation
         private bool rebuildingOptions;
         private bool listenersBound;
 
+        public delegate bool MatchFlowSubstitutionCommitter(ImpactPlayerRuleset rules, ImpactPlayerTeamState teamState,
+            ImpactPlayerRequest request, out ImpactPlayerDecision decision);
+
+        /// <summary>Optional atomic match-flow commit. When unset, the panel commits only the rules state.</summary>
+        public MatchFlowSubstitutionCommitter MatchFlowCommitter { get; set; }
         public event Action<PlayerRecord, string, ImpactPlayerDecision> SubstitutionApplied;
 
         private void Awake()
@@ -215,17 +220,19 @@ namespace IPLLegends.Presentation
 
             ImpactPlayerRequest request = BuildRequest(incoming, outgoingId, outgoing);
             ImpactPlayerDecision decision;
-            if (!ImpactPlayerSubstitutionService.Apply(rules, teamState, request, out decision))
+            bool applied = MatchFlowCommitter != null
+                ? MatchFlowCommitter(rules, teamState, request, out decision)
+                : ImpactPlayerSubstitutionService.Apply(rules, teamState, request, out decision);
+            if (!applied)
             {
                 SetEligibility(decision == null ? "Substitution was rejected." : decision.reason);
                 if (applyButton != null) applyButton.interactable = false;
                 return;
             }
 
-            // Domain state is now committed. The match coordinator must update its active XI/fielding references.
+            // The connected match coordinator commits rules state and the active XI together.
             SubstitutionApplied?.Invoke(incoming, outgoingId, decision);
-            SetStatus("Impact Player registered: " + FormatPlayer(incoming) +
-                ". Match lineup coordinator must now update live player references.");
+            SetStatus("Impact Player registered: " + FormatPlayer(incoming) + ". Match lineup updated.");
             RebuildOptions();
             RefreshEligibility();
             if (applyButton != null) applyButton.interactable = false;
