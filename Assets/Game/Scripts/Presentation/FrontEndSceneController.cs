@@ -139,7 +139,17 @@ namespace IPLLegends.Presentation
         {
             GUILayout.Label("YOUR FRANCHISE. YOUR LEGACY.");
             GUILayout.Label("Create a club, manage a local career and enter the stadium. No network connection required.");
-            if (GUILayout.Button("CONTINUE CAREER", GUILayout.Height(52))) { Refresh(); if (careers.Count>0) selectedCareerId=careers[0].careerId; SceneNavigator.Load(Hub); }
+            if (GUILayout.Button("CONTINUE CAREER", GUILayout.Height(52)))
+            {
+                Refresh();
+                bool hasSavedCareer = careers.Count > 0;
+                if (hasSavedCareer)
+                {
+                    selectedCareerId = careers[0].careerId;
+                    activeCareer = careers[0];
+                }
+                SceneNavigator.Load(FrontEndSceneCatalog.GetContinueCareerTarget(hasSavedCareer));
+            }
             if (GUILayout.Button("NEW FRANCHISE", GUILayout.Height(52))) SceneNavigator.Load(Hub);
         }
         private void FranchiseHub()
