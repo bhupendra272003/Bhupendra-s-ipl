@@ -4,9 +4,6 @@ on:
   pull_request:
     branches:
       - feature/m95-unity-built-in-font-compatibility
-  push:
-    branches:
-      - feature/m98-android-launcher-identity-fix
 permissions:
   contents: read
   checks: write
