@@ -27,17 +27,23 @@ namespace IPLLegends.Presentation
             (window.State == DecisionReviewWindowState.AwaitingRequest ||
              window.State == DecisionReviewWindowState.AwaitingEvidence);
 
-        public bool CanRequestForBattingTeam
+        public bool CanRequestForBattingTeam =>
+            window != null && window.OriginalDecision == ReviewableDecision.Out &&
+            CanRequestForEligibleTeam;
+
+        public bool CanRequestForEligibleTeam
         {
             get
             {
                 if (window == null || window.State != DecisionReviewWindowState.AwaitingRequest ||
                     !EnsureReviewServices())
                     return false;
-                return LbwReviewRequestPolicy.CanRequest(matchFlow.CurrentBattingTeamId,
+                string requestingTeam = window.OriginalDecision == ReviewableDecision.Out
+                    ? matchFlow.CurrentBattingTeamId : matchFlow.CurrentBowlingTeamId;
+                return LbwReviewRequestPolicy.CanRequest(requestingTeam,
                     matchFlow.CurrentBattingTeamId, matchFlow.CurrentBowlingTeamId,
-                    ReviewableDecision.Out, out _) &&
-                    credits.ReviewsRemaining(matchFlow.CurrentBattingTeamId) > 0;
+                    window.OriginalDecision, out _) &&
+                    credits.ReviewsRemaining(requestingTeam) > 0;
             }
         }
 
@@ -48,9 +54,11 @@ namespace IPLLegends.Presentation
                 if (!IsReviewWindowOpen || window.State != DecisionReviewWindowState.AwaitingRequest)
                     return "REVIEW LBW";
                 double remaining = Math.Max(0d, window.RequestDeadline - Time.timeAsDouble);
+                string requestingTeam = window.OriginalDecision == ReviewableDecision.Out
+                    ? matchFlow.CurrentBattingTeamId : matchFlow.CurrentBowlingTeamId;
                 int creditsLeft = EnsureReviewServices()
-                    ? credits.ReviewsRemaining(matchFlow.CurrentBattingTeamId) : 0;
-                return "REVIEW LBW  " + matchFlow.CurrentBattingTeamId + "  " +
+                    ? credits.ReviewsRemaining(requestingTeam) : 0;
+                return "REVIEW LBW  " + requestingTeam + "  " +
                     Math.Ceiling(remaining) + "s  (" + creditsLeft + ")";
             }
         }
@@ -59,14 +67,27 @@ namespace IPLLegends.Presentation
         {
             if (window == null || window.State != DecisionReviewWindowState.AwaitingRequest) return;
             if (!window.TryExpire(Time.timeAsDouble)) return;
-            bool scored = umpireController != null && umpireController.SubmitLBW();
-            Publish(scored ? "Review window expired; original LBW out decision stands." :
+            bool scored = umpireController != null &&
+                (window.OriginalDecision == ReviewableDecision.Out
+                    ? umpireController.SubmitLBW()
+                    : umpireController.SubmitDot());
+            string originalCall = window.OriginalDecision == ReviewableDecision.Out
+                ? "original LBW out decision stands." : "original LBW not-out decision stands.";
+            Publish(scored ? "Review window expired; " + originalCall :
                 "Review window expired. " + (umpireController != null ? umpireController.LastMessage : "Umpire controller is missing."));
         }
 
-        public bool TryOpenLbwOutReviewWindow(out string error)
+        public bool TryOpenLbwOutReviewWindow(out string error) =>
+            TryOpenLbwReviewWindow(ReviewableDecision.Out, out error);
+
+        public bool TryOpenLbwNotOutReviewWindow(out string error) =>
+            TryOpenLbwReviewWindow(ReviewableDecision.NotOut, out error);
+
+        public bool TryOpenLbwReviewWindow(ReviewableDecision originalDecision, out string error)
         {
             error = null;
+            if (!Enum.IsDefined(typeof(ReviewableDecision), originalDecision))
+                return Reject("The LBW review decision is invalid.", out error);
             if (matchFlow == null || evidenceAdapter == null || lbwEvidenceSensor == null ||
                 umpireController == null || scoringBridge == null)
                 return Reject("The LBW review flow is not fully connected.", out error);
@@ -82,28 +103,48 @@ namespace IPLLegends.Presentation
                                    window.State == DecisionReviewWindowState.AwaitingEvidence))
                 return Reject("A review window is already active for this delivery.", out error);
 
-            if (!window.TryOpen(matchFlow.ActiveDeliveryId, ReviewableDecision.Out,
+            if (originalDecision == ReviewableDecision.NotOut)
+            {
+                if (!lbwEvidenceSensor.TryBuildEvidence(out LbwReviewEvidence evidence, out error))
+                    return Reject(error ?? "LBW evidence is incomplete; the review was not opened.", out error);
+                if (evidence.isNoBall || evidence.isWide)
+                    return Reject("The bowling team cannot challenge LBW on a no-ball or wide.", out error);
+            }
+
+            if (!window.TryOpen(matchFlow.ActiveDeliveryId, originalDecision,
                     Time.timeAsDouble, out error))
                 return false;
-            Publish("LBW out is provisional. Batting team has " + requestWindowSeconds +
-                " seconds to request a review.");
+            string eligibleTeam = originalDecision == ReviewableDecision.Out
+                ? matchFlow.CurrentBattingTeamId : matchFlow.CurrentBowlingTeamId;
+            string call = originalDecision == ReviewableDecision.Out ? "LBW out" : "LBW not out";
+            Publish(call + " is provisional. " + eligibleTeam + " has " +
+                requestWindowSeconds + " seconds to request a review.");
             return true;
         }
 
         public bool TryRequestReviewForBattingTeam(out string error)
         {
+            if (window == null || window.OriginalDecision != ReviewableDecision.Out)
+                return Reject("The batting team cannot review this LBW decision.", out error);
+            return TryRequestReviewForEligibleTeam(out error);
+        }
+
+        public bool TryRequestReviewForEligibleTeam(out string error)
+        {
             error = null;
-            if (!CanRequestForBattingTeam)
-                return Reject("The batting team has no eligible review request available.", out error);
+            if (!CanRequestForEligibleTeam)
+                return Reject("The eligible team has no review request available.", out error);
             string deliveryId = matchFlow.ActiveDeliveryId;
-            string battingTeamId = matchFlow.CurrentBattingTeamId;
+            string requestingTeam = window.OriginalDecision == ReviewableDecision.Out
+                ? matchFlow.CurrentBattingTeamId : matchFlow.CurrentBowlingTeamId;
+            ReviewableDecision originalDecision = window.OriginalDecision;
             if (!lbwEvidenceSensor.TryBuildEvidence(out LbwReviewEvidence evidence, out error))
                 return Reject(error ?? "LBW evidence is incomplete; the request was not submitted.", out error);
-            if (!window.TryRequest(deliveryId, battingTeamId, Time.timeAsDouble, out error))
+            if (!window.TryRequest(deliveryId, requestingTeam, Time.timeAsDouble, out error))
                 return Reject(error, out error);
 
             if (!LbwReviewEvidenceResolver.TryResolve(deliveryId, matchFlow.ActiveStrikerId,
-                    WicketKind.LBW, ReviewableDecision.Out, evidence,
+                    WicketKind.LBW, originalDecision, evidence,
                     out ReviewEvidenceResolution evidenceResolution, out error))
                 evidenceResolution = ReviewEvidenceResolution.Inconclusive;
 

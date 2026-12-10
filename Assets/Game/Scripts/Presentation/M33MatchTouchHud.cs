@@ -32,6 +32,7 @@ namespace IPLLegends.Presentation
         private bool runHeld;
         private Button[] dismissalButtons;
         private Button reviewButton;
+        private Button notOutReviewButton;
         private GameObject nextBatterButton;
         private GameObject nextBowlerButton;
         private int replacementBatterNumber = 3;
@@ -179,6 +180,9 @@ namespace IPLLegends.Presentation
             reviewButton = AddButton("REVIEW LBW", umpireGroup.transform,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -336f), new Vector2(340f, 58f), RequestLbwReview);
+            notOutReviewButton = AddButton("LBW NOT OUT  •  REVIEW", umpireGroup.transform,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -402f), new Vector2(380f, 52f), BeginLbwNotOutReview);
             RefreshReviewControls();
 
             umpireStatusLabel = MakeText("UmpireStatus", umpireGroup.transform, new Vector2(0.5f, 0f),
@@ -281,9 +285,17 @@ namespace IPLLegends.Presentation
             RefreshReviewControls();
         }
 
+        private void BeginLbwNotOutReview()
+        {
+            if (!reviewController.TryOpenLbwNotOutReviewWindow(out string error) &&
+                umpireStatusLabel != null)
+                umpireStatusLabel.text = "Not recorded: " + error;
+            RefreshReviewControls();
+        }
+
         private void RequestLbwReview()
         {
-            if (!reviewController.TryRequestReviewForBattingTeam(out string error) &&
+            if (!reviewController.TryRequestReviewForEligibleTeam(out string error) &&
                 umpireStatusLabel != null)
                 umpireStatusLabel.text = "Not recorded: " + error;
             RefreshReviewControls();
@@ -294,7 +306,7 @@ namespace IPLLegends.Presentation
             if (reviewController == null || reviewButton == null) return;
             bool reviewOpen = reviewController.IsReviewWindowOpen;
             reviewButton.gameObject.SetActive(reviewOpen);
-            reviewButton.interactable = reviewOpen && reviewController.CanRequestForBattingTeam;
+            reviewButton.interactable = reviewOpen && reviewController.CanRequestForEligibleTeam;
             Text label = reviewButton.GetComponentInChildren<Text>();
             if (label != null) label.text = reviewController.ReviewButtonLabel;
             if (umpireGroup != null)
@@ -308,10 +320,12 @@ namespace IPLLegends.Presentation
 
         private void RefreshDismissalControls()
         {
-            if (dismissalButtons == null) return;
             bool canDismiss = umpireController != null && umpireController.CanSubmitNonFieldingDismissal;
-            for (int i = 0; i < dismissalButtons.Length; i++)
-                if (dismissalButtons[i] != null) dismissalButtons[i].interactable = canDismiss;
+            if (dismissalButtons != null)
+                for (int i = 0; i < dismissalButtons.Length; i++)
+                    if (dismissalButtons[i] != null) dismissalButtons[i].interactable = canDismiss;
+            if (notOutReviewButton != null)
+                notOutReviewButton.interactable = canDismiss;
         }
 
         private void SelectNextBatter()

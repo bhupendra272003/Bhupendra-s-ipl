@@ -1,14 +1,14 @@
-name: BHUPENDRA IPL LEGENDS M105 LBW review flow
+name: BHUPENDRA IPL LEGENDS M106 LBW not-out review flow
 on:
   workflow_dispatch:
   pull_request:
     branches:
-      - feature/m104-lbw-scene-sensor
+      - feature/m105-lbw-review-flow
 permissions:
   contents: read
   checks: write
 concurrency:
-  group: bhupendra-ipl-legends-m105-lbw-review-flow
+  group: bhupendra-ipl-legends-m106-lbw-not-out-review
   cancel-in-progress: true
 jobs:
   editmode:
@@ -54,11 +54,32 @@ jobs:
               sys.exit(f"{len(failed)} LBW request-policy test(s) failed.")
           print(f"Passed {len(tests)} LBW request-policy tests.")
           PY
+      - name: Require bowling-team NotOut review regression
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          result = Path("artifacts/editmode-results.xml")
+          root = ET.parse(result).getroot()
+          cases = [node for node in root.iter() if node.tag in ("test-case", "testcase")]
+          tests = [node for node in cases
+                   if "BowlingTeamCanReviewNotOutAndOverturnToLbwOut" in node.attrib.get("fullname", "")
+                   or "BowlingTeamCanReviewNotOutAndOverturnToLbwOut" in node.attrib.get("name", "")]
+          failed = [node for node in tests
+                    if node.attrib.get("result") == "Failed"
+                    or node.attrib.get("success") == "False"]
+          if len(tests) != 1 or failed:
+              sys.exit(f"Expected the bowling-team NotOut review test to pass exactly once; found {len(tests)}, failed {len(failed)}.")
+          print("Passed bowling-team NotOut review regression.")
+          PY
       - name: Upload Unity EditMode diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: BHUPENDRA-IPL-LEGENDS-M105-editmode-tests
+          name: BHUPENDRA-IPL-LEGENDS-M106-editmode-tests
           path: artifacts
           if-no-files-found: warn
           retention-days: 14
@@ -109,7 +130,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: BHUPENDRA-IPL-LEGENDS-M105-playmode-tests
+          name: BHUPENDRA-IPL-LEGENDS-M106-playmode-tests
           path: artifacts
           if-no-files-found: warn
           retention-days: 14

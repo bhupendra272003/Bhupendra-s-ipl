@@ -36,6 +36,7 @@ namespace IPLLegends.Rules
 
         public DecisionReviewWindowState State { get; private set; }
         public string ActiveDeliveryId => activeDeliveryId;
+        public ReviewableDecision OriginalDecision => originalDecision;
         public double RequestDeadline => openedAt + requestWindowSeconds;
 
         public DecisionReviewWindowService(DecisionReviewService credits, int requestWindowSeconds)

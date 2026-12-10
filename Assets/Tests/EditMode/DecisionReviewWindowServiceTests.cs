@@ -24,6 +24,25 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void BowlingTeamCanReviewNotOutAndOverturnToLbwOut()
+        {
+            var credits = new DecisionReviewService("home", "away", 1, 2);
+            var window = new DecisionReviewWindowService(credits, 15);
+            string error;
+
+            Assert.IsTrue(window.TryOpen("delivery-1", ReviewableDecision.NotOut, 10d, out error));
+            Assert.AreEqual(ReviewableDecision.NotOut, window.OriginalDecision);
+            Assert.IsTrue(window.TryRequest("delivery-1", "away", 12d, out error));
+            Assert.IsTrue(window.TryResolve("delivery-1", ReviewEvidenceResolution.OverturnsDecision,
+                13d, out DecisionReviewWindowResolution resolution, out error));
+
+            Assert.AreEqual("away", resolution.requestingTeamId);
+            Assert.AreEqual(ReviewableDecision.Out, resolution.review.finalDecision);
+            Assert.AreEqual(ReviewResolution.Overturned, resolution.review.resolution);
+            Assert.AreEqual(2, credits.ReviewsRemaining("away"));
+        }
+
+        [Test]
         public void RejectsLateRequestAndExpiresWindowWithoutSpendingCredit()
         {
             var credits = new DecisionReviewService("home", "away", 1, 1);
