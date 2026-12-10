@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using IPLLegends.Players;
 using IPLLegends.Rules;
-using IPLLegends.Players;
-using IPLLegends.Rules;
 using UnityEngine;
 using UnityEngine.Events;
 
