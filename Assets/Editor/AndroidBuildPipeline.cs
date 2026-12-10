@@ -51,12 +51,15 @@ namespace IPLLegends.EditorTools
 
             PlayerSettings.companyName = "BCR GROUP";
             PlayerSettings.productName = "IPL LEGENDS";
-            PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.bcrgroup.ipllegends");
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.bcrgroup.ipllegends");
             PlayerSettings.bundleVersion = "1.0";
             PlayerSettings.Android.bundleVersionCode = 1;
+            // Match the checked-in manifest activity. Unity 6 defaults new projects to GameActivity,
+            // which would otherwise disable the UnityPlayerActivity entry registered below.
+            PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.Activity;
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             EditorUserBuildSettings.buildAppBundle = false;
-            Debug.Log("Android identity: " + PlayerSettings.productName + " | " + PlayerSettings.GetApplicationIdentifier(BuildTargetGroup.Android));
+            Debug.Log("Android identity: " + PlayerSettings.productName + " | " + PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android) + " | entry=" + PlayerSettings.Android.applicationEntry);
 
             string absoluteOutput = Path.GetFullPath(OutputPath);
             Directory.CreateDirectory(Path.GetDirectoryName(absoluteOutput));
