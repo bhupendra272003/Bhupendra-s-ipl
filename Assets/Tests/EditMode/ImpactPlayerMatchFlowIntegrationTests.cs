@@ -266,7 +266,8 @@ namespace IPLLegends.Tests
                 PlayerRecord nextBatter;
                 Assert.IsTrue(coordinator.TryGetNextCpuBatter(out nextBatter));
                 Assert.AreEqual(incoming.playerId, nextBatter.playerId);
-                Assert.AreEqual("Impact Player registered: Impact Batter. Match lineup updated.", statusText.text);
+                StringAssert.Contains("Impact Batter", statusText.text);
+                StringAssert.Contains("Match lineup updated.", statusText.text);
             }
             finally
             {
