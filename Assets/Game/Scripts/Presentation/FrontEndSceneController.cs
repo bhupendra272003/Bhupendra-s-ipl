@@ -62,7 +62,7 @@ namespace IPLLegends.Presentation
             GUILayout.BeginArea(new Rect((Screen.width-w)/2, 14, w, Screen.height-28), GUI.skin.box);
             scroll = GUILayout.BeginScrollView(scroll);
             GUILayout.Space(12);
-            GUILayout.Label("IPL LEGENDS", new GUIStyle(GUI.skin.label) { fontSize=30, fontStyle=FontStyle.Bold, alignment=TextAnchor.MiddleCenter });
+            GUILayout.Label("BHUPENDRA IPL LEGENDS", new GUIStyle(GUI.skin.label) { fontSize=30, fontStyle=FontStyle.Bold, alignment=TextAnchor.MiddleCenter });
             GUILayout.Label("OFFLINE CRICKET FRANCHISE SIMULATOR", new GUIStyle(GUI.skin.label) { alignment=TextAnchor.MiddleCenter });
             GUILayout.Space(20);
             string page = SceneManager.GetActiveScene().name;
