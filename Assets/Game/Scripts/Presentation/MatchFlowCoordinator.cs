@@ -653,7 +653,9 @@ namespace IPLLegends.Presentation
                 return false;
 
             List<PlayerRecord> activeXI = battingSide ? activeBattingXI : activeBowlingXI;
-            if (!TeamStateMatchesActiveXI(teamState, activeXI))
+            List<PlayerRecord> opposingXI = battingSide ? activeBowlingXI : activeBattingXI;
+            if (!TeamStateMatchesActiveXI(teamState, activeXI) ||
+                FindPlayer(opposingXI, request.incomingPlayer != null ? request.incomingPlayer.playerId : null) != null)
                 return false;
 
             InningsSnapshot score = matchSession.CurrentScore;
