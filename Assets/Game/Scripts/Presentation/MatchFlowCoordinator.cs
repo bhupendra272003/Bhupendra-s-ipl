@@ -63,6 +63,7 @@ namespace IPLLegends.Presentation
         private string lastStatus = "Ready";
         private string activeDeliveryId;
         private List<PlayerRecord> activeBattingXI;
+        private ImpactPlayerMatchTeamStates impactPlayerMatchStates;
         private List<PlayerRecord> activeBowlingXI;
         private readonly HashSet<string> usedBatters = new HashSet<string>(StringComparer.Ordinal);
 
@@ -87,6 +88,7 @@ namespace IPLLegends.Presentation
         public InningsSnapshot Score => matchSession != null ? matchSession.CurrentScore : default;
         public PlayerPerformanceLedger Performance => performanceLedger;
         public MatchSessionCoordinator Session => matchSession;
+        public ImpactPlayerMatchTeamStates ImpactPlayerStates => impactPlayerMatchStates;
         public bool RunIntent => runIntent;
 
         /// <summary>
@@ -505,6 +507,8 @@ namespace IPLLegends.Presentation
             string previousBattingTeam = battingTeam;
             battingTeam = bowlingTeam;
             bowlingTeam = previousBattingTeam;
+            if (impactPlayerMatchStates != null && !impactPlayerMatchStates.BeginSecondInnings())
+                throw new InvalidOperationException("Impact Player state could not advance to innings two.");
             string previousBattingTeamName = battingTeamDisplayName;
             battingTeamDisplayName = bowlingTeamDisplayName;
             bowlingTeamDisplayName = previousBattingTeamName;
@@ -647,6 +651,13 @@ namespace IPLLegends.Presentation
                 request.oversPerSide != inningsOvers)
                 return false;
 
+            if (impactPlayerMatchStates != null)
+            {
+                ImpactPlayerTeamState managed;
+                if (impactPlayerMatchStates.activeInningsNumber != activeInningsNumber ||
+                    !impactPlayerMatchStates.TryGetTeamState(teamState.teamId, out managed) || !ReferenceEquals(managed, teamState))
+                    return false;
+            }
             bool battingSide = teamState.teamId == battingTeam;
             bool bowlingSide = teamState.teamId == bowlingTeam;
             if ((!battingSide && !bowlingSide) || teamState.isBattingTeam != battingSide)

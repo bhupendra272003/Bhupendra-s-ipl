@@ -275,6 +275,53 @@ namespace IPLLegends.Tests
             }
         }
 
+        [Test]
+        public void ImpactPlayerMatchStatesRetainUsageAndSwapBattingTeamForTheChase()
+        {
+            var firstXI = CreateXI("home", PlayerRole.Batter);
+            var secondXI = CreateXI("away", PlayerRole.Bowler);
+            var incoming = new PlayerRecord { playerId = "home-impact-persisted", displayName = "Home Impact",
+                countryCode = "IND", role = PlayerRole.Batter };
+            var first = CreateTeamState("HOME", true, firstXI, incoming.playerId);
+            var second = CreateTeamState("AWAY", false, secondXI, "away-impact");
+            var states = new ImpactPlayerMatchTeamStates();
+            Assert.IsTrue(states.Configure(first, second, "HOME", "AWAY", first.playingXIPlayerIds, second.playingXIPlayerIds));
+            var request = new ImpactPlayerRequest { incomingPlayer = incoming, replacedPlayerId = "home-2",
+                window = ImpactSubstitutionWindow.StartOfInnings, inningsNumber = 1, currentOverNumber = 0, oversPerSide = 20 };
+            ImpactPlayerDecision decision;
+            Assert.IsTrue(ImpactPlayerSubstitutionService.Apply(new ImpactPlayerRuleset(), first, request, out decision), decision.reason);
+            Assert.IsTrue(states.BeginSecondInnings());
+            Assert.IsFalse(first.isBattingTeam); Assert.IsTrue(second.isBattingTeam);
+            Assert.AreEqual(1, first.impactPlayersUsed);
+            CollectionAssert.Contains(first.usedSubstituteIds, incoming.playerId);
+            CollectionAssert.Contains(first.replacedPlayerIds, "home-2");
+            Assert.IsFalse(states.BeginSecondInnings());
+        }
+
+        [Test]
+        public void MatchFlowOwnsBothImpactPlayerStatesAndRejectsUnmanagedState()
+        {
+            var root = new GameObject("ImpactPlayerTwoInningsStateTest");
+            try
+            {
+                var coordinator = root.AddComponent<MatchFlowCoordinator>();
+                var battingXI = CreateXI("home", PlayerRole.Batter);
+                var bowlingXI = CreateXI("away", PlayerRole.Bowler);
+                Assert.IsTrue(coordinator.ConfigureMatchBootstrap(CreateBootstrap(battingXI, bowlingXI)));
+                var first = CreateTeamState("HOME", false, battingXI, "home-impact");
+                var second = CreateTeamState("AWAY", true, bowlingXI, "away-impact");
+                Assert.IsTrue(coordinator.ConfigureImpactPlayerTeamStates(first, second));
+                ImpactPlayerTeamState managed;
+                Assert.IsTrue(coordinator.TryGetImpactPlayerTeamState("HOME", out managed));
+                Assert.AreSame(first, managed); Assert.IsTrue(first.isBattingTeam); Assert.IsFalse(second.isBattingTeam);
+                var unmanaged = CreateTeamState("HOME", true, battingXI, "home-other-impact");
+                Assert.IsFalse(coordinator.TryApplyImpactPlayerSubstitution(new ImpactPlayerRuleset(), unmanaged,
+                    new ImpactPlayerRequest(), out _));
+                Assert.AreEqual(0, unmanaged.impactPlayersUsed);
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
         private static T CreateUiControl<T>(GameObject parent, string name) where T : Component
         {
             var child = new GameObject(name, typeof(RectTransform));
