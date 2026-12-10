@@ -79,9 +79,10 @@ namespace IPLLegends.Tests
             Assert.IsFalse(window.TryResolve("delivery-1", ReviewEvidenceResolution.OverturnsDecision,
                 7d, out ignored, out error));
             Assert.AreEqual(DecisionReviewWindowState.AwaitingEvidence, window.State);
-            Assert.AreEqual(1, window.TryResolve("delivery-1",
-                ReviewEvidenceResolution.ConfirmsDecision, 9d, out ignored, out error)
-                ? ignored.review.reviewsRemaining : 99);
+            Assert.IsTrue(window.TryResolve("delivery-1",
+                ReviewEvidenceResolution.ConfirmsDecision, 9d, out ignored, out error));
+            Assert.AreEqual(ReviewResolution.Upheld, ignored.review.resolution);
+            Assert.AreEqual(0, ignored.review.reviewsRemaining);
         }
 
         [Test]
