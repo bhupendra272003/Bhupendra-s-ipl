@@ -1,7 +1,7 @@
 # M98 — Android application identity and launcher validation
 
 ## User-approved Android identity
-- Application label: IPL LEGENDS
+- Application label: BHUPENDRA IPL LEGENDS
 - Company: BCR GROUP
 - Package ID: com.bcrgroup.ipllegends
 - Version: 1.0 (version code 1)
