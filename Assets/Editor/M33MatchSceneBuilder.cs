@@ -95,6 +95,8 @@ namespace IPLLegends.EditorTools
             Transform batterHead = Marker("BatterHead_Reference", pitch.transform, new Vector3(0f, 1.8f, 8.0f));
             M33DeliveryLegalitySceneSensor legalitySensor =
                 ballObject.AddComponent<M33DeliveryLegalitySceneSensor>();
+            LbwReviewEvidenceSceneSensor lbwReviewSensor =
+                ballObject.AddComponent<LbwReviewEvidenceSceneSensor>();
             SetObject(legalitySensor, "ball", ballObject.transform);
             SetObject(legalitySensor, "batterPlane", batterPlane);
             SetObject(legalitySensor, "batterWaistReference", batterWaist);
@@ -151,10 +153,12 @@ namespace IPLLegends.EditorTools
             bowlerVisual.transform.position = new Vector3(0f, 0f, -10.2f);
             bowlerVisual.AddComponent<CricketPlayerBlockoutRig>().BuildRig();
 
+            Collider strikerPadCollider = striker.transform.Find("LBW_PadImpactProxy").GetComponent<Collider>();
             SetArray(legalitySensor, "batAndBatterColliders", new Object[]
             {
                 battingContact.GetComponent<Collider>(),
                 striker.GetComponentInChildren<Collider>(),
+                strikerPadCollider,
                 nonStriker.GetComponentInChildren<Collider>()
             });
 
@@ -372,6 +376,14 @@ namespace IPLLegends.EditorTools
             SetObject(touchHud, "umpireController", umpireController);
 
             SetObject(adapter, "matchFlow", matchFlow);
+            SetObject(lbwReviewSensor, "matchFlow", matchFlow);
+            SetObject(lbwReviewSensor, "evidenceAdapter", adapter);
+            SetObject(lbwReviewSensor, "legalitySensor", legalitySensor);
+            SetObject(lbwReviewSensor, "inputRouter", inputRouter);
+            SetObject(lbwReviewSensor, "strikerWicket", strikerWicket);
+            SetObject(lbwReviewSensor, "batCollider", battingContact.GetComponent<Collider>());
+            SetObject(lbwReviewSensor, "strikerPadCollider", strikerPadCollider);
+            SetLayerMask(lbwReviewSensor, "groundLayers", 1 << groundLayer);
 
             GameObject unifiedObject = new GameObject("UnifiedMatchSceneEvidenceController");
             unifiedObject.transform.SetParent(systems.transform, false);
@@ -658,6 +670,9 @@ namespace IPLLegends.EditorTools
             SetLayerMask(ground, "groundLayers", 1 << groundLayer);
             GameObject foot = CreatePrimitive(label + "_GroundingFoot", PrimitiveType.Cube, root.transform,
                 new Vector3(0f, 0.08f, 0f), new Vector3(0.28f, 0.16f, 0.42f), DefaultLayer);
+            if (id == "batter_01")
+                CreatePrimitive("LBW_PadImpactProxy", PrimitiveType.Cube, root.transform,
+                    new Vector3(0f, 0.50f, 0f), new Vector3(0.52f, 0.90f, 0.22f), DefaultLayer);
             BatterGroundingIdentity identity = root.AddComponent<BatterGroundingIdentity>();
             SetPrivateString(identity, "batterId", id);
             SetObject(identity, "groundContact", ground);
