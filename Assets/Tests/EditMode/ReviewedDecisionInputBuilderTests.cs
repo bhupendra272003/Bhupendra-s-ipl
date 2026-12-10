@@ -50,6 +50,40 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void PreservesNoBallCallWhenReviewedDismissalBecomesNotOut()
+        {
+            var resolution = Create("delivery-1", ReviewableDecision.Out,
+                ReviewableDecision.NotOut, ReviewResolution.Overturned);
+            DeliveryAdjudicationInput input = ReviewedDecisionInputBuilder.Build(
+                resolution, "delivery-1", "striker", "bowler", DeliveryCall.NoBall,
+                0, WicketKind.None);
+            Assert.AreEqual(DeliveryCall.NoBall, input.call);
+            Assert.IsFalse(input.isWicket);
+        }
+
+        [Test]
+        public void PreservesWideCallWhenReviewedDismissalBecomesNotOut()
+        {
+            var resolution = Create("delivery-1", ReviewableDecision.Out,
+                ReviewableDecision.NotOut, ReviewResolution.Overturned);
+            DeliveryAdjudicationInput input = ReviewedDecisionInputBuilder.Build(
+                resolution, "delivery-1", "striker", "bowler", DeliveryCall.Wide,
+                0, WicketKind.None);
+            Assert.AreEqual(DeliveryCall.Wide, input.call);
+            Assert.IsFalse(input.isWicket);
+        }
+
+        [Test]
+        public void RejectsOutOnAnIllegalDeliveryCall()
+        {
+            var resolution = Create("delivery-1", ReviewableDecision.NotOut,
+                ReviewableDecision.Out, ReviewResolution.Overturned);
+            Assert.Throws<ArgumentException>(() => ReviewedDecisionInputBuilder.Build(
+                resolution, "delivery-1", "striker", "bowler", DeliveryCall.NoBall,
+                0, WicketKind.LBW));
+        }
+
+        [Test]
         public void RejectsResolutionForStaleDelivery()
         {
             var resolution = Create("delivery-1", ReviewableDecision.Out,
