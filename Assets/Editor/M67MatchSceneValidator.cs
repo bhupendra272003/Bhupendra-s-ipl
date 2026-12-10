@@ -65,6 +65,8 @@ namespace IPLLegends.EditorTools
             var warnings = new List<string>();
 
             Require<MatchFlowCoordinator>(scene, errors);
+            Require<ImpactPlayerSelectionPanel>(scene, errors);
+            Require<ImpactPlayerMatchBridge>(scene, errors);
             Require<MatchCommentaryPresenter>(scene, errors);
             Require<CommentarySpeechController>(scene, errors);
             Require<IPLLegends.Persistence.CareerMatchAutosaveController>(scene, errors);
@@ -138,6 +140,25 @@ namespace IPLLegends.EditorTools
             M33MatchTouchHud matchHud = FindAll<M33MatchTouchHud>(scene).FirstOrDefault();
             if (matchHud != null)
                 RequireReference(matchHud, "reviewController", errors);
+
+            ImpactPlayerSelectionPanel impactPanel =
+                FindAll<ImpactPlayerSelectionPanel>(scene).FirstOrDefault();
+            if (impactPanel != null)
+            {
+                RequireReference(impactPanel, "incomingPlayerDropdown", errors);
+                RequireReference(impactPanel, "replacedPlayerDropdown", errors);
+                RequireReference(impactPanel, "applyButton", errors);
+                RequireReference(impactPanel, "eligibilityText", errors);
+                RequireReference(impactPanel, "statusText", errors);
+            }
+
+            ImpactPlayerMatchBridge impactBridge =
+                FindAll<ImpactPlayerMatchBridge>(scene).FirstOrDefault();
+            if (impactBridge != null)
+            {
+                RequireReference(impactBridge, "selectionPanel", errors);
+                RequireReference(impactBridge, "matchFlowCoordinator", errors);
+            }
 
             MatchFlowCoordinator flow = FindAll<MatchFlowCoordinator>(scene).FirstOrDefault();
             if (flow != null)
