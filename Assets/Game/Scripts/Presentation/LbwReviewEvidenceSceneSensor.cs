@@ -163,6 +163,7 @@ namespace IPLLegends.Presentation
                 strikerId = matchFlow.ActiveStrikerId,
                 deliveryLegalityKnown = true,
                 isNoBall = legality.status == M33LegalityResolutionStatus.NoBall,
+                isWide = legality.status == M33LegalityResolutionStatus.Wide,
                 trackingAvailable = trackingAvailable,
                 trackingConfidence = trackingAvailable ? calibratedTrackingConfidence : 0d,
                 ballPitchedOutsideLeg = ballPitchedOutsideLeg,
