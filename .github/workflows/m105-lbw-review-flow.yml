@@ -115,6 +115,7 @@ jobs:
           required = (
               "MatchFlowAtomicallyReplacesAnUnusedBatterAtInningsStart",
               "MatchFlowRejectsRosterMismatchBeforeMutatingImpactPlayerState",
+              "ImpactBowlerCanReplaceCurrentBowlerAtOverBreakAndStartFreshQuota",
               "SelectionPanelCommitsThroughBridgeIntoTheLiveMatchCoordinator",
               "BowlerCanBeCompletedBeforeBatterAtCombinedEndOfOverStoppage",
           )
@@ -128,7 +129,7 @@ jobs:
                         or node.attrib.get("success") == "False"]
               if len(tests) != 1 or failed:
                   sys.exit(f"Expected Impact Player regression {required_name} to pass exactly once; found {len(tests)}, failed {len(failed)}.")
-          print("Passed four Impact Player match-flow integration regressions.")
+          print("Passed five Impact Player match-flow integration regressions.")
           PY
       - name: Upload Unity EditMode diagnostics
         if: always()
