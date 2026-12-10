@@ -17,6 +17,7 @@ namespace IPLLegends.Presentation
     public sealed class ImpactPlayerMatchBridge : MonoBehaviour
     {
         [SerializeField] private ImpactPlayerSelectionPanel selectionPanel;
+        [SerializeField] private MatchFlowCoordinator matchFlowCoordinator;
         [SerializeField] private ImpactPlayerLineupUnityEvent onLineupReplacementRequested =
             new ImpactPlayerLineupUnityEvent();
 
@@ -24,24 +25,55 @@ namespace IPLLegends.Presentation
 
         private void OnEnable()
         {
-            if (selectionPanel != null)
-                selectionPanel.SubstitutionApplied += HandleSubstitutionApplied;
+            AttachSelectionPanel();
         }
 
         private void OnDisable()
         {
-            if (selectionPanel != null)
-                selectionPanel.SubstitutionApplied -= HandleSubstitutionApplied;
+            DetachSelectionPanel();
         }
 
         public void SetSelectionPanel(ImpactPlayerSelectionPanel panel)
         {
             if (selectionPanel == panel) return;
-            if (isActiveAndEnabled && selectionPanel != null)
-                selectionPanel.SubstitutionApplied -= HandleSubstitutionApplied;
+            DetachSelectionPanel();
             selectionPanel = panel;
-            if (isActiveAndEnabled && selectionPanel != null)
-                selectionPanel.SubstitutionApplied += HandleSubstitutionApplied;
+            if (isActiveAndEnabled) AttachSelectionPanel();
+        }
+
+        public void SetMatchFlowCoordinator(MatchFlowCoordinator coordinator)
+        {
+            if (matchFlowCoordinator == coordinator) return;
+            matchFlowCoordinator = coordinator;
+            if (isActiveAndEnabled) AttachSelectionPanel();
+        }
+
+        private void AttachSelectionPanel()
+        {
+            if (selectionPanel == null) return;
+            selectionPanel.SubstitutionApplied -= HandleSubstitutionApplied;
+            selectionPanel.SubstitutionApplied += HandleSubstitutionApplied;
+            selectionPanel.MatchFlowCommitter = matchFlowCoordinator != null
+                ? CommitToMatchFlow : null;
+        }
+
+        private void DetachSelectionPanel()
+        {
+            if (selectionPanel == null) return;
+            selectionPanel.SubstitutionApplied -= HandleSubstitutionApplied;
+            if (selectionPanel.MatchFlowCommitter == (ImpactPlayerSelectionPanel.MatchFlowSubstitutionCommitter)CommitToMatchFlow)
+                selectionPanel.MatchFlowCommitter = null;
+        }
+
+        private bool CommitToMatchFlow(ImpactPlayerRuleset rules, ImpactPlayerTeamState state,
+            ImpactPlayerRequest request, out ImpactPlayerDecision decision)
+        {
+            if (matchFlowCoordinator == null)
+            {
+                decision = new ImpactPlayerDecision { isAllowed = false, reason = "Match-flow coordinator is not assigned." };
+                return false;
+            }
+            return matchFlowCoordinator.TryApplyImpactPlayerSubstitution(rules, state, request, out decision);
         }
 
         private void HandleSubstitutionApplied(PlayerRecord incoming, string replacedPlayerId,
