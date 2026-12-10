@@ -10,6 +10,7 @@ namespace IPLLegends.Rules
         public string strikerId;
         public bool deliveryLegalityKnown;
         public bool isNoBall;
+        public bool isWide;
         public bool trackingAvailable;
         public double trackingConfidence;
         public bool ballPitchedOutsideLeg;
@@ -51,8 +52,8 @@ namespace IPLLegends.Rules
             if (!evidence.deliveryLegalityKnown)
                 return Reject("Delivery legality must be known before an LBW review can be resolved.", out error);
 
-            // A no-ball cannot produce an LBW dismissal, regardless of the tracking path.
-            if (evidence.isNoBall)
+            // No-balls and wides cannot produce an LBW dismissal, regardless of tracking.
+            if (evidence.isNoBall || evidence.isWide)
             {
                 resolution = originalDecision == ReviewableDecision.NotOut
                     ? ReviewEvidenceResolution.ConfirmsDecision
