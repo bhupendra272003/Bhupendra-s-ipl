@@ -1,4 +1,4 @@
-name: BHUPENDRA IPL LEGENDS M112 Impact Player integration validation
+name: BHUPENDRA IPL LEGENDS M113 Impact Player guard regression
 on:
   workflow_dispatch:
   pull_request:
@@ -8,11 +8,12 @@ on:
       - feature/m109-impact-player-matchflow
       - feature/m110-impact-player-innings-state
       - feature/m111-impact-player-scene-wiring
+      - feature/m112-impact-player-integration-validation
 permissions:
   contents: read
   checks: write
 concurrency:
-  group: bhupendra-ipl-legends-m112-impact-player-integration-validation
+  group: bhupendra-ipl-legends-m113-impact-player-guard-regression
   cancel-in-progress: true
 jobs:
   editmode:
@@ -125,6 +126,7 @@ jobs:
               "ImpactPlayerMatchStatesRetainUsageAndSwapBattingTeamForTheChase",
               "MatchFlowOwnsBothImpactPlayerStatesAndRejectsUnmanagedState",
               "SceneBridgeConfiguresPickerAndRoutesCommitsThroughMatchFlow",
+              "SceneBridgeFailsClosedForUnmanagedImpactPlayerStateAndCanRecover",
           )
           cases = [node for node in root.iter() if node.tag in ("test-case", "testcase")]
           for required_name in required:
@@ -142,7 +144,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: BHUPENDRA-IPL-LEGENDS-M112-editmode-tests
+          name: BHUPENDRA-IPL-LEGENDS-M113-editmode-tests
           path: artifacts
           if-no-files-found: warn
           retention-days: 14
@@ -214,7 +216,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: BHUPENDRA-IPL-LEGENDS-M112-playmode-tests
+          name: BHUPENDRA-IPL-LEGENDS-M113-playmode-tests
           path: artifacts
           if-no-files-found: warn
           retention-days: 14
