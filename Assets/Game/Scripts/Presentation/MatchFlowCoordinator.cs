@@ -487,7 +487,10 @@ namespace IPLLegends.Presentation
         {
             if (matchSession == null || sessionBridge == null ||
                 matchSession.Phase != MatchSessionPhase.FirstInningsAwaitingClose ||
-                flow.State != MatchFlowState.InningsComplete)
+                flow.State != MatchFlowState.InningsComplete ||
+                (impactPlayerMatchStates != null &&
+                 (!impactPlayerMatchStates.IsConfigured || impactPlayerMatchStates.activeInningsNumber != 1 ||
+                  activeInningsNumber != impactPlayerMatchStates.activeInningsNumber)))
                 return false;
             if (string.IsNullOrWhiteSpace(nextStrikerId) || string.IsNullOrWhiteSpace(nextNonStrikerId) ||
                 string.IsNullOrWhiteSpace(nextBowlerId) || nextStrikerId == nextNonStrikerId)
