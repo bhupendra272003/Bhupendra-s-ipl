@@ -137,8 +137,9 @@ namespace IPLLegends.Presentation
                 !string.Equals(legality.deliveryId, activeId, StringComparison.Ordinal))
                 return Reject("Delivery legality is incomplete or stale.", out error);
 
+            bool pathHitsWickets = false;
             bool trackingAvailable = hasBounce && hasPadImpact &&
-                TryProjectToWicketPlane(out bool pathHitsWickets);
+                TryProjectToWicketPlane(out pathHitsWickets);
             bool ballPitchedOutsideLeg = false;
             bool impactOutsideLeg = false;
             bool impactOutsideOff = false;
