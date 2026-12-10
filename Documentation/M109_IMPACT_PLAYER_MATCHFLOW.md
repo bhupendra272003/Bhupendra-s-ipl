@@ -2,7 +2,7 @@
 
 The selection panel can now commit through `ImpactPlayerMatchBridge` into the live `MatchFlowCoordinator`. The coordinator rechecks the rules and stoppage, verifies the supplied team XI matches the active match XI, then updates both the season match state and the active XI in one operation.
 
-The integration supports the start of an innings, an eligible fall-of-wicket or retirement window, and end-of-over substitution. It preserves the XI slot, refreshes batter/bowler tuning and fielding assignments, rejects stale team rosters and active-batter replacement, and lets an Impact Player replace the current bowler only at an over break when that player is bowling-capable. At a combined wicket and over break, the flow can complete the bowler change first and still wait for the replacement batter.
+The integration supports the start of an innings, an eligible fall-of-wicket or retirement window, and end-of-over substitution. A bowling-capable Impact Player may replace the opening bowler before the first delivery or take over from the current bowler at an over break. It preserves the XI slot, refreshes batter/bowler tuning and fielding assignments, rejects stale team rosters and active-batter replacement, and lets an Impact Player replace the current bowler only at an over break when that player is bowling-capable. At a combined wicket and over break, the flow can complete the bowler change first and still wait for the replacement batter.
 
 ## Scene setup
 
@@ -15,7 +15,7 @@ If no match coordinator is assigned, the panel retains its earlier rules-only be
 
 ## Automated coverage
 
-EditMode tests cover a successful batting-XI replacement, stale-roster rejection without partial mutation, selection-panel-to-bridge-to-match-coordinator flow, a new bowler's fresh quota after replacing the current bowler at an over break, and bowler-first completion at a combined end-of-over wicket stoppage. Unity CI requires all five regressions.
+EditMode tests cover a successful batting-XI replacement, stale-roster rejection without partial mutation, selection-panel-to-bridge-to-match-coordinator flow, a new bowler's fresh quota after replacing the current bowler at an over break, and bowler-first completion at a combined end-of-over wicket stoppage. Unity CI requires all six regressions.
 
 ## Validation boundary
 
