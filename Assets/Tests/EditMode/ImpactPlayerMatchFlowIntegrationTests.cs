@@ -373,6 +373,71 @@ namespace IPLLegends.Tests
             }
         }
 
+        [Test]
+        public void SceneBridgeFailsClosedForUnmanagedImpactPlayerStateAndCanRecover()
+        {
+            var root = new GameObject("ImpactPlayerSceneBridgeFailClosedTest");
+            try
+            {
+                var coordinator = root.AddComponent<MatchFlowCoordinator>();
+                List<PlayerRecord> battingXI = CreateXI("home", PlayerRole.Batter);
+                List<PlayerRecord> bowlingXI = CreateXI("away", PlayerRole.Bowler);
+                Assert.IsTrue(coordinator.ConfigureMatchBootstrap(CreateBootstrap(battingXI, bowlingXI)));
+
+                PlayerRecord nominated = new PlayerRecord
+                {
+                    playerId = "home-impact-guard",
+                    displayName = "Impact Guard",
+                    countryCode = "IND",
+                    role = PlayerRole.Batter
+                };
+                var roster = new List<PlayerRecord>(battingXI) { nominated };
+                ImpactPlayerTeamState managed = CreateTeamState("HOME", true, battingXI, nominated.playerId);
+                ImpactPlayerTeamState away = CreateTeamState("AWAY", false, bowlingXI, "away-impact-guard");
+                Assert.IsTrue(coordinator.ConfigureImpactPlayerTeamStates(managed, away));
+
+                var incomingDropdown = CreateUiControl<UnityEngine.UI.Dropdown>(root, "GuardIncomingDropdown");
+                var replacedDropdown = CreateUiControl<UnityEngine.UI.Dropdown>(root, "GuardReplacedDropdown");
+                var applyButton = CreateUiControl<UnityEngine.UI.Button>(root, "GuardApplyButton");
+                var eligibilityText = CreateUiControl<UnityEngine.UI.Text>(root, "GuardEligibilityText");
+                var statusText = CreateUiControl<UnityEngine.UI.Text>(root, "GuardStatusText");
+                var panel = root.AddComponent<ImpactPlayerSelectionPanel>();
+                SetField(panel, "incomingPlayerDropdown", incomingDropdown);
+                SetField(panel, "replacedPlayerDropdown", replacedDropdown);
+                SetField(panel, "applyButton", applyButton);
+                SetField(panel, "eligibilityText", eligibilityText);
+                SetField(panel, "statusText", statusText);
+                var bridge = root.AddComponent<ImpactPlayerMatchBridge>();
+                bridge.SetSelectionPanel(panel);
+                bridge.SetMatchFlowCoordinator(coordinator);
+
+                ImpactPlayerTeamState unmanaged = CreateTeamState("HOME", true, battingXI, nominated.playerId);
+                bridge.ConfigureSelection(new ImpactPlayerRuleset(), unmanaged, roster,
+                    ImpactSubstitutionWindow.StartOfInnings, 1, 0, 20);
+
+                var configuredField = typeof(ImpactPlayerSelectionPanel).GetField("configured",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                Assert.IsNotNull(configuredField);
+                Assert.IsFalse((bool)configuredField.GetValue(panel),
+                    "A detached team-state object must never enable the scene picker.");
+                Assert.IsFalse(applyButton.interactable);
+                StringAssert.Contains("requires rules and team state", statusText.text);
+                Assert.AreEqual(0, managed.impactPlayersUsed);
+                CollectionAssert.Contains(managed.playingXIPlayerIds, battingXI[2].playerId);
+                CollectionAssert.DoesNotContain(managed.playingXIPlayerIds, nominated.playerId);
+
+                bridge.ConfigureSelection(new ImpactPlayerRuleset(), managed, roster,
+                    ImpactSubstitutionWindow.StartOfInnings, 1, 0, 20);
+                Assert.IsTrue((bool)configuredField.GetValue(panel),
+                    "The picker should recover when configured with the coordinator-owned state.");
+                Assert.AreEqual(0, managed.impactPlayersUsed);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
         private static T CreateUiControl<T>(GameObject parent, string name) where T : Component
         {
             var child = new GameObject(name, typeof(RectTransform));
