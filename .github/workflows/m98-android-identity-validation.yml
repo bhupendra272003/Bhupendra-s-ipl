@@ -9,7 +9,7 @@ permissions:
   checks: write
 concurrency:
   group: ipl-legends-m98-android-identity
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   validate-and-build:
     runs-on: ubuntu-latest
