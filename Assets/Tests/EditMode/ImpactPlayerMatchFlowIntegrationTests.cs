@@ -347,6 +347,8 @@ namespace IPLLegends.Tests
                 };
                 var roster = new List<PlayerRecord>(battingXI) { nominated };
                 ImpactPlayerTeamState state = CreateTeamState("HOME", true, battingXI, nominated.playerId);
+                ImpactPlayerTeamState awayState = CreateTeamState("AWAY", false, bowlingXI, "away-impact");
+                Assert.IsTrue(coordinator.ConfigureImpactPlayerTeamStates(state, awayState));
 
                 bridge.ConfigureSelection(new ImpactPlayerRuleset(), state, roster,
                     ImpactSubstitutionWindow.StartOfInnings, 1, 0, 20);
