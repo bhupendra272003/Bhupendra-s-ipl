@@ -36,6 +36,57 @@ namespace IPLLegends.Rules
         public bool isBattingTeam;
     }
 
+    /// <summary>Owns both teams' Impact Player match state across an innings transition.</summary>
+    [Serializable]
+    public sealed class ImpactPlayerMatchTeamStates
+    {
+        public ImpactPlayerTeamState firstBattingTeam;
+        public ImpactPlayerTeamState secondBattingTeam;
+        public int activeInningsNumber;
+        public bool IsConfigured => firstBattingTeam != null && secondBattingTeam != null;
+
+        public bool Configure(ImpactPlayerTeamState first, ImpactPlayerTeamState second,
+            string firstTeamId, string secondTeamId, IList<string> firstXI, IList<string> secondXI)
+        {
+            if (first == null || second == null || first == second ||
+                string.IsNullOrWhiteSpace(firstTeamId) || string.IsNullOrWhiteSpace(secondTeamId) ||
+                firstTeamId == secondTeamId || first.teamId != firstTeamId || second.teamId != secondTeamId ||
+                !MatchesRoster(first, firstXI) || !MatchesRoster(second, secondXI)) return false;
+            firstBattingTeam = first; secondBattingTeam = second; activeInningsNumber = 1;
+            first.isBattingTeam = true; second.isBattingTeam = false;
+            return true;
+        }
+
+        public bool BeginSecondInnings()
+        {
+            if (!IsConfigured || activeInningsNumber != 1) return false;
+            activeInningsNumber = 2;
+            firstBattingTeam.isBattingTeam = false; secondBattingTeam.isBattingTeam = true;
+            return true;
+        }
+
+        public bool TryGetTeamState(string teamId, out ImpactPlayerTeamState state)
+        {
+            state = null;
+            if (!IsConfigured || string.IsNullOrWhiteSpace(teamId)) return false;
+            if (firstBattingTeam.teamId == teamId) state = firstBattingTeam;
+            else if (secondBattingTeam.teamId == teamId) state = secondBattingTeam;
+            return state != null;
+        }
+
+        private static bool MatchesRoster(ImpactPlayerTeamState state, IList<string> expected)
+        {
+            if (state == null || state.playingXIPlayerIds == null || expected == null ||
+                state.playingXIPlayerIds.Count != expected.Count) return false;
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string id in expected)
+                if (string.IsNullOrWhiteSpace(id) || !ids.Add(id)) return false;
+            foreach (string id in state.playingXIPlayerIds)
+                if (string.IsNullOrWhiteSpace(id) || !ids.Remove(id)) return false;
+            return ids.Count == 0;
+        }
+    }
+
     public sealed class ImpactPlayerRequest
     {
         public PlayerRecord incomingPlayer;

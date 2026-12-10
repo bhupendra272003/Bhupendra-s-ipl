@@ -63,6 +63,7 @@ namespace IPLLegends.Presentation
         private string lastStatus = "Ready";
         private string activeDeliveryId;
         private List<PlayerRecord> activeBattingXI;
+        private ImpactPlayerMatchTeamStates impactPlayerMatchStates;
         private List<PlayerRecord> activeBowlingXI;
         private readonly HashSet<string> usedBatters = new HashSet<string>(StringComparer.Ordinal);
 
@@ -87,6 +88,7 @@ namespace IPLLegends.Presentation
         public InningsSnapshot Score => matchSession != null ? matchSession.CurrentScore : default;
         public PlayerPerformanceLedger Performance => performanceLedger;
         public MatchSessionCoordinator Session => matchSession;
+        public ImpactPlayerMatchTeamStates ImpactPlayerStates => impactPlayerMatchStates;
         public bool RunIntent => runIntent;
 
         /// <summary>
@@ -485,7 +487,10 @@ namespace IPLLegends.Presentation
         {
             if (matchSession == null || sessionBridge == null ||
                 matchSession.Phase != MatchSessionPhase.FirstInningsAwaitingClose ||
-                flow.State != MatchFlowState.InningsComplete)
+                flow.State != MatchFlowState.InningsComplete ||
+                (impactPlayerMatchStates != null &&
+                 (!impactPlayerMatchStates.IsConfigured || impactPlayerMatchStates.activeInningsNumber != 1 ||
+                  activeInningsNumber != impactPlayerMatchStates.activeInningsNumber)))
                 return false;
             if (string.IsNullOrWhiteSpace(nextStrikerId) || string.IsNullOrWhiteSpace(nextNonStrikerId) ||
                 string.IsNullOrWhiteSpace(nextBowlerId) || nextStrikerId == nextNonStrikerId)
@@ -505,6 +510,8 @@ namespace IPLLegends.Presentation
             string previousBattingTeam = battingTeam;
             battingTeam = bowlingTeam;
             bowlingTeam = previousBattingTeam;
+            if (impactPlayerMatchStates != null && !impactPlayerMatchStates.BeginSecondInnings())
+                throw new InvalidOperationException("Impact Player state could not advance to innings two.");
             string previousBattingTeamName = battingTeamDisplayName;
             battingTeamDisplayName = bowlingTeamDisplayName;
             bowlingTeamDisplayName = previousBattingTeamName;
@@ -634,6 +641,53 @@ namespace IPLLegends.Presentation
         }
 
         /// <summary>
+        /// Registers the authoritative Impact Player state for both teams before the first delivery.
+        /// The supplied rosters must exactly match the selected match XIs.
+        /// </summary>
+        public bool ConfigureImpactPlayerTeamStates(ImpactPlayerTeamState firstBattingTeamState,
+            ImpactPlayerTeamState secondBattingTeamState)
+        {
+            if (impactPlayerMatchStates != null || matchSession == null ||
+                activeInningsNumber != 1 || activeDeliveryId != null ||
+                flow.State != MatchFlowState.ReadyForDelivery ||
+                matchSession.Phase != MatchSessionPhase.FirstInnings ||
+                matchSession.CurrentScore.legalBalls != 0 ||
+                activeBattingXI == null || activeBowlingXI == null ||
+                activeBattingXI.Count != 11 || activeBowlingXI.Count != 11)
+                return false;
+
+            var firstXIIds = new List<string>(activeBattingXI.Count);
+            var secondXIIds = new List<string>(activeBowlingXI.Count);
+            foreach (PlayerRecord player in activeBattingXI)
+            {
+                if (player == null || string.IsNullOrWhiteSpace(player.playerId)) return false;
+                firstXIIds.Add(player.playerId);
+            }
+            foreach (PlayerRecord player in activeBowlingXI)
+            {
+                if (player == null || string.IsNullOrWhiteSpace(player.playerId)) return false;
+                secondXIIds.Add(player.playerId);
+            }
+
+            var states = new ImpactPlayerMatchTeamStates();
+            if (!states.Configure(firstBattingTeamState, secondBattingTeamState,
+                battingTeam, bowlingTeam, firstXIIds, secondXIIds))
+                return false;
+
+            impactPlayerMatchStates = states;
+            return true;
+        }
+
+        /// <summary>Returns the match-owned Impact Player state for either team.</summary>
+        public bool TryGetImpactPlayerTeamState(string teamId, out ImpactPlayerTeamState state)
+        {
+            state = null;
+            return impactPlayerMatchStates != null &&
+                impactPlayerMatchStates.activeInningsNumber == activeInningsNumber &&
+                impactPlayerMatchStates.TryGetTeamState(teamId, out state);
+        }
+
+        /// <summary>
         /// Atomically applies an eligible Impact Player substitution to the authoritative match XI.
         /// Only legal dead-ball windows are accepted; active batters and mid-over bowler changes are rejected.
         /// </summary>
@@ -647,6 +701,13 @@ namespace IPLLegends.Presentation
                 request.oversPerSide != inningsOvers)
                 return false;
 
+            if (impactPlayerMatchStates != null)
+            {
+                ImpactPlayerTeamState managed;
+                if (impactPlayerMatchStates.activeInningsNumber != activeInningsNumber ||
+                    !impactPlayerMatchStates.TryGetTeamState(teamState.teamId, out managed) || !ReferenceEquals(managed, teamState))
+                    return false;
+            }
             bool battingSide = teamState.teamId == battingTeam;
             bool bowlingSide = teamState.teamId == bowlingTeam;
             if ((!battingSide && !bowlingSide) || teamState.isBattingTeam != battingSide)
