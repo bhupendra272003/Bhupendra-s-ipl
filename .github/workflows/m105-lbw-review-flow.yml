@@ -23,6 +23,7 @@ on:
       - feature/m126-player-visual-foundation
       - feature/m127-bcr-group-sponsor-branding
       - feature/m128-player-animation-foundation
+      - feature/m129-player-motion-event-bridge
 permissions:
   contents: read
   checks: write
@@ -197,6 +198,32 @@ jobs:
                   sys.exit(f"M128 EditMode regression {name} must pass exactly once; found {len(found)}, failed {len(failed)}.")
           print("Passed all four M128 player motion EditMode regressions.")
           PY
+      - name: Require M129 roster-keyed motion bridge regressions
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          result = Path("artifacts/editmode-results.xml")
+          root = ET.parse(result).getroot()
+          cases = [node for node in root.iter() if node.tag in ("test-case", "testcase")]
+          required = (
+              "RoutesMotionOnlyToExactRegisteredRosterIdentity",
+              "UnbindResetsMotionAndRemovesOnlyRequestedIdentity",
+          )
+          for name in required:
+              found = [node for node in cases
+                       if name in node.attrib.get("fullname", "")
+                       or name in node.attrib.get("name", "")]
+              failed = [node for node in found
+                        if node.attrib.get("result") == "Failed"
+                        or node.attrib.get("success") == "False"]
+              if len(found) != 1 or failed:
+                  sys.exit(f"M129 motion bridge regression {name} must pass exactly once; found {len(found)}, failed {len(failed)}.")
+          print("Passed both M129 roster-keyed motion bridge regressions.")
+          PY
       - name: Upload Unity EditMode diagnostics
         if: always()
         uses: actions/upload-artifact@v4
@@ -290,6 +317,28 @@ jobs:
           if len(found) != 1 or failed:
               sys.exit(f"M128 PlayMode regression must pass exactly once; found {len(found)}, failed {len(failed)}.")
           print("Passed M128 runtime player motion PlayMode regression.")
+          PY
+      - name: Require M129 motion bridge PlayMode cleanup regression
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          result = Path("artifacts/playmode-results.xml")
+          root = ET.parse(result).getroot()
+          cases = [node for node in root.iter() if node.tag in ("test-case", "testcase")]
+          name = "DisablingBridgeRestoresRegisteredPlayersToNeutralPose"
+          found = [node for node in cases
+                   if name in node.attrib.get("fullname", "")
+                   or name in node.attrib.get("name", "")]
+          failed = [node for node in found
+                    if node.attrib.get("result") == "Failed"
+                    or node.attrib.get("success") == "False"]
+          if len(found) != 1 or failed:
+              sys.exit(f"M129 PlayMode cleanup regression must pass exactly once; found {len(found)}, failed {len(failed)}.")
+          print("Passed M129 motion bridge PlayMode cleanup regression.")
           PY
       - name: Upload Unity PlayMode diagnostics
         if: always()
