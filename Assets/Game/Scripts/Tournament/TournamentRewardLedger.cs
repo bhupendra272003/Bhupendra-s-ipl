@@ -197,6 +197,23 @@ namespace IPLLegends.Tournament
             return ledger;
         }
 
+        public void MergeSnapshot(TournamentRewardLedgerSnapshot snapshot)
+        {
+            TournamentRewardLedger incoming = FromSnapshot(snapshot);
+            foreach (var transaction in incoming.transactions)
+            {
+                if (transactionIds.Add(transaction.transactionId))
+                    transactions.Add(Clone(transaction));
+            }
+            foreach (var trophy in incoming.playerTrophies)
+            {
+                bool exists = false;
+                foreach (var current in playerTrophies)
+                    if (current.trophyId == trophy.trophyId) { exists = true; break; }
+                if (!exists) playerTrophies.Add(Clone(trophy));
+            }
+        }
+
         private static void ValidateTransaction(string transactionId, string tournamentId, long amount)
         {
             if (string.IsNullOrWhiteSpace(transactionId)) throw new ArgumentException("Idempotency transaction ID is required.", nameof(transactionId));
