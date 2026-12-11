@@ -886,42 +886,13 @@ namespace IPLLegends.EditorTools
 
         private static void BuildStadiumBlockout(Transform parent)
         {
-            Color standColor = new Color(0.12f, 0.16f, 0.25f);
-            Color tierColor = new Color(0.78f, 0.56f, 0.22f);
-            for (int tier = 0; tier < 4; tier++)
-            {
-                float height = 1.2f + tier * 1.25f;
-                float offset = 31f + tier * 1.9f;
-                GameObject north = CreatePrimitive("North_Stand_Tier_" + tier, PrimitiveType.Cube,
-                    parent, new Vector3(0f, height, offset), new Vector3(72f, 1.1f, 5.5f), DefaultLayer);
-                GameObject south = CreatePrimitive("South_Stand_Tier_" + tier, PrimitiveType.Cube,
-                    parent, new Vector3(0f, height, -offset), new Vector3(72f, 1.1f, 5.5f), DefaultLayer);
-                GameObject east = CreatePrimitive("East_Stand_Tier_" + tier, PrimitiveType.Cube,
-                    parent, new Vector3(offset, height, 0f), new Vector3(5.5f, 1.1f, 52f), DefaultLayer);
-                GameObject west = CreatePrimitive("West_Stand_Tier_" + tier, PrimitiveType.Cube,
-                    parent, new Vector3(-offset, height, 0f), new Vector3(5.5f, 1.1f, 52f), DefaultLayer);
-                Color color = tier % 2 == 0 ? standColor : tierColor;
-                north.GetComponent<Renderer>().material.color = color;
-                south.GetComponent<Renderer>().material.color = color;
-                east.GetComponent<Renderer>().material.color = color;
-                west.GetComponent<Renderer>().material.color = color;
-            }
-
-            Vector3[] corners =
-            {
-                new Vector3(-39f, 11f, -39f), new Vector3(39f, 11f, -39f),
-                new Vector3(-39f, 11f, 39f), new Vector3(39f, 11f, 39f)
-            };
-            for (int i = 0; i < corners.Length; i++)
-            {
-                GameObject pole = CreatePrimitive("Floodlight_Pole_" + (i + 1), PrimitiveType.Cylinder,
-                    parent, corners[i], new Vector3(0.35f, 11f, 0.35f), DefaultLayer);
-                pole.GetComponent<Renderer>().material.color = new Color(0.22f, 0.24f, 0.28f);
-                GameObject lamp = CreatePrimitive("Floodlight_Head_" + (i + 1), PrimitiveType.Cube,
-                    parent, corners[i] + Vector3.up * 11f, new Vector3(2.2f, 0.45f, 1.1f), DefaultLayer);
-                lamp.GetComponent<Renderer>().material.color = new Color(0.92f, 0.88f, 0.72f);
-            }
+            StadiumPresentationController controller =
+                parent.GetComponent<StadiumPresentationController>();
+            if (controller == null) controller = parent.gameObject.AddComponent<StadiumPresentationController>();
+            if (!controller.Configure("sawai-mansingh"))
+                throw new System.InvalidOperationException("M125 could not build the default Jaipur home venue.");
         }
+
 
         private static void PositionDefaultCamera()
         {
