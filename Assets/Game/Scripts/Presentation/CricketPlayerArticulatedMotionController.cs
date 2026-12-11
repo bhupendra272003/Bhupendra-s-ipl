@@ -52,8 +52,8 @@ namespace IPLLegends.Presentation
             }
 
             joints = new Transform[8];
-            string[] names = { "__Joint_LeftUpperArm", "__Joint_LeftForearm", "__Joint_RightUpperArm", "__Joint_RightForearm",
-                "__Joint_LeftThigh", "__Joint_LeftShinPad", "__Joint_RightThigh", "__Joint_RightShinPad" };
+            string[] names = { "__Joint_LeftUpperArm", "__Joint_LeftUpperArm/__Joint_LeftForearm", "__Joint_RightUpperArm", "__Joint_RightUpperArm/__Joint_RightForearm",
+                "__Joint_LeftThigh", "__Joint_LeftThigh/__Joint_LeftShinPad", "__Joint_RightThigh", "__Joint_RightThigh/__Joint_RightShinPad" };
             for (int i = 0; i < names.Length; i++) joints[i] = marker.Find(names[i]);
             neutralRotations = new Quaternion[joints.Length];
             for (int i = 0; i < joints.Length; i++)
