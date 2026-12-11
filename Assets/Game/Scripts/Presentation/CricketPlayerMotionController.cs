@@ -35,6 +35,7 @@ namespace IPLLegends.Presentation
         public CricketPlayerMotionState CurrentState { get; private set; } = CricketPlayerMotionState.Idle;
         public bool HasVisualRoot => visualRoot != null;
         public int StateRevision { get; private set; }
+        public float ActionDuration => actionDuration;
 
         private void Awake()
         {
