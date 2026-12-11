@@ -168,6 +168,78 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void ImpactBowlerReplacementAtCombinedWicketAndOverBreakPreservesPendingBatterChange()
+        {
+            var root = new GameObject("CombinedImpactBowlerAndBatterChangeTest");
+            try
+            {
+                var coordinator = root.AddComponent<MatchFlowCoordinator>();
+                List<PlayerRecord> battingXI = CreateXI("home", PlayerRole.Batter);
+                List<PlayerRecord> bowlingXI = CreateXI("away", PlayerRole.Bowler);
+                Assert.IsTrue(coordinator.ConfigureMatchBootstrap(CreateBootstrap(battingXI, bowlingXI)));
+
+                for (int ball = 0; ball < 6; ball++)
+                    coordinator.Session.RegisterDelivery(new DeliveryOutcome
+                    {
+                        strikerId = battingXI[0].playerId,
+                        bowlerId = bowlingXI[0].playerId
+                    }, battingXI[1].playerId);
+
+                var flowField = typeof(MatchFlowCoordinator).GetField("flow",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                var flow = (MatchFlowStateMachine)flowField.GetValue(coordinator);
+                Assert.IsTrue(flow.TryStartDelivery());
+                Assert.IsTrue(flow.MarkBallSettled());
+                flow.MarkDeliveryScored(false, true, true);
+                SetField(coordinator, "pendingBatterChange", true);
+                SetField(coordinator, "pendingBowlerChange", true);
+                Assert.AreEqual(MatchFlowState.AwaitingBatterAndBowlerChange, coordinator.State);
+
+                PlayerRecord outgoing = bowlingXI[0];
+                var incoming = new PlayerRecord
+                {
+                    playerId = "away-combined-impact",
+                    displayName = "Combined Impact Bowler",
+                    countryCode = "IND",
+                    role = PlayerRole.Bowler
+                };
+                var state = CreateTeamState("AWAY", false, bowlingXI, incoming.playerId);
+                var request = new ImpactPlayerRequest
+                {
+                    incomingPlayer = incoming,
+                    replacedPlayer = outgoing,
+                    replacedPlayerId = outgoing.playerId,
+                    window = ImpactSubstitutionWindow.EndOfOver,
+                    inningsNumber = 1,
+                    currentOverNumber = 1,
+                    oversPerSide = 20
+                };
+
+                ImpactPlayerDecision decision;
+                Assert.IsTrue(coordinator.TryApplyImpactPlayerSubstitution(
+                    new ImpactPlayerRuleset(), state, request, out decision), decision.reason);
+                Assert.IsTrue(decision.canBowlInCurrentInnings);
+                Assert.AreEqual(incoming.playerId, coordinator.ActiveBowlerId);
+                Assert.AreEqual(0, coordinator.GetBowlerLegalBalls(incoming.playerId));
+                Assert.AreEqual(MatchFlowState.AwaitingBatterChange, coordinator.State);
+                Assert.IsTrue((bool)typeof(MatchFlowCoordinator).GetField("pendingBatterChange",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .GetValue(coordinator));
+                Assert.IsFalse((bool)typeof(MatchFlowCoordinator).GetField("pendingBowlerChange",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .GetValue(coordinator));
+
+                Assert.IsTrue(coordinator.SetNextBatter("home-2", "home player 2"));
+                Assert.AreEqual(MatchFlowState.ReadyForDelivery, coordinator.State);
+                Assert.AreEqual(11, state.playingXIPlayerIds.Count);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
         public void MatchFlowRejectsRosterMismatchBeforeMutatingImpactPlayerState()
         {
             var root = new GameObject("ImpactPlayerMatchFlowMismatchTest");
