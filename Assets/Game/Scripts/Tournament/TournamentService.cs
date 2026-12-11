@@ -92,7 +92,9 @@ namespace IPLLegends.Tournament
             TournamentFixture final = data.fixtures.Find(x => x != null && x.stage == TournamentFixtureStage.Final);
             if (final == null || final.status != TournamentFixtureStatus.Completed ||
                 string.IsNullOrWhiteSpace(data.championTeamId) || string.IsNullOrWhiteSpace(data.runnerUpTeamId) ||
-                final.winnerTeamId != data.championTeamId)
+                final.winnerTeamId != data.championTeamId ||
+                (final.homeTeamId != data.runnerUpTeamId && final.awayTeamId != data.runnerUpTeamId) ||
+                (final.homeTeamId != data.championTeamId && final.awayTeamId != data.championTeamId))
                 throw new InvalidOperationException("Tournament prizes are available only after a completed final with a champion and runner-up.");
 
             if (data.rewardProfile == null) data.rewardProfile = new TournamentRewardProfile();
@@ -124,8 +126,16 @@ namespace IPLLegends.Tournament
         public bool RecordTournamentPlayerAward(string seasonId, string playerId,
             string franchiseIdAtAward, TournamentRewardType awardType)
         {
-            if (string.IsNullOrWhiteSpace(data.championTeamId) || string.IsNullOrWhiteSpace(data.runnerUpTeamId))
-                throw new InvalidOperationException("Player tournament awards cannot be finalized before the tournament final.");
+            TournamentFixture final = data.fixtures.Find(x => x != null && x.stage == TournamentFixtureStage.Final);
+            if (final == null || final.status != TournamentFixtureStatus.Completed ||
+                string.IsNullOrWhiteSpace(data.championTeamId) || string.IsNullOrWhiteSpace(data.runnerUpTeamId) ||
+                final.winnerTeamId != data.championTeamId ||
+                (final.homeTeamId != data.runnerUpTeamId && final.awayTeamId != data.runnerUpTeamId))
+                throw new InvalidOperationException("Player tournament awards cannot be finalized before the completed final.");
+            if (!Enum.IsDefined(typeof(TournamentRewardType), awardType) ||
+                awardType == TournamentRewardType.ChampionPrize || awardType == TournamentRewardType.RunnerUpPrize ||
+                awardType == TournamentRewardType.PlayoffParticipation)
+                throw new ArgumentOutOfRangeException(nameof(awardType), "A player award type is required.");
             if (data.rewardProfile == null) data.rewardProfile = new TournamentRewardProfile();
             data.rewardProfile.Validate();
             long bonus = data.rewardProfile.GetPlayerAwardBonus(awardType);
