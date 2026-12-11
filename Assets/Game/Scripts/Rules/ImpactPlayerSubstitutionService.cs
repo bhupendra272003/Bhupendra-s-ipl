@@ -158,6 +158,12 @@ namespace IPLLegends.Rules
             if (state.playingXIPlayerIds == null || state.nominatedSubstituteIds == null ||
                 state.usedSubstituteIds == null || state.replacedPlayerIds == null || state.battersWhoHaveBatted == null)
                 return Reject("The team match state is incomplete.");
+            if (!HasUniqueNonEmptyIds(state.playingXIPlayerIds) ||
+                !HasUniqueNonEmptyIds(state.nominatedSubstituteIds) ||
+                !HasUniqueNonEmptyIds(state.usedSubstituteIds) ||
+                !HasUniqueNonEmptyIds(state.replacedPlayerIds) ||
+                !HasUniqueNonEmptyIds(state.battersWhoHaveBatted))
+                return Reject("The team match state contains blank or duplicate player IDs.");
             if (state.nominatedSubstituteIds.Count > rules.nominatedSubstituteLimit)
                 return Reject("The nominated substitute list exceeds the season limit.");
             if (state.overseasPlayersCurrentlyOnField < 0 || state.overseasPlayersInStartingXI < 0)
@@ -231,6 +237,15 @@ namespace IPLLegends.Rules
             state.impactPlayersUsed++;
             state.overseasPlayersCurrentlyOnField -= request.replacedPlayerIsOverseas ? 1 : 0;
             state.overseasPlayersCurrentlyOnField += PlayerEligibilityPolicy.CountsAsOverseas(request.incomingPlayer.countryCode) ? 1 : 0;
+            return true;
+        }
+
+        private static bool HasUniqueNonEmptyIds(IList<string> ids)
+        {
+            if (ids == null) return false;
+            var unique = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string id in ids)
+                if (string.IsNullOrWhiteSpace(id) || !unique.Add(id)) return false;
             return true;
         }
 
