@@ -187,3 +187,10 @@ See [M33 implementation scope](M33_FIELDING_AND_CREASE_ADJUDICATION.md).
 - [x] Author six EditMode tests for phase transition, profile values and invalid inputs.
 - [ ] Configure the generated Match scene with the selected season profile; integrate second-innings lifecycle and explicit custom 5/10-over fielding profiles.
 - [ ] Execute Unity compilation/EditMode/PlayMode tests and validate release-time sampling in the generated scene.
+
+
+## M114 — Impact Player batting eligibility
+- [x] Record opening and incoming batters in the managed team state used by substitution eligibility.
+- [x] Reset only the chase team's per-innings batting history at the second-innings boundary while retaining match-level Impact Player usage.
+- [x] Add required Unity EditMode CI gates for batter tracking and innings reset.
+- [ ] Run Unity CI and verify the generated Match scene on Android ARM64.
