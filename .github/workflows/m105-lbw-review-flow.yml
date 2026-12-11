@@ -17,6 +17,7 @@ on:
       - feature/m120-impact-player-coordinator-exception-safety
       - feature/m121-atomic-impact-bowler-stoppage
       - feature/m122-impact-player-mutation-api-hardening
+      - feature/m123-impact-player-state-atomicity-regressions
       - feature/m124-bowler-quota-atomicity-regressions
 permissions:
   contents: read
