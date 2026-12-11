@@ -12,7 +12,7 @@ namespace IPLLegends.Tests
             var franchise = FranchiseRecord.Create(new FranchiseBranding(), FranchiseFinance.Create(1000, 200, 100), FranchiseAcquisitionType.Created);
             var ledger = new TournamentRewardLedger();
 
-            Assert.IsTrue(ledger.TryCreditFranchise(franchise, "season-2026:champion:CSK", "season-2026",
+            Assert.IsTrue(ledger.TryCreditFranchise(franchise, "CSK", "season-2026:champion:CSK", "season-2026",
                 "2026", TournamentRewardType.ChampionPrize, 500));
             Assert.IsFalse(ledger.TryCreditFranchise(franchise, "season-2026:champion:CSK", "season-2026",
                 "2026", TournamentRewardType.ChampionPrize, 500));
@@ -20,7 +20,7 @@ namespace IPLLegends.Tests
             Assert.AreEqual(1, ledger.Transactions.Count);
 
             var restored = TournamentRewardLedger.FromSnapshot(ledger.ExportSnapshot());
-            Assert.IsFalse(restored.TryCreditFranchise(franchise, "season-2026:champion:CSK", "season-2026",
+            Assert.IsFalse(restored.TryCreditFranchise(franchise, "CSK", "season-2026:champion:CSK", "season-2026",
                 "2026", TournamentRewardType.ChampionPrize, 500));
             Assert.AreEqual(500, franchise.finance.tournamentPrizeEarnings);
         }
