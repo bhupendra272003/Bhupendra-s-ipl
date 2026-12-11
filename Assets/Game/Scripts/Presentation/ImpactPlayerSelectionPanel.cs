@@ -240,7 +240,20 @@ namespace IPLLegends.Presentation
                 return;
             }
 
-            bool applied = MatchFlowCommitter(rules, teamState, request, out decision);
+            bool applied;
+            try
+            {
+                applied = MatchFlowCommitter(rules, teamState, request, out decision);
+            }
+            catch (Exception)
+            {
+                const string failureReason = "The match coordinator encountered an unexpected error. The substitution was not reported as successful.";
+                SetEligibility(failureReason);
+                SetStatus("Impact Player selection could not be completed. Please retry after the match state is checked.");
+                if (applyButton != null) applyButton.interactable = false;
+                return;
+            }
+
             if (!applied)
             {
                 string rejectionReason = decision == null || string.IsNullOrWhiteSpace(decision.reason)
