@@ -770,7 +770,11 @@ namespace IPLLegends.Presentation
             if (completesOverBreakBowlerChange && !flow.CompleteBowlerChange())
                 return false;
 
-            ImpactPlayerSubstitutionService.ApplyValidated(teamState, request);
+            // Re-run the rules service's public validation-and-apply entry point. The request
+            // and team state are unchanged since the preflight above; this keeps the mutation API
+            // safe for every assembly instead of exposing a validation-bypass method.
+            if (!ImpactPlayerSubstitutionService.Apply(rules, teamState, request, out decision))
+                return false;
             activeXI[replacementIndex] = request.incomingPlayer;
 
             string teamId = teamState.teamId;

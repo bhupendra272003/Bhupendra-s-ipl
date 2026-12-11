@@ -1,4 +1,4 @@
-name: BHUPENDRA IPL LEGENDS M121 atomic Impact Player bowler stoppage
+name: BHUPENDRA IPL LEGENDS M122 Impact Player mutation API hardening
 on:
   workflow_dispatch:
   pull_request:
@@ -16,11 +16,12 @@ on:
       - feature/m119-impact-player-empty-rejection-reason
       - feature/m120-impact-player-coordinator-exception-safety
       - feature/m121-atomic-impact-bowler-stoppage
+      - feature/m122-impact-player-mutation-api-hardening
 permissions:
   contents: read
   checks: write
 concurrency:
-  group: bhupendra-ipl-legends-m121-atomic-impact-bowler-stoppage
+  group: bhupendra-ipl-legends-m122-impact-player-mutation-api-hardening
   cancel-in-progress: true
 jobs:
   editmode:
@@ -159,7 +160,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: BHUPENDRA-IPL-LEGENDS-M121-editmode-tests
+          name: BHUPENDRA-IPL-LEGENDS-M122-editmode-tests
           path: artifacts
           if-no-files-found: warn
           retention-days: 14
@@ -231,7 +232,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: BHUPENDRA-IPL-LEGENDS-M121-playmode-tests
+          name: BHUPENDRA-IPL-LEGENDS-M122-playmode-tests
           path: artifacts
           if-no-files-found: warn
           retention-days: 14
