@@ -71,6 +71,7 @@ namespace IPLLegends.Franchise
         public long playerPurse;
         public long staffSalaryCommitment;
         public long operationsReserve;
+        public long tournamentPrizeEarnings;
 
         public static FranchiseFinance Create(long startingBudget, long playerPurse, long operationsReserve)
         {
