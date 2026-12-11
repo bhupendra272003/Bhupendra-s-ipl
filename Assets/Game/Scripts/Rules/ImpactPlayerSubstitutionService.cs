@@ -229,10 +229,11 @@ namespace IPLLegends.Rules
         }
 
         /// <summary>
-        /// Applies a request that the caller has already validated. Kept internal so the match
-        /// coordinator can complete its stoppage transition before mutating the authoritative XI.
+        /// Applies a request that the caller has already validated. Public because the
+        /// presentation coordinator and rules service are compiled into separate Unity assemblies.
+        /// Callers must validate first; the match coordinator owns authoritative match-flow commits.
         /// </summary>
-        internal static void ApplyValidated(ImpactPlayerTeamState state, ImpactPlayerRequest request)
+        public static void ApplyValidated(ImpactPlayerTeamState state, ImpactPlayerRequest request)
         {
             state.playingXIPlayerIds.Remove(request.replacedPlayerId);
             state.playingXIPlayerIds.Add(request.incomingPlayer.playerId);
