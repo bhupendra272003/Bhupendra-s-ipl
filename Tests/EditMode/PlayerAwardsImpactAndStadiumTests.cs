@@ -64,6 +64,18 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void SeasonAwardTieBreakIsDeterministicByPlayerId()
+        {
+            var ledger = new PlayerPerformanceLedger();
+            ledger.BeginMatch("tie-award");
+            ledger.RegisterDelivery(Ball("zeta", "bowler-z", 4), "home", "away");
+            ledger.RegisterDelivery(Ball("alpha", "bowler-a", 4), "home", "away");
+            var award = PlayerAwardEngine.GetPlayerOfTheTournament(ledger);
+            Assert.IsNotNull(award);
+            Assert.AreEqual("alpha", award.playerId);
+        }
+
+        [Test]
         public void PlayerOfTournamentAggregatesPlayerAcrossFranchiseTransfer()
         {
             var ledger = new PlayerPerformanceLedger();
