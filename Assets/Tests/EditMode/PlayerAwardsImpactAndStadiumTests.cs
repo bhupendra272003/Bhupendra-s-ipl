@@ -57,6 +57,7 @@ namespace IPLLegends.Tests
             ledger.BeginMatch("m1");
             ledger.RegisterDelivery(Ball("star", "bowler", 6), "home", "away");
             ledger.RegisterDelivery(Ball("star", "bowler", 4), "home", "away");
+            ledger.EndInnings("star", null);
             ledger.BeginMatch("m2");
             ledger.RegisterDelivery(Ball("star", "bowler", 6), "home", "away");
             var award = PlayerAwardEngine.GetPlayerOfTheTournament(ledger);
@@ -81,6 +82,7 @@ namespace IPLLegends.Tests
             var ledger = new PlayerPerformanceLedger();
             ledger.BeginMatch("m1");
             ledger.RegisterDelivery(Ball("traveller", "bowler-a", 6), "team-a", "team-x");
+            ledger.EndInnings("traveller", null);
             ledger.BeginMatch("m2");
             ledger.RegisterDelivery(Ball("traveller", "bowler-b", 4), "team-b", "team-y");
             var award = PlayerAwardEngine.GetPlayerOfTheTournament(ledger);
