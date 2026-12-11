@@ -12,6 +12,7 @@ on:
       - feature/m114-impact-player-batter-eligibility
       - feature/m116-impact-player-coordinator-only-commit
       - feature/m117-impact-player-rejection-feedback
+      - feature/m118-disable-uncommittable-impact-action
       - feature/m119-impact-player-empty-rejection-reason
 permissions:
   contents: read
