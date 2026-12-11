@@ -172,6 +172,7 @@ namespace IPLLegends.Presentation
         {
             GameObject board = GameObject.CreatePrimitive(PrimitiveType.Cube);
             board.name = "VenueScoreboard";
+            board.GetComponent<Collider>().enabled = false;
             board.transform.SetParent(generatedRoot.transform, false);
             board.transform.localPosition = new Vector3(0f, 8.5f, 42f);
             board.transform.localScale = new Vector3(13f, 5f, 0.8f);
@@ -187,6 +188,7 @@ namespace IPLLegends.Presentation
             {
                 GameObject pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 pole.name = "FloodlightTower_" + (i + 1);
+                pole.GetComponent<Collider>().enabled = false;
                 pole.transform.SetParent(generatedRoot.transform, false);
                 pole.transform.localPosition = positions[i] + Vector3.up * 8f;
                 pole.transform.localScale = new Vector3(0.32f, 8f, 0.32f);
@@ -200,6 +202,8 @@ namespace IPLLegends.Presentation
             if (sharedMaterial != null) return sharedMaterial;
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
+            if (shader == null) shader = Shader.Find("Sprites/Default");
+            if (shader == null) throw new InvalidOperationException("No supported Unity shader is available for the stadium.");
             sharedMaterial = new Material(shader) { name = "M125_StadiumSharedMaterial" };
             return sharedMaterial;
         }
@@ -230,6 +234,14 @@ namespace IPLLegends.Presentation
                 if (Application.isPlaying) Destroy(old.gameObject);
                 else DestroyImmediate(old.gameObject);
             }
+            foreach (Mesh mesh in generatedMeshes)
+            {
+                if (mesh == null) continue;
+                if (Application.isPlaying) Destroy(mesh);
+                else DestroyImmediate(mesh);
+            }
+            generatedMeshes.Clear();
+            generatedRoot = null;
             if (sharedMaterial != null)
             {
                 if (Application.isPlaying) Destroy(sharedMaterial);
