@@ -136,13 +136,13 @@ namespace IPLLegends.Presentation
                     leftElbow = 45f; rightElbow = 62f;
                     break;
                 case CricketPlayerMotionState.BattingSwing:
-                    float swing = Mathf.Sin(Mathf.Clamp01(elapsed / 0.42f) * Mathf.PI);
+                    float swing = GetActionEnvelope();
                     leftArm = -actionAngle * swing;
                     rightArm = actionAngle * swing;
                     leftElbow = 35f * swing; rightElbow = 18f * swing;
                     break;
                 case CricketPlayerMotionState.BowlingDelivery:
-                    float delivery = Mathf.Sin(Mathf.Clamp01(elapsed / 0.42f) * Mathf.PI);
+                    float delivery = GetActionEnvelope();
                     leftArm = -actionAngle * 0.45f * delivery;
                     rightArm = -actionAngle * delivery;
                     leftElbow = 20f * delivery; rightElbow = 12f * delivery;
@@ -160,7 +160,7 @@ namespace IPLLegends.Presentation
             SetJoint(7, new Vector3(0f, 0f, 0f));
         }
 
-        private void SetJoint(int index, Vector3 euler)
+        private float GetActionEnvelope()\n        {\n            float duration = motion != null ? Mathf.Max(0.1f, motion.ActionDuration) : 0.42f;\n            return Mathf.Sin(Mathf.Clamp01(elapsed / duration) * Mathf.PI);\n        }\n\n        private void SetJoint(int index, Vector3 euler)
         {
             if (joints[index] != null)
                 joints[index].localRotation = neutralRotations[index] * Quaternion.Euler(euler);
