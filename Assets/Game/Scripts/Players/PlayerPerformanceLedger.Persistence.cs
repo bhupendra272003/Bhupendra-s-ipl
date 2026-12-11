@@ -74,7 +74,7 @@ namespace IPLLegends.Players
                         throw new ArgumentException("Performance snapshot contains an invalid match row.", nameof(snapshot));
                     ValidateCounts(item.runs, item.ballsFaced, item.fours, item.sixes, item.dismissals, item.notOuts,
                         item.battingInnings, item.bowlingInnings, item.legalBallsBowled, item.runsConceded,
-                        item.wickets, item.wides, item.noBalls, item.dotBalls, item.catches,
+                        item.wickets, item.wides, item.noBalls, item.dotBalls, item.maidens, item.catches,
                         item.runOuts, item.stumpings, item.fieldingAssists);
                     string key = item.matchId + "|" + item.playerId + "|" + item.teamId;
                     if (!matchKeys.Add(key)) throw new ArgumentException("Performance snapshot contains duplicate match rows.", nameof(snapshot));
@@ -167,7 +167,7 @@ namespace IPLLegends.Players
                 wickets = source.wickets, legalBallsBowled = source.legalBallsBowled, runsConceded = source.runsConceded,
                 catches = source.catches, runOuts = source.runOuts, stumpings = source.stumpings,
                 fieldingAssists = source.fieldingAssists, dismissals = source.dismissals, notOuts = source.notOuts,
-                dotBalls = source.dotBalls, wides = source.wides, noBalls = source.noBalls,
+                dotBalls = source.dotBalls, wides = source.wides, noBalls = source.noBalls, maidens = source.maidens,
                 battingInnings = source.battingInnings, bowlingInnings = source.bowlingInnings,
                 displayName = source.displayName
             };
