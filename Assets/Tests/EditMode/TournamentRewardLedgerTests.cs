@@ -14,7 +14,7 @@ namespace IPLLegends.Tests
 
             Assert.IsTrue(ledger.TryCreditFranchise(franchise, "CSK", "season-2026:champion:CSK", "season-2026",
                 "2026", TournamentRewardType.ChampionPrize, 500));
-            Assert.IsFalse(ledger.TryCreditFranchise(franchise, "season-2026:champion:CSK", "season-2026",
+            Assert.IsFalse(ledger.TryCreditFranchise(franchise, "CSK", "season-2026:champion:CSK", "season-2026",
                 "2026", TournamentRewardType.ChampionPrize, 500));
             Assert.AreEqual(500, franchise.finance.tournamentPrizeEarnings);
             Assert.AreEqual(1, ledger.Transactions.Count);
