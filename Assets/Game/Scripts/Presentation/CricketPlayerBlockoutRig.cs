@@ -125,6 +125,7 @@ namespace IPLLegends.Presentation
             CreateAnchor("Left Hand", root.transform, new Vector3(-0.36f, 0.88f, 0.12f));
             CreateAnchor("Right Hand", root.transform, new Vector3(0.36f, 0.88f, 0.12f));
             CreateAnchor("Head Look", root.transform, new Vector3(0f, 1.98f, 0f));
+            BCRGroupSponsorBranding.CreateJerseySponsor(root.transform);
         }
 
         [ContextMenu("Clear Player Blockout Rig")]
