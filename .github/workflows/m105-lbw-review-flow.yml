@@ -1,4 +1,4 @@
-name: BHUPENDRA IPL LEGENDS M115 Impact Player picker eligibility feedback
+name: BHUPENDRA IPL LEGENDS M116 Impact Player coordinator-only commit
 on:
   workflow_dispatch:
   pull_request:
@@ -10,12 +10,12 @@ on:
       - feature/m111-impact-player-scene-wiring
       - feature/m112-impact-player-integration-validation
       - feature/m114-impact-player-batter-eligibility
-      - feature/m115-impact-player-picker-eligibility-feedback
+      - feature/m116-impact-player-coordinator-only-commit
 permissions:
   contents: read
   checks: write
 concurrency:
-  group: bhupendra-ipl-legends-m115-impact-player-picker-eligibility-feedback
+  group: bhupendra-ipl-legends-m116-impact-player-coordinator-only-commit
   cancel-in-progress: true
 jobs:
   editmode:
@@ -132,6 +132,7 @@ jobs:
               "MatchFlowTracksOpeningAndIncomingBattersForImpactEligibility",
               "StartingTheChaseClearsOnlyTheNewBattingTeamsBatterHistory",
               "SelectionPanelExplainsWhenIncomingImpactPlayerCannotBat",
+              "SelectionPanelFailsClosedWhenMatchCoordinatorIsNotConnected",
           )
           cases = [node for node in root.iter() if node.tag in ("test-case", "testcase")]
           for required_name in required:
@@ -143,13 +144,13 @@ jobs:
                         or node.attrib.get("success") == "False"]
               if len(tests) != 1 or failed:
                   sys.exit(f"Expected Impact Player regression {required_name} to pass exactly once; found {len(tests)}, failed {len(failed)}.")
-          print("Passed eleven Impact Player match-flow integration regressions.")
+          print("Passed twelve Impact Player match-flow integration regressions.")
           PY
       - name: Upload Unity EditMode diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: BHUPENDRA-IPL-LEGENDS-M115-editmode-tests
+          name: BHUPENDRA-IPL-LEGENDS-M116-editmode-tests
           path: artifacts
           if-no-files-found: warn
           retention-days: 14
@@ -221,7 +222,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: BHUPENDRA-IPL-LEGENDS-M115-playmode-tests
+          name: BHUPENDRA-IPL-LEGENDS-M116-playmode-tests
           path: artifacts
           if-no-files-found: warn
           retention-days: 14

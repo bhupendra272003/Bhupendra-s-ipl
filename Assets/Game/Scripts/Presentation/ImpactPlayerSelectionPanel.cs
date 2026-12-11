@@ -220,9 +220,20 @@ namespace IPLLegends.Presentation
 
             ImpactPlayerRequest request = BuildRequest(incoming, outgoingId, outgoing);
             ImpactPlayerDecision decision;
-            bool applied = MatchFlowCommitter != null
-                ? MatchFlowCommitter(rules, teamState, request, out decision)
-                : ImpactPlayerSubstitutionService.Apply(rules, teamState, request, out decision);
+            if (MatchFlowCommitter == null)
+            {
+                decision = new ImpactPlayerDecision
+                {
+                    isAllowed = false,
+                    reason = "Match-flow coordinator is not connected. The lineup was not changed."
+                };
+                SetEligibility(decision.reason);
+                SetStatus("Impact Player selection is unavailable until the match coordinator is connected.");
+                if (applyButton != null) applyButton.interactable = false;
+                return;
+            }
+
+            bool applied = MatchFlowCommitter(rules, teamState, request, out decision);
             if (!applied)
             {
                 SetEligibility(decision == null ? "Substitution was rejected." : decision.reason);
