@@ -203,7 +203,7 @@ namespace IPLLegends.Presentation
                 rules, teamState, BuildRequest(incoming, outgoingId, outgoing));
             if (MatchFlowCommitter == null)
             {
-                SetEligibility((string.IsNullOrWhiteSpace(decision.reason) ? "Substitution preview available." : decision.reason) + " Match-flow coordinator is not connected; eligibility preview only and lineup changes are disabled.");
+                SetEligibility((string.IsNullOrWhiteSpace(decision.reason) ? "Substitution preview available." : decision.reason) + " Match-flow coordinator is not connected. Eligibility preview only; lineup changes are disabled.");
                 if (applyButton != null) applyButton.interactable = false;
                 return;
             }
