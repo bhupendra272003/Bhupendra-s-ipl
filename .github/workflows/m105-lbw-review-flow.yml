@@ -20,6 +20,7 @@ on:
       - feature/m123-impact-player-state-atomicity-regressions
       - feature/m124-bowler-quota-atomicity-regressions
       - feature/m125-stadium-3d-foundation
+      - feature/m126-player-visual-foundation
 permissions:
   contents: read
   checks: write
