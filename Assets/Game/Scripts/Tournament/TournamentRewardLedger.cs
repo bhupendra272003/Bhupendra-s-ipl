@@ -105,6 +105,8 @@ namespace IPLLegends.Tournament
 
         public IReadOnlyList<TournamentRewardTransaction> Transactions => transactions;
         public IReadOnlyList<PlayerTrophyRecord> PlayerTrophies => playerTrophies;
+        public bool ContainsTransaction(string transactionId) =>
+            !string.IsNullOrWhiteSpace(transactionId) && transactionIds.Contains(transactionId.Trim());
 
         public bool TryCreditFranchise(FranchiseRecord franchise, string teamId, string transactionId, string tournamentId,
             string seasonId, TournamentRewardType rewardType, long amount)
