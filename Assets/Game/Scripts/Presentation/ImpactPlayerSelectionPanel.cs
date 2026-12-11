@@ -35,7 +35,7 @@ namespace IPLLegends.Presentation
         public delegate bool MatchFlowSubstitutionCommitter(ImpactPlayerRuleset rules, ImpactPlayerTeamState teamState,
             ImpactPlayerRequest request, out ImpactPlayerDecision decision);
 
-        /// <summary>Optional atomic match-flow commit. When unset, the panel commits only the rules state.</summary>
+        /// <summary>Required atomic match-flow commit. When unset, the panel fails closed without changing match state.</summary>
         public MatchFlowSubstitutionCommitter MatchFlowCommitter { get; set; }
         public event Action<PlayerRecord, string, ImpactPlayerDecision> SubstitutionApplied;
 
@@ -236,7 +236,11 @@ namespace IPLLegends.Presentation
             bool applied = MatchFlowCommitter(rules, teamState, request, out decision);
             if (!applied)
             {
-                SetEligibility(decision == null ? "Substitution was rejected." : decision.reason);
+                string rejectionReason = decision == null || string.IsNullOrWhiteSpace(decision.reason)
+                    ? "Substitution was rejected by the match coordinator."
+                    : decision.reason;
+                SetEligibility(rejectionReason);
+                SetStatus("Impact Player selection was rejected: " + rejectionReason);
                 if (applyButton != null) applyButton.interactable = false;
                 return;
             }
