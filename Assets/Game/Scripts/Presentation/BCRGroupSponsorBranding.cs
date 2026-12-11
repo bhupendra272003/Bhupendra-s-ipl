@@ -135,7 +135,7 @@ namespace IPLLegends.Presentation
         {
             Collider collider = target.GetComponent<Collider>();
             if (collider == null) return;
-            if (Application.isPlaying) Object.Destroy(collider);
+            if (UnityEngine.Application.isPlaying) Object.Destroy(collider);
             else Object.DestroyImmediate(collider);
         }
     }
