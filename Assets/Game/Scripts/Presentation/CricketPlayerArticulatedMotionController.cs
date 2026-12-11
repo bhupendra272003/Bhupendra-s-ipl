@@ -18,7 +18,7 @@ namespace IPLLegends.Presentation
         private Quaternion[] neutralRotations;
         private float elapsed;
 
-        public bool IsConfigured => joints != null && joints.Length == 8;
+        public bool IsConfigured\n        {\n            get\n            {\n                if (joints == null || joints.Length != 8) return false;\n                for (int i = 0; i < joints.Length; i++) if (joints[i] == null) return false;\n                return true;\n            }\n        }
 
         public void BindVisualRoot(Transform root)
         {
