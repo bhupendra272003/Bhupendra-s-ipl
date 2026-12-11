@@ -99,9 +99,10 @@ namespace IPLLegends.Presentation
         /// </summary>
         public bool ConfigureSeasonPerformanceLedger(PlayerPerformanceLedger sharedSeasonLedger)
         {
-            if (sharedSeasonLedger == null || sharedSeasonLedger.HasOpenInnings || matchSession == null ||
+            if (sharedSeasonLedger == null || sharedSeasonLedger.HasOpenInnings ||
                 (activeInningsNumber != 0 && activeInningsNumber != 1) ||
-                matchSession.CurrentScore.legalBalls != 0 || !string.IsNullOrWhiteSpace(activeDeliveryId))
+                (matchSession != null && matchSession.CurrentScore.legalBalls != 0) ||
+                !string.IsNullOrWhiteSpace(activeDeliveryId))
                 return false;
 
             performanceLedger = sharedSeasonLedger;
