@@ -55,7 +55,9 @@ namespace IPLLegends.Players
             foreach (var player in players)
             {
                 float score = ScoreMvp(player);
-                if (best == null || score > bestScore) { best = player; bestScore = score; }
+                if (best == null || score > bestScore ||
+                    (Math.Abs(score - bestScore) < 0.001f && TieBreak(player, best) < 0))
+                { best = player; bestScore = score; }
             }
             if (!string.IsNullOrWhiteSpace(manualOverridePlayerId))
                 foreach (var player in players)
@@ -135,6 +137,17 @@ namespace IPLLegends.Players
             foreach (var p in ledger.MatchHistory) if (p.matchId == matchId && p.playerId == playerId) return p;
             return null;
         }
+        private static int TieBreak(PlayerPerformanceRecord a, PlayerPerformanceRecord b)
+        {
+            int result = b.runs.CompareTo(a.runs);
+            if (result != 0) return result;
+            result = b.wickets.CompareTo(a.wickets);
+            if (result != 0) return result;
+            result = b.FieldingImpact.CompareTo(a.FieldingImpact);
+            if (result != 0) return result;
+            return string.Compare(a.playerId, b.playerId, StringComparison.Ordinal);
+        }
+
         private static int TieBreak(MatchPlayerPerformance a, MatchPlayerPerformance b)
         {
             int result = b.runs.CompareTo(a.runs);
