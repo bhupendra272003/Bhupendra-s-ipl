@@ -60,8 +60,6 @@ namespace IPLLegends.Presentation
                 baseLocalPosition = visualRoot.localPosition;
                 baseLocalRotation = visualRoot.localRotation;
             }
-            elapsed = 0f;
-            CurrentState = CricketPlayerMotionState.Idle;
         }
 
         /// <summary>Enter a motion state. Repeating the current state is intentionally idempotent.</summary>
