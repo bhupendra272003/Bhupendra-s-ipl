@@ -18,7 +18,15 @@ namespace IPLLegends.Presentation
         private Quaternion[] neutralRotations;
         private float elapsed;
 
-        public bool IsConfigured\n        {\n            get\n            {\n                if (joints == null || joints.Length != 8) return false;\n                for (int i = 0; i < joints.Length; i++) if (joints[i] == null) return false;\n                return true;\n            }\n        }
+        public bool IsConfigured
+        {
+            get
+            {
+                if (joints == null || joints.Length != 8) return false;
+                for (int i = 0; i < joints.Length; i++) if (joints[i] == null) return false;
+                return true;
+            }
+        }
 
         public void BindVisualRoot(Transform root)
         {
@@ -44,8 +52,8 @@ namespace IPLLegends.Presentation
             }
 
             joints = new Transform[8];
-            string[] names = { "__Joint_LeftShoulder", "__Joint_LeftElbow", "__Joint_RightShoulder", "__Joint_RightElbow",
-                "__Joint_LeftHip", "__Joint_LeftKnee", "__Joint_RightHip", "__Joint_RightKnee" };
+            string[] names = { "__Joint_LeftUpperArm", "__Joint_LeftForearm", "__Joint_RightUpperArm", "__Joint_RightForearm",
+                "__Joint_LeftThigh", "__Joint_LeftShinPad", "__Joint_RightThigh", "__Joint_RightShinPad" };
             for (int i = 0; i < names.Length; i++) joints[i] = marker.Find(names[i]);
             neutralRotations = new Quaternion[joints.Length];
             for (int i = 0; i < joints.Length; i++)
