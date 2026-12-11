@@ -19,8 +19,19 @@ namespace IPLLegends.Presentation
         private Material sharedMaterial;\n        private readonly List<Mesh> generatedMeshes = new List<Mesh>();
 
         public string CurrentStadiumId => stadiumId;
-        public int GeneratedTierCount => generatedRoot == null ? 0 :
-            generatedRoot.transform.Find("SeatingBowl")?.childCount ?? 0;
+        public int GeneratedTierCount
+        {
+            get
+            {
+                if (generatedRoot == null) return 0;
+                Transform bowl = generatedRoot.transform.Find("SeatingBowl");
+                if (bowl == null) return 0;
+                int count = 0;
+                for (int i = 0; i < bowl.childCount; i++)
+                    if (bowl.GetChild(i).name.StartsWith("Tier_", StringComparison.Ordinal)) count++;
+                return count;
+            }
+        }
 
         private void Start()
         {
