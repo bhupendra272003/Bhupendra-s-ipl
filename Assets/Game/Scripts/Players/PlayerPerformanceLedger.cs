@@ -55,6 +55,7 @@ namespace IPLLegends.Players
 
         public IReadOnlyList<PlayerPerformanceRecord> Players => players;
         public IReadOnlyList<MatchPlayerPerformance> MatchHistory => matchHistory;
+        public bool HasOpenInnings => inningsOpen;
 
         public void BeginMatch(string matchId)
         {
@@ -95,8 +96,13 @@ namespace IPLLegends.Players
         public void RegisterPlayerDisplayName(string playerId, string teamId, string displayName)
         {
             if (string.IsNullOrWhiteSpace(playerId) || string.IsNullOrWhiteSpace(teamId) || string.IsNullOrWhiteSpace(displayName)) return;
-            GetOrCreate(playerId, teamId).displayName = displayName.Trim();
-            GetOrCreateMatch(playerId, teamId).displayName = displayName.Trim();
+            string normalizedName = displayName.Trim();
+            GetOrCreate(playerId, teamId).displayName = normalizedName;
+            // Name registration is metadata, not match participation. Update an existing
+            // match row if one exists, but do not create a zero-stat appearance.
+            foreach (var item in matchHistory)
+                if (item.matchId == currentMatchId && item.playerId == playerId && item.teamId == teamId)
+                    item.displayName = normalizedName;
         }
 
         public void RegisterDelivery(DeliveryOutcome outcome, string battingTeamId, string bowlingTeamId)
@@ -275,9 +281,13 @@ namespace IPLLegends.Players
         private MatchPlayerPerformance GetOrCreateMatch(string playerId, string teamId)
         {
             foreach (var p in matchHistory) if (p.matchId == currentMatchId && p.playerId == playerId && p.teamId == teamId) return p;
-            var created = new MatchPlayerPerformance { matchId = currentMatchId, playerId = playerId, teamId = teamId };
-            matchHistory.Add(created);
             var season = GetOrCreate(playerId, teamId);
+            var created = new MatchPlayerPerformance
+            {
+                matchId = currentMatchId, playerId = playerId, teamId = teamId,
+                displayName = season.displayName
+            };
+            matchHistory.Add(created);
             season.matches++;
             return created;
         }

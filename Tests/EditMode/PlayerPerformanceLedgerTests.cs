@@ -94,5 +94,37 @@ namespace IPLLegends.Tests
    Assert.IsEmpty(l.GetLeaderboard(PerformanceCategory.BestEconomy));
    Assert.IsNotEmpty(l.GetLeaderboard(PerformanceCategory.BestEconomy,null,10,1));
   }
+  [Test] public void RegisteringRosterNamesDoesNotCreatePhantomMatchAppearances()
+  {
+   var l=new PlayerPerformanceLedger();l.BeginMatch("roster-names");
+   l.RegisterPlayerDisplayName("reserve","home","Reserve Player");
+   Assert.IsEmpty(l.GetPlayerMatchHistory("reserve"));
+   Assert.AreEqual(0,l.GetLeaderboard(PerformanceCategory.OrangeCap).Count);
+  }
+  [Test] public void FirstPerformanceRowInheritsNameRegisteredBeforePlayerEnters()
+  {
+   var l=new PlayerPerformanceLedger();l.BeginMatch("late-entry");
+   l.RegisterPlayerDisplayName("late-batter","home","Late Batter");
+   l.RegisterDelivery(Ball("late-batter","bowler",4),"home","away");
+   var history=l.GetPlayerMatchHistory("late-batter");
+   Assert.AreEqual(1,history.Count);
+   Assert.AreEqual("Late Batter",history[0].displayName);
+  }
+
+  [Test] public void MultiMatchSeasonTotalsSurviveSnapshotRestore()
+  {
+   var l=new PlayerPerformanceLedger();
+   l.BeginMatch("season-match-1");
+   for(int i=0;i<5;i++) l.RegisterDelivery(Ball("season-batter","season-bowler",4),"home","away");
+   l.EndInnings("season-batter","other-batter");
+   l.BeginMatch("season-match-2");
+   for(int i=0;i<5;i++) l.RegisterDelivery(Ball("season-batter","season-bowler",6),"home","away");
+   l.EndInnings("season-batter","other-batter");
+   var restored=PlayerPerformanceLedger.FromSnapshot(l.ExportSnapshot());
+   Assert.AreEqual(50,restored.GetLeaderboard(PerformanceCategory.OrangeCap)[0].performance.runs);
+   Assert.AreEqual(2,restored.GetPlayerMatchHistory("season-batter").Count);
+   Assert.IsFalse(restored.HasOpenInnings);
+  }
+
  }
 }

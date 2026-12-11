@@ -50,6 +50,7 @@ namespace IPLLegends.Presentation
         private BatterRunningState activeFieldingBatters;
         private string pendingFieldingDismissedId;
         private PlayerPerformanceLedger performanceLedger = new PlayerPerformanceLedger();
+        private bool sharedSeasonPerformanceLedgerConfigured;
         private readonly MatchFlowStateMachine flow = new MatchFlowStateMachine();
         private bool runIntent;
         private bool pendingBatterChange;
@@ -90,6 +91,24 @@ namespace IPLLegends.Presentation
         public MatchSessionCoordinator Session => matchSession;
         public ImpactPlayerMatchTeamStates ImpactPlayerStates => impactPlayerMatchStates;
         public bool RunIntent => runIntent;
+
+        /// <summary>
+        /// Supplies the career-restored season ledger before a tournament match is bootstrapped.
+        /// The selected match session will append to this ledger instead of silently starting
+        /// a fresh per-match ledger and losing prior tournament totals.
+        /// </summary>
+        public bool ConfigureSeasonPerformanceLedger(PlayerPerformanceLedger sharedSeasonLedger)
+        {
+            if (sharedSeasonLedger == null || sharedSeasonLedger.HasOpenInnings ||
+                (activeInningsNumber != 0 && activeInningsNumber != 1) ||
+                (matchSession != null && matchSession.CurrentScore.legalBalls != 0) ||
+                !string.IsNullOrWhiteSpace(activeDeliveryId))
+                return false;
+
+            performanceLedger = sharedSeasonLedger;
+            sharedSeasonPerformanceLedgerConfigured = true;
+            return true;
+        }
 
         /// <summary>
         /// Configures the season fielding-phase bridge before the first delivery.
@@ -168,18 +187,20 @@ namespace IPLLegends.Presentation
             targetRuns = 0;
 
             // A placeholder session started in Awake has already opened an innings in its
-            // ledger. Start the selected match with a fresh season ledger to avoid overlapping
-            // innings while keeping the placeholder session completely isolated.
-            performanceLedger = new PlayerPerformanceLedger();
+            // own scene-local ledger. Use a fresh ledger only for standalone matches; career
+            // tournament flow must retain the injected, restored season ledger across fixtures.
+            if (!sharedSeasonPerformanceLedgerConfigured)
+                performanceLedger = new PlayerPerformanceLedger();
             matchSession = new MatchSessionCoordinator(matchId, battingTeam, bowlingTeam,
                 battingTeam, inningsOvers, 10, performanceLedger);
             matchSession.Start();
             sessionBridge = new MatchFlowSessionBridge(flow, matchSession, fieldingPipeline);
+            // Register the full selected XIs up front so later entrants and fielders
+            // retain human-readable names in match/season awards and leaderboards.
+            RegisterRosterDisplayNames(activeBattingXI, battingTeam);
+            RegisterRosterDisplayNames(activeBowlingXI, bowlingTeam);
             performanceLedger.RegisterBatterParticipation(strikerId, battingTeam);
             performanceLedger.RegisterBatterParticipation(nonStrikerId, battingTeam);
-            performanceLedger.RegisterPlayerDisplayName(strikerId, battingTeam, strikerName);
-            performanceLedger.RegisterPlayerDisplayName(nonStrikerId, battingTeam, nonStrikerName);
-            performanceLedger.RegisterPlayerDisplayName(bowlerId, bowlingTeam, bowlerName);
             activeInningsNumber = 1;
             pendingBatterChange = false;
             pendingBowlerChange = false;
@@ -195,6 +216,16 @@ namespace IPLLegends.Presentation
             RenderHud();
             SetState(flow.State);
             return true;
+        }
+
+        private void RegisterRosterDisplayNames(IList<PlayerRecord> roster, string teamId)
+        {
+            if (roster == null || performanceLedger == null) return;
+            foreach (PlayerRecord player in roster)
+            {
+                if (player == null) continue;
+                performanceLedger.RegisterPlayerDisplayName(player.playerId, teamId, player.displayName);
+            }
         }
 
         public event Action<MatchFlowState> StateChanged;

@@ -129,6 +129,26 @@ namespace IPLLegends.Presentation
                 UnityEngine.Debug.LogError("Match bootstrap requires the match coordinator and lifecycle presenter.");
                 return;
             }
+            // Restore the career's season ledger before starting this fixture. Without
+            // this handoff every new MatchFlowCoordinator would start fresh totals and
+            // tournament leaderboards would silently forget previous matches.
+            IPLLegends.Players.PlayerPerformanceLedger seasonLedger;
+            try
+            {
+                seasonLedger = data.humanCareer != null && data.humanCareer.seasonPerformance != null
+                    ? IPLLegends.Players.PlayerPerformanceLedger.FromSnapshot(data.humanCareer.seasonPerformance)
+                    : new IPLLegends.Players.PlayerPerformanceLedger();
+            }
+            catch (System.Exception exception)
+            {
+                UnityEngine.Debug.LogError("Career season performance data could not be restored: " + exception.Message);
+                return;
+            }
+            if (!coordinator.ConfigureSeasonPerformanceLedger(seasonLedger))
+            {
+                UnityEngine.Debug.LogError("The career season ledger is not ready for a new match. Finish or recover the previous innings first.");
+                return;
+            }
             if (!coordinator.ConfigureMatchBootstrap(data))
             {
                 UnityEngine.Debug.LogError("The match coordinator rejected the validated match setup.");

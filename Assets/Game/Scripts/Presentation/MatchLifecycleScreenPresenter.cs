@@ -17,6 +17,7 @@ namespace IPLLegends.Presentation
         [SerializeField] private MatchFlowCoordinator matchCoordinator;
         [SerializeField] private CanvasGroup inningsBreakPanel;
         [SerializeField] private CanvasGroup matchResultPanel;
+        [SerializeField] private PlayerAwardsPanel playerAwardsPanel;
 
         [Header("Innings break")]
         [SerializeField] private Text inningsBreakTitle;
@@ -180,6 +181,9 @@ namespace IPLLegends.Presentation
             SetText(resultDetailText, detail);
             SetPanel(inningsBreakPanel, false);
             SetPanel(matchResultPanel, true);
+            if (playerAwardsPanel == null) playerAwardsPanel = FindObjectOfType<PlayerAwardsPanel>();
+            if (playerAwardsPanel != null)
+                playerAwardsPanel.PresentPlayerOfTheMatch(matchCoordinator.Performance, result.matchId);
         }
 
         private void RefreshStartButton()
