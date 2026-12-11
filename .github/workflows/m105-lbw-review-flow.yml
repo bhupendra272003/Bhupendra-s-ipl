@@ -105,6 +105,13 @@ jobs:
           required = (
               "UsesExactOfficialGameTitleCompanyAndTagline",
               "LoadsTheOriginalBcrLogoFromResources",
+              "EveryCataloguedHomeAndAlternateVenueBuildsAnOfflineStadiumShell",
+              "FranchiseSelectionAutomaticallyLoadsItsPrimaryHomeGround",
+              "UnknownVenueDoesNotReplaceTheCurrentlyConfiguredGround",
+              "AllTenFranchiseKitsGenerateDistinctRoleAwarePlayerVisuals",
+              "UnknownFranchiseUsesSafeFallbackKitAndKeepsRigBuildable",
+              "JerseyDisplaysTheOfficialRepositoryLogoAndCompanyName",
+              "StadiumCreatesFourOfficialBCRGroupSponsorBoards",
           )
           cases = [node for node in root.iter() if node.tag in ("test-case", "testcase")]
           for required_name in required:
