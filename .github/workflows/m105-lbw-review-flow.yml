@@ -19,11 +19,12 @@ on:
       - feature/m122-impact-player-mutation-api-hardening
       - feature/m123-impact-player-state-atomicity-regressions
       - feature/m124-bowler-quota-atomicity-regressions
+      - feature/m125-stadium-3d-foundation
 permissions:
   contents: read
   checks: write
 concurrency:
-  group: bhupendra-ipl-legends-m124-bowler-quota-atomicity-regressions
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
   editmode:
