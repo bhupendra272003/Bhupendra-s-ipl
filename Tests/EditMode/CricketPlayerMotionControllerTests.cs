@@ -21,7 +21,8 @@ namespace IPLLegends.Tests
                 visual.transform.SetParent(host.transform, false);
                 motion.Tick(0f); // Resolve a rig that was generated after the controller's Awake.
                 Assert.IsTrue(motion.HasVisualRoot);
-                motion.SetState(CricketPlayerMotionState.Run);
+                Assert.AreEqual(CricketPlayerMotionState.Run, motion.CurrentState,
+                    "Late rig binding should preserve the requested presentation state.");
                 motion.Tick(0.05f);
                 Assert.AreNotEqual(Vector3.zero, visual.transform.localPosition);
             }
