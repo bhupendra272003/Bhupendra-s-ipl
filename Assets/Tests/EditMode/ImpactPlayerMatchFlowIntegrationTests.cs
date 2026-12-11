@@ -458,7 +458,7 @@ namespace IPLLegends.Tests
                 var flow = (MatchFlowStateMachine)flowField.GetValue(coordinator);
                 Assert.IsTrue(flow.TryStartDelivery());
                 Assert.IsTrue(flow.MarkBallSettled());
-                flow.MarkDeliveryScored(true, false, false);
+                flow.MarkDeliveryScored(false, false, true);
                 SetField(coordinator, "pendingBatterChange", true);
                 Assert.IsTrue(coordinator.SetNextBatter("home-2", "home player 2"));
                 CollectionAssert.Contains(first.battersWhoHaveBatted, "home-2");
