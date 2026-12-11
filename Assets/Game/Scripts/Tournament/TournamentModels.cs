@@ -59,12 +59,15 @@ namespace IPLLegends.Tournament
     [Serializable]
     public sealed class TournamentSnapshot
     {
-        public int schemaVersion = 1;
+        public int schemaVersion = 2;
         public string tournamentId = string.Empty;
         public int seasonYear;
         public int oversPerSide = 20;
         public bool playoffsGenerated;
         public string championTeamId;
+        public string runnerUpTeamId;
+        public TournamentRewardProfile rewardProfile = new TournamentRewardProfile();
+        public TournamentRewardLedgerSnapshot rewardLedger = new TournamentRewardLedgerSnapshot();
         public string qualifierOneWinner;
         public string qualifierOneLoser;
         public string eliminatorWinner;

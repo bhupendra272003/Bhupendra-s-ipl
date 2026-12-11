@@ -27,6 +27,7 @@ on:
       - feature/m130-articulated-player-motion
       - feature/m131-roster-motion-rig-binding
       - feature/m132-season-awards-performance-integration
+      - feature/m133-tournament-prizes-trophy-cabinet
 permissions:
   contents: read
   checks: write
@@ -282,6 +283,34 @@ jobs:
               if len(found) != 1 or failed:
                   sys.exit(f"M132 regression {name} must pass exactly once; found {len(found)}, failed {len(failed)}.")
           print("Passed M132 roster metadata, match appearance and season-award tie-break regressions.")
+          PY
+      - name: Require M133 tournament reward ledger regressions
+        if: contains(github.event.pull_request.head.ref, 'm133-tournament-prizes-trophy-cabinet')
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          result = Path("artifacts/editmode-results.xml")
+          root = ET.parse(result).getroot()
+          cases = [node for node in root.iter() if node.tag in ("test-case", "testcase")]
+          required = (
+              "FranchisePrizeIsCreditedOnlyOnceAndSurvivesRestore",
+              "PlayerAwardCreatesOneStableTrophyRecordAcrossRestore",
+              "RewardProfileRejectsNegativeOrUnsupportedValues",
+          )
+          for name in required:
+              found = [node for node in cases
+                       if name in node.attrib.get("fullname", "")
+                       or name in node.attrib.get("name", "")]
+              failed = [node for node in found
+                        if node.attrib.get("result") == "Failed"
+                        or node.attrib.get("success") == "False"]
+              if len(found) != 1 or failed:
+                  sys.exit(f"M133 reward regression {name} must pass exactly once; found {len(found)}, failed {len(failed)}.")
+          print("Passed M133 idempotent reward and trophy persistence regressions.")
           PY
       - name: Upload Unity EditMode diagnostics
         if: always()

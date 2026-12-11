@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using IPLLegends.Rules;
+using IPLLegends.Franchise;
 
 namespace IPLLegends.Tournament
 {
@@ -55,7 +56,7 @@ namespace IPLLegends.Tournament
         {
             if (snapshot == null) return new TournamentService();
             if (snapshot.schemaVersion < 1) throw new ArgumentException("Tournament snapshot version is invalid.", nameof(snapshot));
-            if (snapshot.schemaVersion > 1) throw new InvalidOperationException("Tournament snapshot was created by a newer game version.");
+            if (snapshot.schemaVersion > 2) throw new InvalidOperationException("Tournament snapshot was created by a newer game version.");
             if (string.IsNullOrWhiteSpace(snapshot.tournamentId) &&
                 (snapshot.teamIds == null || snapshot.teamIds.Count == 0) &&
                 (snapshot.fixtures == null || snapshot.fixtures.Count == 0))
@@ -69,8 +70,85 @@ namespace IPLLegends.Tournament
                 throw new ArgumentException("Tournament snapshot must contain one standing per team.", nameof(snapshot));
 
             var service = new TournamentService { data = Clone(snapshot) };
+            if (service.data.rewardProfile == null) service.data.rewardProfile = new TournamentRewardProfile();
+            service.data.rewardProfile.Validate();
+            if (service.data.rewardLedger == null) service.data.rewardLedger = new TournamentRewardLedgerSnapshot();
+            TournamentRewardLedger.FromSnapshot(service.data.rewardLedger);
+            service.data.schemaVersion = 2;
             service.ValidateSnapshot();
             return service;
+        }
+
+        public TournamentRewardLedgerSnapshot ExportRewardLedger() =>
+            TournamentRewardLedger.FromSnapshot(data.rewardLedger).ExportSnapshot();
+
+        /// <summary>
+        /// Pays champion and runner-up prizes only after the final fixture is conclusively completed.
+        /// The transaction IDs make repeated settlement calls safe across refresh and restore.
+        /// </summary>
+        public int SettleTournamentPrizes(IDictionary<string, FranchiseRecord> franchises, string seasonId)
+        {
+            if (franchises == null) throw new ArgumentNullException(nameof(franchises));
+            TournamentFixture final = data.fixtures.Find(x => x != null && x.stage == TournamentFixtureStage.Final);
+            if (final == null || final.status != TournamentFixtureStatus.Completed ||
+                string.IsNullOrWhiteSpace(data.championTeamId) || string.IsNullOrWhiteSpace(data.runnerUpTeamId) ||
+                final.winnerTeamId != data.championTeamId ||
+                (final.homeTeamId != data.runnerUpTeamId && final.awayTeamId != data.runnerUpTeamId) ||
+                (final.homeTeamId != data.championTeamId && final.awayTeamId != data.championTeamId))
+                throw new InvalidOperationException("Tournament prizes are available only after a completed final with a champion and runner-up.");
+
+            if (data.rewardProfile == null) data.rewardProfile = new TournamentRewardProfile();
+            data.rewardProfile.Validate();
+            if (!franchises.TryGetValue(data.championTeamId, out FranchiseRecord champion) || champion == null ||
+                !franchises.TryGetValue(data.runnerUpTeamId, out FranchiseRecord runnerUp) || runnerUp == null)
+                throw new InvalidOperationException("Both finalist franchises must be supplied before prize settlement.");
+            if (champion.finance == null || runnerUp.finance == null)
+                throw new InvalidOperationException("Finalist franchise finance records are required.");
+            var ledger = TournamentRewardLedger.FromSnapshot(data.rewardLedger);
+            string championTransactionId = data.tournamentId + ":champion:" + data.championTeamId;
+            string runnerUpTransactionId = data.tournamentId + ":runner-up:" + data.runnerUpTeamId;
+            if ((!ledger.ContainsTransaction(championTransactionId) &&
+                 champion.finance.tournamentPrizeEarnings > long.MaxValue - data.rewardProfile.championPrize) ||
+                (!ledger.ContainsTransaction(runnerUpTransactionId) &&
+                 runnerUp.finance.tournamentPrizeEarnings > long.MaxValue - data.rewardProfile.runnerUpPrize))
+                throw new OverflowException("Tournament prize settlement would exceed the supported franchise earnings balance.");
+
+            int applied = 0;
+            if (ledger.TryCreditFranchise(champion, data.championTeamId,
+                championTransactionId, data.tournamentId,
+                seasonId, TournamentRewardType.ChampionPrize, data.rewardProfile.championPrize))
+                applied++;
+            if (ledger.TryCreditFranchise(runnerUp, data.runnerUpTeamId,
+                runnerUpTransactionId, data.tournamentId,
+                seasonId, TournamentRewardType.RunnerUpPrize, data.rewardProfile.runnerUpPrize))
+                applied++;
+            data.rewardLedger = ledger.ExportSnapshot();
+            return applied;
+        }
+
+        /// <summary>Records a finalized tournament award once against the player's stable roster ID.</summary>
+        public bool RecordTournamentPlayerAward(string seasonId, string playerId,
+            string franchiseIdAtAward, TournamentRewardType awardType)
+        {
+            TournamentFixture final = data.fixtures.Find(x => x != null && x.stage == TournamentFixtureStage.Final);
+            if (final == null || final.status != TournamentFixtureStatus.Completed ||
+                string.IsNullOrWhiteSpace(data.championTeamId) || string.IsNullOrWhiteSpace(data.runnerUpTeamId) ||
+                final.winnerTeamId != data.championTeamId ||
+                (final.homeTeamId != data.runnerUpTeamId && final.awayTeamId != data.runnerUpTeamId))
+                throw new InvalidOperationException("Player tournament awards cannot be finalized before the completed final.");
+            if (!Enum.IsDefined(typeof(TournamentRewardType), awardType) ||
+                awardType == TournamentRewardType.ChampionPrize || awardType == TournamentRewardType.RunnerUpPrize ||
+                awardType == TournamentRewardType.PlayoffParticipation)
+                throw new ArgumentOutOfRangeException(nameof(awardType), "A player award type is required.");
+            if (data.rewardProfile == null) data.rewardProfile = new TournamentRewardProfile();
+            data.rewardProfile.Validate();
+            long bonus = data.rewardProfile.GetPlayerAwardBonus(awardType);
+            string key = data.tournamentId + ":player-award:" + awardType + ":" + playerId;
+            var ledger = TournamentRewardLedger.FromSnapshot(data.rewardLedger);
+            bool added = ledger.TryRecordPlayerAward(key, data.tournamentId, seasonId,
+                playerId, franchiseIdAtAward, awardType, bonus);
+            data.rewardLedger = ledger.ExportSnapshot();
+            return added;
         }
 
         public TournamentSnapshot ExportSnapshot() => Clone(data);
@@ -281,6 +359,7 @@ namespace IPLLegends.Tournament
                     break;
                 case TournamentFixtureStage.Final:
                     data.championTeamId = winnerTeamId;
+                    data.runnerUpTeamId = loser;
                     break;
             }
         }
@@ -632,6 +711,9 @@ namespace IPLLegends.Tournament
             }
             if (!string.IsNullOrWhiteSpace(data.championTeamId) && !teamSet.Contains(data.championTeamId))
                 throw new ArgumentException("Tournament champion is not registered.");
+            if (!string.IsNullOrWhiteSpace(data.runnerUpTeamId) &&
+                (!teamSet.Contains(data.runnerUpTeamId) || data.runnerUpTeamId == data.championTeamId))
+                throw new ArgumentException("Tournament runner-up must be a registered team different from the champion.");
         }
 
         private static void ValidateTeams(IList<string> teams)
@@ -666,6 +748,9 @@ namespace IPLLegends.Tournament
                 oversPerSide = source.oversPerSide,
                 playoffsGenerated = source.playoffsGenerated,
                 championTeamId = source.championTeamId,
+                runnerUpTeamId = source.runnerUpTeamId,
+                rewardProfile = source.rewardProfile == null ? new TournamentRewardProfile() : Clone(source.rewardProfile),
+                rewardLedger = source.rewardLedger == null ? new TournamentRewardLedgerSnapshot() : Clone(source.rewardLedger),
                 qualifierOneWinner = source.qualifierOneWinner,
                 qualifierOneLoser = source.qualifierOneLoser,
                 eliminatorWinner = source.eliminatorWinner,
@@ -688,6 +773,21 @@ namespace IPLLegends.Tournament
                 runsAgainst = row.runsAgainst, ballsBowled = row.ballsBowled,
                 wicketsTaken = row.wicketsTaken, fairBallsBowled = row.fairBallsBowled
             };
+        }
+
+        private static TournamentRewardProfile Clone(TournamentRewardProfile source) => new TournamentRewardProfile
+        {
+            schemaVersion = source.schemaVersion, currencyLabel = source.currencyLabel,
+            championPrize = source.championPrize, runnerUpPrize = source.runnerUpPrize,
+            playoffParticipationPrize = source.playoffParticipationPrize, orangeCapBonus = source.orangeCapBonus,
+            purpleCapBonus = source.purpleCapBonus, playerOfTheTournamentBonus = source.playerOfTheTournamentBonus,
+            mostValuablePlayerBonus = source.mostValuablePlayerBonus, emergingPlayerBonus = source.emergingPlayerBonus,
+            playerOfTheMatchBonus = source.playerOfTheMatchBonus
+        };
+
+        private static TournamentRewardLedgerSnapshot Clone(TournamentRewardLedgerSnapshot source)
+        {
+            return TournamentRewardLedger.FromSnapshot(source).ExportSnapshot();
         }
 
         private static TournamentFixture Clone(TournamentFixture fixture)

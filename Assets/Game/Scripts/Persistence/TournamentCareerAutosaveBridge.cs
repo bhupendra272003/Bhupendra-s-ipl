@@ -45,6 +45,11 @@ namespace IPLLegends.Tournament
             try
             {
                 career.tournament = tournament.ExportSnapshot();
+                if (career.careerRewardLedger == null)
+                    career.careerRewardLedger = new TournamentRewardLedgerSnapshot();
+                var careerRewards = TournamentRewardLedger.FromSnapshot(career.careerRewardLedger);
+                careerRewards.MergeSnapshot(tournament.ExportRewardLedger());
+                career.careerRewardLedger = careerRewards.ExportSnapshot();
                 if (seasonPerformanceLedger != null)
                     career.seasonPerformance = seasonPerformanceLedger.ExportSnapshot();
                 saveService.SaveCareer(career);
