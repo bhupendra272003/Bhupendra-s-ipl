@@ -132,6 +132,14 @@ namespace IPLLegends.Presentation
             CricketPlayerMotionController motion = GetComponent<CricketPlayerMotionController>();
             if (motion == null) motion = gameObject.AddComponent<CricketPlayerMotionController>();
             motion.BindVisualRoot(root.transform);
+
+            // M130 adds joint pivots to the same visual root. Rebinding after every
+            // rebuild prevents stale references and keeps sponsor/jersey children intact.
+            CricketPlayerArticulatedMotionController articulated =
+                GetComponent<CricketPlayerArticulatedMotionController>();
+            if (articulated == null)
+                articulated = gameObject.AddComponent<CricketPlayerArticulatedMotionController>();
+            articulated.BindVisualRoot(root.transform);
         }
 
         [ContextMenu("Clear Player Blockout Rig")]
