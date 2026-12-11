@@ -209,10 +209,10 @@ namespace IPLLegends.Presentation
 
         private void RenderChampion()
         {
-            if (championText == null) return;
-            championText.text = string.IsNullOrWhiteSpace(tournament.ChampionTeamId)
-                ? "Champion: To be decided"
-                : "Champion: " + tournament.ChampionTeamId;
+            if (championText != null)
+                championText.text = string.IsNullOrWhiteSpace(tournament.ChampionTeamId)
+                    ? "Champion: To be decided"
+                    : "Champion: " + tournament.ChampionTeamId;
             if (!string.IsNullOrWhiteSpace(tournament.ChampionTeamId))
                 RenderSeasonAwards();
         }
