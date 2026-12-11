@@ -9,6 +9,8 @@ on:
       - feature/m110-impact-player-innings-state
       - feature/m111-impact-player-scene-wiring
       - feature/m112-impact-player-integration-validation
+      - feature/m113-impact-player-guard-regression
+      - feature/m114-impact-player-batter-eligibility
 permissions:
   contents: read
   checks: write
