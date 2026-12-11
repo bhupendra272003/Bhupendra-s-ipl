@@ -24,6 +24,25 @@ namespace IPLLegends.Presentation
             return result;
         }
     }
+    public static class FrontEndTeamSelectionPolicy
+    {
+        public static PlayingXIValidationResult ValidateForMatchSetup(CareerSave career)
+        {
+            if (career == null)
+            {
+                var missing = new PlayingXIValidationResult();
+                missing.Errors.Add("Select a saved franchise career first.");
+                return missing;
+            }
+            return PlayingXISelectionPolicy.Validate(career, career.playingXI);
+        }
+
+        public static bool CanContinueToMatchSetup(CareerSave career)
+        {
+            return ValidateForMatchSetup(career).IsValid;
+        }
+    }
+
     public static class FrontEndSceneLayoutPolicy
     {
         private const float PanelMargin = 12f;
@@ -178,15 +197,14 @@ namespace IPLLegends.Presentation
             GUILayout.Label("Career: "+c.careerName);
             RenderSquad(c);
             RenderPlayingXI(c);
+            PlayingXIValidationResult readiness = FrontEndTeamSelectionPolicy.ValidateForMatchSetup(saves.LoadCareer(c.careerId));
+            GUILayout.Label(readiness.IsValid
+                ? "MATCH READY  •  Valid saved Playing XI"
+                : "MATCH NOT READY  •  " + string.Join(" ", readiness.Errors), GUI.skin.box);
+            GUI.enabled = readiness.IsValid;
             if(GUILayout.Button("CONTINUE TO MATCH SETUP",GUILayout.Height(50)))
-            {
-                CareerSave latest = saves.LoadCareer(c.careerId);
-                PlayingXIValidationResult xi = latest == null
-                    ? new PlayingXIValidationResult()
-                    : PlayingXISelectionPolicy.Validate(latest, latest.playingXI);
-                if (xi.IsValid) SceneNavigator.Load(Setup);
-                else message = "Save a valid Playing XI before continuing: " + string.Join(" ", xi.Errors);
-            }
+                SceneNavigator.Load(Setup);
+            GUI.enabled = true;
             if(GUILayout.Button("CHANGE CAREER")) SceneNavigator.Load(Hub);
         }
         private void RenderPlayingXI(CareerSave career)
@@ -355,6 +373,14 @@ namespace IPLLegends.Presentation
                 return;
             }
             GUILayout.Label("HOME TEAM: " + home.franchise.branding.franchiseName);
+            PlayingXIValidationResult homeReadiness = FrontEndTeamSelectionPolicy.ValidateForMatchSetup(home);
+            if (!homeReadiness.IsValid)
+            {
+                GUILayout.Label("HOME TEAM NOT READY: " + string.Join(" ", homeReadiness.Errors), GUI.skin.box);
+                if (GUILayout.Button("RETURN TO TEAM SELECTION", GUILayout.Height(48)))
+                    SceneNavigator.Load(Teams);
+                return;
+            }
             GUILayout.Label("INNINGS FORMAT");
             GUILayout.BeginHorizontal(); Format(5); Format(10); Format(20); GUILayout.EndHorizontal();
             MatchRuleset rules = FrontEndMatchSetupPolicy.CreateRuleset(selectedOvers);
