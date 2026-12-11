@@ -597,6 +597,69 @@ namespace IPLLegends.Tests
             }
         }
 
+
+        [Test]
+        public void SelectionPanelShowsCoordinatorRejectionWithoutMutatingLineup()
+        {
+            var root = new GameObject("ImpactPlayerCoordinatorRejectionTest");
+            try
+            {
+                List<PlayerRecord> xi = CreateXI("home", PlayerRole.Batter);
+                PlayerRecord incoming = new PlayerRecord
+                {
+                    playerId = "home-impact-rejected",
+                    displayName = "Rejected Impact Batter",
+                    countryCode = "IND",
+                    role = PlayerRole.Batter
+                };
+                var roster = new List<PlayerRecord>(xi) { incoming };
+                ImpactPlayerTeamState state = CreateTeamState("HOME", true, xi, incoming.playerId);
+
+                var incomingDropdown = CreateUiControl<UnityEngine.UI.Dropdown>(root, "RejectedIncoming");
+                var replacedDropdown = CreateUiControl<UnityEngine.UI.Dropdown>(root, "RejectedOutgoing");
+                var applyButton = CreateUiControl<UnityEngine.UI.Button>(root, "RejectedApply");
+                var eligibilityText = CreateUiControl<UnityEngine.UI.Text>(root, "RejectedEligibility");
+                var statusText = CreateUiControl<UnityEngine.UI.Text>(root, "RejectedStatus");
+                var panel = root.AddComponent<ImpactPlayerSelectionPanel>();
+                SetField(panel, "incomingPlayerDropdown", incomingDropdown);
+                SetField(panel, "replacedPlayerDropdown", replacedDropdown);
+                SetField(panel, "applyButton", applyButton);
+                SetField(panel, "eligibilityText", eligibilityText);
+                SetField(panel, "statusText", statusText);
+                panel.MatchFlowCommitter = (ImpactPlayerRuleset activeRules, ImpactPlayerTeamState activeState,
+                    ImpactPlayerRequest request, out ImpactPlayerDecision decision) =>
+                {
+                    decision = new ImpactPlayerDecision
+                    {
+                        isAllowed = false,
+                        reason = "Coordinator rejected stale match state."
+                    };
+                    return false;
+                };
+
+                panel.Configure(new ImpactPlayerRuleset(), state, roster,
+                    ImpactSubstitutionWindow.StartOfInnings, 1, 0, 20);
+                incomingDropdown.value = 1;
+                replacedDropdown.value = 1;
+                panel.RefreshEligibility();
+                Assert.IsTrue(applyButton.interactable);
+
+                panel.ApplySelection();
+
+                Assert.AreEqual(0, state.impactPlayersUsed);
+                CollectionAssert.Contains(state.playingXIPlayerIds, xi[0].playerId);
+                CollectionAssert.DoesNotContain(state.playingXIPlayerIds, incoming.playerId);
+                StringAssert.Contains("Coordinator rejected stale match state", eligibilityText.text);
+                StringAssert.Contains("selection was rejected", statusText.text);
+                StringAssert.Contains("Coordinator rejected stale match state", statusText.text);
+                Assert.IsFalse(applyButton.interactable);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
         private static T CreateUiControl<T>(GameObject parent, string name) where T : Component
         {
             var child = new GameObject(name, typeof(RectTransform));
