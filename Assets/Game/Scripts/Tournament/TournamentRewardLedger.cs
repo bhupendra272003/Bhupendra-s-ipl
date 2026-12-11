@@ -106,11 +106,12 @@ namespace IPLLegends.Tournament
         public IReadOnlyList<TournamentRewardTransaction> Transactions => transactions;
         public IReadOnlyList<PlayerTrophyRecord> PlayerTrophies => playerTrophies;
 
-        public bool TryCreditFranchise(FranchiseRecord franchise, string transactionId, string tournamentId,
+        public bool TryCreditFranchise(FranchiseRecord franchise, string teamId, string transactionId, string tournamentId,
             string seasonId, TournamentRewardType rewardType, long amount)
         {
             if (franchise == null) throw new ArgumentNullException(nameof(franchise));
             if (franchise.finance == null) throw new InvalidOperationException("Franchise finance is missing.");
+            if (string.IsNullOrWhiteSpace(teamId)) throw new ArgumentException("Stable team ID is required.", nameof(teamId));
             ValidateTransaction(transactionId, tournamentId, amount);
             if (transactionIds.Contains(transactionId)) return false;
 
@@ -119,7 +120,7 @@ namespace IPLLegends.Tournament
             {
                 transactionId = transactionId.Trim(), tournamentId = tournamentId.Trim(),
                 seasonId = seasonId == null ? string.Empty : seasonId.Trim(),
-                teamId = franchise.franchiseId ?? string.Empty, franchiseIdAtAward = franchise.franchiseId ?? string.Empty,
+                teamId = teamId.Trim(), franchiseIdAtAward = franchise.franchiseId ?? string.Empty,
                 rewardType = rewardType, amount = amount, createdUtcTicks = DateTime.UtcNow.Ticks
             };
             franchise.finance.tournamentPrizeEarnings = nextEarnings;
