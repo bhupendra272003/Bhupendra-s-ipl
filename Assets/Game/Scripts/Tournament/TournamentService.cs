@@ -55,7 +55,7 @@ namespace IPLLegends.Tournament
         {
             if (snapshot == null) return new TournamentService();
             if (snapshot.schemaVersion < 1) throw new ArgumentException("Tournament snapshot version is invalid.", nameof(snapshot));
-            if (snapshot.schemaVersion > 1) throw new InvalidOperationException("Tournament snapshot was created by a newer game version.");
+            if (snapshot.schemaVersion > 2) throw new InvalidOperationException("Tournament snapshot was created by a newer game version.");
             if (string.IsNullOrWhiteSpace(snapshot.tournamentId) &&
                 (snapshot.teamIds == null || snapshot.teamIds.Count == 0) &&
                 (snapshot.fixtures == null || snapshot.fixtures.Count == 0))
@@ -69,6 +69,11 @@ namespace IPLLegends.Tournament
                 throw new ArgumentException("Tournament snapshot must contain one standing per team.", nameof(snapshot));
 
             var service = new TournamentService { data = Clone(snapshot) };
+            if (service.data.rewardProfile == null) service.data.rewardProfile = new TournamentRewardProfile();
+            service.data.rewardProfile.Validate();
+            if (service.data.rewardLedger == null) service.data.rewardLedger = new TournamentRewardLedgerSnapshot();
+            TournamentRewardLedger.FromSnapshot(service.data.rewardLedger);
+            service.data.schemaVersion = 2;
             service.ValidateSnapshot();
             return service;
         }
@@ -281,6 +286,7 @@ namespace IPLLegends.Tournament
                     break;
                 case TournamentFixtureStage.Final:
                     data.championTeamId = winnerTeamId;
+                    data.runnerUpTeamId = loser;
                     break;
             }
         }
@@ -632,6 +638,9 @@ namespace IPLLegends.Tournament
             }
             if (!string.IsNullOrWhiteSpace(data.championTeamId) && !teamSet.Contains(data.championTeamId))
                 throw new ArgumentException("Tournament champion is not registered.");
+            if (!string.IsNullOrWhiteSpace(data.runnerUpTeamId) &&
+                (!teamSet.Contains(data.runnerUpTeamId) || data.runnerUpTeamId == data.championTeamId))
+                throw new ArgumentException("Tournament runner-up must be a registered team different from the champion.");
         }
 
         private static void ValidateTeams(IList<string> teams)
@@ -666,6 +675,9 @@ namespace IPLLegends.Tournament
                 oversPerSide = source.oversPerSide,
                 playoffsGenerated = source.playoffsGenerated,
                 championTeamId = source.championTeamId,
+                runnerUpTeamId = source.runnerUpTeamId,
+                rewardProfile = source.rewardProfile == null ? new TournamentRewardProfile() : Clone(source.rewardProfile),
+                rewardLedger = source.rewardLedger == null ? new TournamentRewardLedgerSnapshot() : Clone(source.rewardLedger),
                 qualifierOneWinner = source.qualifierOneWinner,
                 qualifierOneLoser = source.qualifierOneLoser,
                 eliminatorWinner = source.eliminatorWinner,
@@ -688,6 +700,21 @@ namespace IPLLegends.Tournament
                 runsAgainst = row.runsAgainst, ballsBowled = row.ballsBowled,
                 wicketsTaken = row.wicketsTaken, fairBallsBowled = row.fairBallsBowled
             };
+        }
+
+        private static TournamentRewardProfile Clone(TournamentRewardProfile source) => new TournamentRewardProfile
+        {
+            schemaVersion = source.schemaVersion, currencyLabel = source.currencyLabel,
+            championPrize = source.championPrize, runnerUpPrize = source.runnerUpPrize,
+            playoffParticipationPrize = source.playoffParticipationPrize, orangeCapBonus = source.orangeCapBonus,
+            purpleCapBonus = source.purpleCapBonus, playerOfTheTournamentBonus = source.playerOfTheTournamentBonus,
+            mostValuablePlayerBonus = source.mostValuablePlayerBonus, emergingPlayerBonus = source.emergingPlayerBonus,
+            playerOfTheMatchBonus = source.playerOfTheMatchBonus
+        };
+
+        private static TournamentRewardLedgerSnapshot Clone(TournamentRewardLedgerSnapshot source)
+        {
+            return TournamentRewardLedger.FromSnapshot(source).ExportSnapshot();
         }
 
         private static TournamentFixture Clone(TournamentFixture fixture)
