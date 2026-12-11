@@ -16,7 +16,8 @@ namespace IPLLegends.Presentation
         [SerializeField, Min(24)] private int ringSegments = 64;
         private const string GeneratedRootName = "M125_GeneratedStadium";
         private GameObject generatedRoot;
-        private Material sharedMaterial;\n        private readonly List<Mesh> generatedMeshes = new List<Mesh>();
+        private Material sharedMaterial;
+        private readonly List<Mesh> generatedMeshes = new List<Mesh>();
 
         public string CurrentStadiumId => stadiumId;
         public int GeneratedTierCount
@@ -82,7 +83,8 @@ namespace IPLLegends.Presentation
                 tierObject.transform.SetParent(bowl.transform, false);
                 MeshFilter filter = tierObject.AddComponent<MeshFilter>();
                 MeshRenderer renderer = tierObject.AddComponent<MeshRenderer>();
-                filter.sharedMesh = mesh;\n                generatedMeshes.Add(mesh);
+                filter.sharedMesh = mesh;
+                generatedMeshes.Add(mesh);
                 renderer.sharedMaterial = GetMaterial();
                 var block = new MaterialPropertyBlock();
                 block.SetColor("_BaseColor", Color.Lerp(seatColor, new Color(0.10f, 0.13f, 0.18f), tier * 0.12f));
