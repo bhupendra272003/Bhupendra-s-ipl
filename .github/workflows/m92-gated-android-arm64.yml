@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feature/m92-android-arm64-gated-build
+      - feature/m133-tournament-prizes-trophy-cabinet
 
 permissions:
   contents: read
