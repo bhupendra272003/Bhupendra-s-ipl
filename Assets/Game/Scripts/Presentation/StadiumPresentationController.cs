@@ -16,7 +16,7 @@ namespace IPLLegends.Presentation
         [SerializeField, Min(24)] private int ringSegments = 64;
         private const string GeneratedRootName = "M125_GeneratedStadium";
         private GameObject generatedRoot;
-        private Material sharedMaterial;
+        private Material sharedMaterial;\n        private readonly List<Mesh> generatedMeshes = new List<Mesh>();
 
         public string CurrentStadiumId => stadiumId;
         public int GeneratedTierCount => generatedRoot == null ? 0 :
@@ -61,7 +61,7 @@ namespace IPLLegends.Presentation
                 tierObject.transform.SetParent(bowl.transform, false);
                 MeshFilter filter = tierObject.AddComponent<MeshFilter>();
                 MeshRenderer renderer = tierObject.AddComponent<MeshRenderer>();
-                filter.sharedMesh = mesh;
+                filter.sharedMesh = mesh;\n                generatedMeshes.Add(mesh);
                 renderer.sharedMaterial = GetMaterial();
                 var block = new MaterialPropertyBlock();
                 block.SetColor("_BaseColor", Color.Lerp(seatColor, new Color(0.10f, 0.13f, 0.18f), tier * 0.12f));
@@ -106,7 +106,7 @@ namespace IPLLegends.Presentation
             concourse.transform.localScale = new Vector3(91f, 0.45f, 78f);
             concourse.GetComponent<Collider>().enabled = false;
             concourse.GetComponent<Renderer>().sharedMaterial = GetMaterial();
-            concourse.GetComponent<Renderer>().sharedMaterial.color = new Color(0.18f, 0.20f, 0.22f);
+            SetRendererColor(concourse.GetComponent<Renderer>(), new Color(0.18f, 0.20f, 0.22f));
         }
 
         private void BuildRoof(StadiumRecord record)
@@ -141,7 +141,7 @@ namespace IPLLegends.Presentation
             roof.transform.SetParent(generatedRoot.transform, false);
             roof.AddComponent<MeshFilter>().sharedMesh = mesh;
             roof.AddComponent<MeshRenderer>().sharedMaterial = GetMaterial();
-            roof.GetComponent<Renderer>().sharedMaterial.color = new Color(0.72f, 0.76f, 0.78f);
+            SetRendererColor(roof.GetComponent<Renderer>(), new Color(0.72f, 0.76f, 0.78f));
         }
 
         private void BuildScoreboard(StadiumRecord record)
@@ -152,7 +152,7 @@ namespace IPLLegends.Presentation
             board.transform.localPosition = new Vector3(0f, 8.5f, 42f);
             board.transform.localScale = new Vector3(13f, 5f, 0.8f);
             board.GetComponent<Renderer>().sharedMaterial = GetMaterial();
-            board.GetComponent<Renderer>().sharedMaterial.color = new Color(0.025f, 0.045f, 0.065f);
+            SetRendererColor(board.GetComponent<Renderer>(), new Color(0.025f, 0.045f, 0.065f));
         }
 
         private void BuildFloodlights()
@@ -167,7 +167,7 @@ namespace IPLLegends.Presentation
                 pole.transform.localPosition = positions[i] + Vector3.up * 8f;
                 pole.transform.localScale = new Vector3(0.32f, 8f, 0.32f);
                 pole.GetComponent<Renderer>().sharedMaterial = GetMaterial();
-                pole.GetComponent<Renderer>().sharedMaterial.color = new Color(0.16f, 0.18f, 0.21f);
+                SetRendererColor(pole.GetComponent<Renderer>(), new Color(0.16f, 0.18f, 0.21f));
             }
         }
 
