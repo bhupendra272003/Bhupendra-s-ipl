@@ -175,11 +175,12 @@ namespace IPLLegends.Presentation
                 battingTeam, inningsOvers, 10, performanceLedger);
             matchSession.Start();
             sessionBridge = new MatchFlowSessionBridge(flow, matchSession, fieldingPipeline);
+            // Register the full selected XIs up front so later entrants and fielders
+            // retain human-readable names in match/season awards and leaderboards.
+            RegisterRosterDisplayNames(activeBattingXI, battingTeam);
+            RegisterRosterDisplayNames(activeBowlingXI, bowlingTeam);
             performanceLedger.RegisterBatterParticipation(strikerId, battingTeam);
             performanceLedger.RegisterBatterParticipation(nonStrikerId, battingTeam);
-            performanceLedger.RegisterPlayerDisplayName(strikerId, battingTeam, strikerName);
-            performanceLedger.RegisterPlayerDisplayName(nonStrikerId, battingTeam, nonStrikerName);
-            performanceLedger.RegisterPlayerDisplayName(bowlerId, bowlingTeam, bowlerName);
             activeInningsNumber = 1;
             pendingBatterChange = false;
             pendingBowlerChange = false;
@@ -195,6 +196,16 @@ namespace IPLLegends.Presentation
             RenderHud();
             SetState(flow.State);
             return true;
+        }
+
+        private void RegisterRosterDisplayNames(IList<PlayerRecord> roster, string teamId)
+        {
+            if (roster == null || performanceLedger == null) return;
+            foreach (PlayerRecord player in roster)
+            {
+                if (player == null) continue;
+                performanceLedger.RegisterPlayerDisplayName(player.playerId, teamId, player.displayName);
+            }
         }
 
         public event Action<MatchFlowState> StateChanged;
