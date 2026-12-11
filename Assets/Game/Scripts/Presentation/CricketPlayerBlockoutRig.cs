@@ -193,6 +193,8 @@ namespace IPLLegends.Presentation
         {
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
+            if (shader == null) shader = Shader.Find("Sprites/Default");
+            if (shader == null) throw new System.InvalidOperationException("No supported shader is available for player visuals.");
             var material = new Material(shader) { name = label, color = color };
             generatedMaterials.Add(material);
             return material;
