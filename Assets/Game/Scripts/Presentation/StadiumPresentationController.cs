@@ -158,6 +158,7 @@ namespace IPLLegends.Presentation
             mesh.SetVertices(vertices);
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateNormals();
+            generatedMeshes.Add(mesh);
             GameObject roof = new GameObject("RoofCanopy");
             roof.transform.SetParent(generatedRoot.transform, false);
             roof.AddComponent<MeshFilter>().sharedMesh = mesh;
