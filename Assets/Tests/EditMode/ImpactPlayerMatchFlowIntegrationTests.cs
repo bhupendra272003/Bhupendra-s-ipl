@@ -438,6 +438,62 @@ namespace IPLLegends.Tests
             }
         }
 
+        [Test]
+        public void MatchFlowTracksOpeningAndIncomingBattersForImpactEligibility()
+        {
+            var root = new GameObject("ImpactPlayerBatterEligibilityTest");
+            try
+            {
+                var coordinator = root.AddComponent<MatchFlowCoordinator>();
+                var battingXI = CreateXI("home", PlayerRole.Batter);
+                var bowlingXI = CreateXI("away", PlayerRole.Bowler);
+                Assert.IsTrue(coordinator.ConfigureMatchBootstrap(CreateBootstrap(battingXI, bowlingXI)));
+                var first = CreateTeamState("HOME", false, battingXI, "home-impact");
+                var second = CreateTeamState("AWAY", true, bowlingXI, "away-impact");
+                Assert.IsTrue(coordinator.ConfigureImpactPlayerTeamStates(first, second));
+                CollectionAssert.AreEquivalent(new[] { "home-0", "home-1" }, first.battersWhoHaveBatted);
+
+                var flowField = typeof(MatchFlowCoordinator).GetField("flow",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                var flow = (MatchFlowStateMachine)flowField.GetValue(coordinator);
+                Assert.IsTrue(flow.TryStartDelivery());
+                Assert.IsTrue(flow.MarkBallSettled());
+                flow.MarkDeliveryScored(true, false, false);
+                SetField(coordinator, "pendingBatterChange", true);
+                Assert.IsTrue(coordinator.SetNextBatter("home-2", "home player 2"));
+                CollectionAssert.Contains(first.battersWhoHaveBatted, "home-2");
+
+                var request = new ImpactPlayerRequest {
+                    incomingPlayer = new PlayerRecord { playerId = "home-impact", countryCode = "IND", role = PlayerRole.Batter },
+                    replacedPlayerId = "home-2", window = ImpactSubstitutionWindow.FallOfWicket,
+                    inningsNumber = 1, currentOverNumber = 1, oversPerSide = 20 };
+                ImpactPlayerDecision decision = ImpactPlayerSubstitutionService.Validate(new ImpactPlayerRuleset(), first, request);
+                Assert.IsTrue(decision.isAllowed, decision.reason);
+                Assert.IsFalse(decision.canBatWhenTeamBats);
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        [Test]
+        public void StartingTheChaseClearsOnlyTheNewBattingTeamsBatterHistory()
+        {
+            var firstXI = CreateXI("home", PlayerRole.Batter);
+            var secondXI = CreateXI("away", PlayerRole.Bowler);
+            var first = CreateTeamState("HOME", true, firstXI, "home-impact");
+            var second = CreateTeamState("AWAY", false, secondXI, "away-impact");
+            first.battersWhoHaveBatted.Add("home-0");
+            second.battersWhoHaveBatted.Add("away-3");
+            var states = new ImpactPlayerMatchTeamStates();
+            Assert.IsTrue(states.Configure(first, second, "HOME", "AWAY", first.playingXIPlayerIds, second.playingXIPlayerIds));
+            Assert.IsTrue(states.BeginSecondInnings());
+            Assert.IsFalse(second.battersWhoHaveBatted.Contains("away-3"));
+            Assert.IsTrue(states.RecordBatterParticipation("AWAY", "away-0"));
+            Assert.IsTrue(states.RecordBatterParticipation("AWAY", "away-1"));
+            CollectionAssert.AreEquivalent(new[] { "away-0", "away-1" }, second.battersWhoHaveBatted);
+            CollectionAssert.Contains(first.battersWhoHaveBatted, "home-0");
+            Assert.IsFalse(states.RecordBatterParticipation("HOME", "home-4"));
+        }
+
         private static T CreateUiControl<T>(GameObject parent, string name) where T : Component
         {
             var child = new GameObject(name, typeof(RectTransform));

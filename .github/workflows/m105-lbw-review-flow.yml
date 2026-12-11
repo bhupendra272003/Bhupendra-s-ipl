@@ -129,6 +129,8 @@ jobs:
               "MatchFlowOwnsBothImpactPlayerStatesAndRejectsUnmanagedState",
               "SceneBridgeConfiguresPickerAndRoutesCommitsThroughMatchFlow",
               "SceneBridgeFailsClosedForUnmanagedImpactPlayerStateAndCanRecover",
+              "MatchFlowTracksOpeningAndIncomingBattersForImpactEligibility",
+              "StartingTheChaseClearsOnlyTheNewBattingTeamsBatterHistory",
           )
           cases = [node for node in root.iter() if node.tag in ("test-case", "testcase")]
           for required_name in required:
@@ -140,7 +142,7 @@ jobs:
                         or node.attrib.get("success") == "False"]
               if len(tests) != 1 or failed:
                   sys.exit(f"Expected Impact Player regression {required_name} to pass exactly once; found {len(tests)}, failed {len(failed)}.")
-          print("Passed eight Impact Player match-flow integration regressions.")
+          print("Passed ten Impact Player match-flow integration regressions.")
           PY
       - name: Upload Unity EditMode diagnostics
         if: always()

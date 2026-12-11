@@ -521,6 +521,10 @@ namespace IPLLegends.Presentation
             usedBatters.Clear();
             usedBatters.Add(nextStrikerId);
             usedBatters.Add(nextNonStrikerId);
+            if (impactPlayerMatchStates != null &&
+                !impactPlayerMatchStates.ResetBattersForCurrentInnings(battingTeam,
+                    new List<string> { nextStrikerId, nextNonStrikerId }))
+                throw new InvalidOperationException("The second-innings batters could not be recorded in Impact Player state.");
             nonStrikerName = string.IsNullOrWhiteSpace(nextNonStrikerName) ? nextNonStrikerId : nextNonStrikerName;
             bowlerId = nextBowlerId;
             bowlerName = string.IsNullOrWhiteSpace(nextBowlerName) ? nextBowlerId : nextBowlerName;
@@ -615,6 +619,9 @@ namespace IPLLegends.Presentation
             if (strikerSlotEmpty) { strikerId = playerId; strikerName = displayName; }
             else { nonStrikerId = playerId; nonStrikerName = displayName; }
             usedBatters.Add(playerId);
+            if (impactPlayerMatchStates != null &&
+                !impactPlayerMatchStates.RecordBatterParticipation(battingTeam, playerId))
+                throw new InvalidOperationException("The incoming batter could not be recorded in Impact Player state.");
             matchSession.Performance.RegisterBatterParticipation(playerId, battingTeam);
             matchSession.Performance.RegisterPlayerDisplayName(playerId, battingTeam, displayName);
             ApplyActivePlayerTuning();
@@ -671,7 +678,8 @@ namespace IPLLegends.Presentation
 
             var states = new ImpactPlayerMatchTeamStates();
             if (!states.Configure(firstBattingTeamState, secondBattingTeamState,
-                battingTeam, bowlingTeam, firstXIIds, secondXIIds))
+                battingTeam, bowlingTeam, firstXIIds, secondXIIds) ||
+                !states.ResetBattersForCurrentInnings(battingTeam, new List<string> { strikerId, nonStrikerId }))
                 return false;
 
             impactPlayerMatchStates = states;

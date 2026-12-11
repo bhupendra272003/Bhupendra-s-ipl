@@ -60,8 +60,33 @@ namespace IPLLegends.Rules
         public bool BeginSecondInnings()
         {
             if (!IsConfigured || activeInningsNumber != 1) return false;
+            if (secondBattingTeam.battersWhoHaveBatted == null) return false;
             activeInningsNumber = 2;
             firstBattingTeam.isBattingTeam = false; secondBattingTeam.isBattingTeam = true;
+            secondBattingTeam.battersWhoHaveBatted.Clear();
+            return true;
+        }
+
+        public bool ResetBattersForCurrentInnings(string teamId, IList<string> batterIds)
+        {
+            ImpactPlayerTeamState state;
+            if (!TryGetTeamState(teamId, out state) || !state.isBattingTeam ||
+                state.battersWhoHaveBatted == null || batterIds == null) return false;
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string id in batterIds)
+                if (string.IsNullOrWhiteSpace(id) || !state.playingXIPlayerIds.Contains(id) || !ids.Add(id)) return false;
+            state.battersWhoHaveBatted.Clear();
+            foreach (string id in batterIds) state.battersWhoHaveBatted.Add(id);
+            return true;
+        }
+
+        public bool RecordBatterParticipation(string teamId, string playerId)
+        {
+            ImpactPlayerTeamState state;
+            if (!TryGetTeamState(teamId, out state) || !state.isBattingTeam ||
+                state.battersWhoHaveBatted == null || state.playingXIPlayerIds == null ||
+                string.IsNullOrWhiteSpace(playerId) || !state.playingXIPlayerIds.Contains(playerId)) return false;
+            if (!state.battersWhoHaveBatted.Contains(playerId)) state.battersWhoHaveBatted.Add(playerId);
             return true;
         }
 
