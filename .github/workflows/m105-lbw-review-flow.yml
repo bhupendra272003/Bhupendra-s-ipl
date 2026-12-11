@@ -270,6 +270,7 @@ jobs:
               "FirstPerformanceRowInheritsNameRegisteredBeforePlayerEnters",
               "MultiMatchSeasonTotalsSurviveSnapshotRestore",
               "SeasonAwardTieBreakIsDeterministicByPlayerId",
+              "MatchBootstrapKeepsRestoredSeasonLedgerAndPriorMatchTotals",
           )
           for name in required:
               found = [node for node in cases
