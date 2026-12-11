@@ -197,6 +197,15 @@ namespace IPLLegends.Presentation
             }
         }
 
+        private static void SetRendererColor(Renderer renderer, Color color)
+        {
+            if (renderer == null) return;
+            var block = new MaterialPropertyBlock();
+            block.SetColor("_BaseColor", color);
+            block.SetColor("_Color", color);
+            renderer.SetPropertyBlock(block);
+        }
+
         private Material GetMaterial()
         {
             if (sharedMaterial != null) return sharedMaterial;
@@ -231,20 +240,20 @@ namespace IPLLegends.Presentation
             Transform old = transform.Find(GeneratedRootName);
             if (old != null)
             {
-                if (Application.isPlaying) Destroy(old.gameObject);
+                if (UnityEngine.Application.isPlaying) Destroy(old.gameObject);
                 else DestroyImmediate(old.gameObject);
             }
             foreach (Mesh mesh in generatedMeshes)
             {
                 if (mesh == null) continue;
-                if (Application.isPlaying) Destroy(mesh);
+                if (UnityEngine.Application.isPlaying) Destroy(mesh);
                 else DestroyImmediate(mesh);
             }
             generatedMeshes.Clear();
             generatedRoot = null;
             if (sharedMaterial != null)
             {
-                if (Application.isPlaying) Destroy(sharedMaterial);
+                if (UnityEngine.Application.isPlaying) Destroy(sharedMaterial);
                 else DestroyImmediate(sharedMaterial);
                 sharedMaterial = null;
             }
@@ -255,13 +264,13 @@ namespace IPLLegends.Presentation
             foreach (Mesh mesh in generatedMeshes)
             {
                 if (mesh == null) continue;
-                if (Application.isPlaying) Destroy(mesh);
+                if (UnityEngine.Application.isPlaying) Destroy(mesh);
                 else DestroyImmediate(mesh);
             }
             generatedMeshes.Clear();
             if (sharedMaterial != null)
             {
-                if (Application.isPlaying) Destroy(sharedMaterial);
+                if (UnityEngine.Application.isPlaying) Destroy(sharedMaterial);
                 else DestroyImmediate(sharedMaterial);
                 sharedMaterial = null;
             }
