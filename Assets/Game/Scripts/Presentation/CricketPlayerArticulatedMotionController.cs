@@ -18,6 +18,7 @@ namespace IPLLegends.Presentation
         private Quaternion[] neutralRotations;
         private float elapsed;
         private CricketPlayerMotionState lastState;
+        private int lastMotionRevision;
         private bool hasLastState;
 
         public bool IsConfigured
@@ -104,9 +105,10 @@ namespace IPLLegends.Presentation
         public void Tick(float deltaTime)
         {
             if (!IsConfigured || motion == null) return;
-            if (!hasLastState || lastState != motion.CurrentState)
+            if (!hasLastState || lastState != motion.CurrentState || lastMotionRevision != motion.StateRevision)
             {
                 lastState = motion.CurrentState;
+                lastMotionRevision = motion.StateRevision;
                 hasLastState = true;
                 elapsed = 0f;
             }
