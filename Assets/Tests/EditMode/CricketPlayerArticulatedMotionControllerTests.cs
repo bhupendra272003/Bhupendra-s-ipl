@@ -33,11 +33,28 @@ namespace IPLLegends.Tests
                 AddSegment(visual.transform, "Right Thigh", new Vector3(0.14f, 0.675f, 0f), new Vector3(0.04f, -0.41f, 0f));
                 AddSegment(visual.transform, "Right Shin Pad", new Vector3(0.16f, 0.295f, 0.02f), new Vector3(0f, -0.35f, 0.04f));
 
+                var leftGlove = new GameObject("Left Glove").transform;
+                leftGlove.SetParent(visual.transform, false);
+                leftGlove.localPosition = new Vector3(-0.36f, 0.86f, 0.13f);
+                var rightGlove = new GameObject("Right Glove").transform;
+                rightGlove.SetParent(visual.transform, false);
+                rightGlove.localPosition = new Vector3(0.36f, 0.86f, 0.13f);
+                var leftShoe = new GameObject("Left Shoe").transform;
+                leftShoe.SetParent(visual.transform, false);
+                leftShoe.localPosition = new Vector3(-0.16f, 0.055f, 0.11f);
+                var rightShoe = new GameObject("Right Shoe").transform;
+                rightShoe.SetParent(visual.transform, false);
+                rightShoe.localPosition = new Vector3(0.16f, 0.055f, 0.11f);
+
                 var motion = player.AddComponent<CricketPlayerMotionController>();
                 motion.BindVisualRoot(visual.transform);
                 var articulated = player.AddComponent<CricketPlayerArticulatedMotionController>();
                 articulated.BindVisualRoot(visual.transform);
                 Assert.IsTrue(articulated.IsConfigured);
+                Assert.AreEqual("__Joint_LeftForearm", leftGlove.parent.name);
+                Assert.AreEqual("__Joint_RightForearm", rightGlove.parent.name);
+                Assert.AreEqual("__Joint_LeftShinPad", leftShoe.parent.name);
+                Assert.AreEqual("__Joint_RightShinPad", rightShoe.parent.name);
 
                 Transform shoulder = visual.transform.Find("__ArticulatedJoints/__Joint_LeftUpperArm");
                 Assert.IsNotNull(shoulder);
