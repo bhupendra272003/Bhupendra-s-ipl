@@ -9,7 +9,6 @@ on:
       - feature/m110-impact-player-innings-state
       - feature/m111-impact-player-scene-wiring
       - feature/m112-impact-player-integration-validation
-      - feature/m115-impact-player-picker-eligibility-feedback
       - feature/m114-impact-player-batter-eligibility
       - feature/m115-impact-player-picker-eligibility-feedback
 permissions:
