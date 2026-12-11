@@ -94,5 +94,22 @@ namespace IPLLegends.Tests
    Assert.IsEmpty(l.GetLeaderboard(PerformanceCategory.BestEconomy));
    Assert.IsNotEmpty(l.GetLeaderboard(PerformanceCategory.BestEconomy,null,10,1));
   }
+  [Test] public void RegisteringRosterNamesDoesNotCreatePhantomMatchAppearances()
+  {
+   var l=new PlayerPerformanceLedger();l.BeginMatch("roster-names");
+   l.RegisterPlayerDisplayName("reserve","home","Reserve Player");
+   Assert.IsEmpty(l.GetPlayerMatchHistory("reserve"));
+   Assert.AreEqual(0,l.GetLeaderboard(PerformanceCategory.OrangeCap).Count);
+  }
+  [Test] public void FirstPerformanceRowInheritsNameRegisteredBeforePlayerEnters()
+  {
+   var l=new PlayerPerformanceLedger();l.BeginMatch("late-entry");
+   l.RegisterPlayerDisplayName("late-batter","home","Late Batter");
+   l.RegisterDelivery(Ball("late-batter","bowler",4),"home","away");
+   var history=l.GetPlayerMatchHistory("late-batter");
+   Assert.AreEqual(1,history.Count);
+   Assert.AreEqual("Late Batter",history[0].displayName);
+  }
+
  }
 }
