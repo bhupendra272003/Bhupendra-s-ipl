@@ -87,6 +87,11 @@ namespace IPLLegends.Presentation
         /// <summary>Deterministic update entry point, also used by regression tests.</summary>
         public void Tick(float deltaTime)
         {
+            if (visualRoot == null || !hasBaseline)
+            {
+                Transform found = transform.Find(VisualRootName);
+                if (found != null) BindVisualRoot(found);
+            }
             if (!hasBaseline || visualRoot == null) return;
             elapsed += Mathf.Clamp(deltaTime, 0f, 0.1f);
 
