@@ -19,7 +19,7 @@ namespace IPLLegends.Tests
 
                 var visual = new GameObject("__PlayerBlockoutVisual");
                 visual.transform.SetParent(host.transform, false);
-                motion.BindVisualRoot(visual.transform);
+                motion.Tick(0f); // Resolve a rig that was generated after the controller's Awake.
                 Assert.IsTrue(motion.HasVisualRoot);
                 motion.SetState(CricketPlayerMotionState.Run);
                 motion.Tick(0.05f);
