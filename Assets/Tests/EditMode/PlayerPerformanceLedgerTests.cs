@@ -61,8 +61,11 @@ namespace IPLLegends.Tests
   [Test] public void TournamentRankingCombinesPlayerAcrossTeamRecords()
   {
    var l=new PlayerPerformanceLedger();
-   l.BeginMatch("m1");l.RegisterDelivery(Ball("traveller","x",20),"team-a","team-b");
-   l.BeginMatch("m2");l.RegisterDelivery(Ball("traveller","y",30),"team-c","team-d");
+   l.BeginMatch("m1");
+   for(int i=0;i<5;i++) l.RegisterDelivery(Ball("traveller","x",4),"team-a","team-b");
+   l.EndInnings("traveller",null);
+   l.BeginMatch("m2");
+   for(int i=0;i<5;i++) l.RegisterDelivery(Ball("traveller","y",6),"team-c","team-d");
    var all=l.GetLeaderboard(PerformanceCategory.OrangeCap);
    Assert.AreEqual(1,all.Count);Assert.AreEqual(50,all[0].performance.runs);
    Assert.AreEqual(1,l.GetLeaderboard(PerformanceCategory.OrangeCap,"team-a").Count);
