@@ -21,6 +21,7 @@ on:
       - feature/m124-bowler-quota-atomicity-regressions
       - feature/m125-stadium-3d-foundation
       - feature/m126-player-visual-foundation
+      - feature/m127-bcr-group-sponsor-branding
 permissions:
   contents: read
   checks: write
