@@ -34,6 +34,8 @@ namespace IPLLegends.Presentation
 
         public CricketPlayerMotionState CurrentState { get; private set; } = CricketPlayerMotionState.Idle;
         public bool HasVisualRoot => visualRoot != null;
+        public int StateRevision { get; private set; }
+        public float ActionDuration => actionDuration;
 
         private void Awake()
         {
@@ -69,6 +71,7 @@ namespace IPLLegends.Presentation
                 next = CricketPlayerMotionState.Idle;
             if (CurrentState == next) return;
             CurrentState = next;
+            StateRevision++;
             elapsed = 0f;
             if (CurrentState == CricketPlayerMotionState.Idle) RestoreBaseline();
         }
@@ -78,6 +81,7 @@ namespace IPLLegends.Presentation
         {
             CurrentState = System.Enum.IsDefined(typeof(CricketPlayerMotionState), state)
                 ? state : CricketPlayerMotionState.Idle;
+            StateRevision++;
             elapsed = 0f;
             if (CurrentState == CricketPlayerMotionState.Idle) RestoreBaseline();
         }
@@ -147,6 +151,7 @@ namespace IPLLegends.Presentation
         public void ResetMotion()
         {
             CurrentState = CricketPlayerMotionState.Idle;
+            StateRevision++;
             elapsed = 0f;
             RestoreBaseline();
         }
