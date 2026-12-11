@@ -26,6 +26,13 @@ namespace IPLLegends.Tests
                     Assert.IsNotNull(visual.Find("Batting_Helmet"), franchise + " batting helmet");
                     Assert.IsNotNull(visual.Find("Helmet_Grill_Crossbar"), franchise + " helmet grill");
                     Assert.IsNotNull(visual.Find("Cricket_Bat_Blade"), franchise + " bat");
+                    Transform sponsor = visual.Find("BCR_GROUP_Jersey_Sponsor");
+                    Assert.IsNotNull(sponsor, franchise + " BCR GROUP jersey sponsor");
+                    Transform sponsorLogo = sponsor.Find("BCR_GROUP_Logo");
+                    Assert.IsNotNull(sponsorLogo, franchise + " BCR GROUP logo");
+                    Assert.AreSame(Resources.Load<Texture2D>("BCRGroupLogo"),
+                        sponsorLogo.GetComponent<Renderer>().sharedMaterial.mainTexture);
+                    Assert.AreEqual("BCR GROUP", sponsor.GetComponentInChildren<TextMesh>().text);
                     Assert.AreEqual(franchise, rig.FranchiseId);
                     Assert.AreEqual(CricketPlayerRole.Batter, rig.Role);
                 }

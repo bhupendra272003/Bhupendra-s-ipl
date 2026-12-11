@@ -20,6 +20,18 @@ namespace IPLLegends.Presentation
         private readonly List<Mesh> generatedMeshes = new List<Mesh>();
 
         public string CurrentStadiumId => stadiumId;
+        public int GeneratedSponsorBoardCount
+        {
+            get
+            {
+                if (generatedRoot == null) return 0;
+                int count = 0;
+                for (int i = 0; i < generatedRoot.transform.childCount; i++)
+                    if (generatedRoot.transform.GetChild(i).name.StartsWith("BCR_GROUP_Stadium_Sponsor_Board_", StringComparison.Ordinal))
+                        count++;
+                return count;
+            }
+        }
         public int GeneratedTierCount
         {
             get
@@ -62,6 +74,7 @@ namespace IPLLegends.Presentation
             BuildRoof(record);
             BuildScoreboard(record);
             BuildFloodlights();
+            BCRGroupSponsorBranding.CreateStadiumSponsorBoards(generatedRoot.transform);
             return true;
         }
 

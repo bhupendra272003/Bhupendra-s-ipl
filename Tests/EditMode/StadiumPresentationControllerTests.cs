@@ -24,6 +24,7 @@ namespace IPLLegends.Tests
                     Assert.IsNotNull(bowl, venue.stadiumId);
                     Assert.GreaterOrEqual(bowl.childCount, 4, venue.stadiumId);
                     Assert.IsNotNull(generated.Find("VenueScoreboard"), venue.stadiumId);
+                    Assert.AreEqual(4, controller.GeneratedSponsorBoardCount, venue.stadiumId + " BCR GROUP sponsor boards");
                     for (int tier = 1; tier <= 4; tier++)
                     {
                         Transform tierObject = bowl.Find("Tier_" + tier);
