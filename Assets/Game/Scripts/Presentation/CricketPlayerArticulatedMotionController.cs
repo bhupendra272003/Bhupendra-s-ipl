@@ -17,6 +17,8 @@ namespace IPLLegends.Presentation
         private Transform[] joints;
         private Quaternion[] neutralRotations;
         private float elapsed;
+        private CricketPlayerMotionState lastState;
+        private bool hasLastState;
 
         public bool IsConfigured
         {
@@ -59,6 +61,7 @@ namespace IPLLegends.Presentation
             for (int i = 0; i < joints.Length; i++)
                 neutralRotations[i] = joints[i] != null ? joints[i].localRotation : Quaternion.identity;
             elapsed = 0f;
+            hasLastState = false;
         }
 
         private void BuildLimb(string upperName, string lowerName, Transform marker,
@@ -101,6 +104,12 @@ namespace IPLLegends.Presentation
         public void Tick(float deltaTime)
         {
             if (!IsConfigured || motion == null) return;
+            if (!hasLastState || lastState != motion.CurrentState)
+            {
+                lastState = motion.CurrentState;
+                hasLastState = true;
+                elapsed = 0f;
+            }
             elapsed += Mathf.Clamp(deltaTime, 0f, 0.1f);
             float wave = Mathf.Sin(elapsed * 8f);
             float leftArm = 0f, rightArm = 0f, leftLeg = 0f, rightLeg = 0f;
