@@ -1,4 +1,4 @@
-name: BHUPENDRA IPL LEGENDS M123 Impact Player state integrity
+name: BHUPENDRA IPL LEGENDS M124 Impact Player state integrity
 on:
   workflow_dispatch:
   pull_request:
@@ -18,11 +18,12 @@ on:
       - feature/m121-atomic-impact-bowler-stoppage
       - feature/m122-impact-player-mutation-api-hardening
       - feature/m123-impact-player-state-atomicity-regressions
+      - feature/m124-bowler-quota-atomicity-regressions
 permissions:
   contents: read
   checks: write
 concurrency:
-  group: bhupendra-ipl-legends-m123-impact-player-state-atomicity-regressions
+  group: bhupendra-ipl-legends-m124-bowler-quota-atomicity-regressions
   cancel-in-progress: true
 jobs:
   editmode:
@@ -161,7 +162,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: BHUPENDRA-IPL-LEGENDS-M123-editmode-tests
+          name: BHUPENDRA-IPL-LEGENDS-M124-editmode-tests
           path: artifacts
           if-no-files-found: warn
           retention-days: 14
@@ -233,7 +234,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: BHUPENDRA-IPL-LEGENDS-M123-playmode-tests
+          name: BHUPENDRA-IPL-LEGENDS-M124-playmode-tests
           path: artifacts
           if-no-files-found: warn
           retention-days: 14
