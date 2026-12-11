@@ -41,7 +41,7 @@ namespace IPLLegends.Presentation
             role = playerRole;
             kitColor = TeamKitColor(franchiseId);
             trimColor = Color.Lerp(kitColor, Color.white, 0.42f);
-            if (transform.Find(RootName) != null) BuildRig();
+            BuildRig();
         }
 
         private static Color TeamKitColor(string team)
