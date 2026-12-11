@@ -3,6 +3,8 @@ using UnityEngine;
 
 namespace IPLLegends.Presentation
 {
+    public enum CricketPlayerRole { Batter, Bowler, Fielder }
+
     /// <summary>
     /// Creates a lightweight visual player mannequin for spawn/layout testing.
     /// Replace this blockout with a licensed or original skinned character before release.
@@ -12,9 +14,14 @@ namespace IPLLegends.Presentation
     {
         [SerializeField] private Color kitColor = new Color(0.12f, 0.28f, 0.62f);
         [SerializeField] private Color skinColor = new Color(0.62f, 0.43f, 0.31f);
+        [SerializeField] private Color trimColor = new Color(0.94f, 0.82f, 0.30f);
         [SerializeField, Min(0.01f)] private float scale = 1f;
+        [SerializeField] private CricketPlayerRole role = CricketPlayerRole.Fielder;
+        [SerializeField] private string franchiseId = "CSK";
         [SerializeField] private bool buildOnStart;
         private const string RootName = "__PlayerBlockoutVisual";
+        public string FranchiseId => franchiseId;
+        public CricketPlayerRole Role => role;
         private readonly List<Material> generatedMaterials = new List<Material>();
 
         private void OnDestroy()
@@ -26,6 +33,33 @@ namespace IPLLegends.Presentation
         {
             if (UnityEngine.Application.isPlaying && buildOnStart && transform.Find(RootName) == null)
                 BuildRig();
+        }
+
+        public void ConfigureAppearance(string teamId, CricketPlayerRole playerRole)
+        {
+            franchiseId = string.IsNullOrWhiteSpace(teamId) ? "CSK" : teamId.Trim().ToUpperInvariant();
+            role = playerRole;
+            kitColor = TeamKitColor(franchiseId);
+            trimColor = Color.Lerp(kitColor, Color.white, 0.42f);
+            BuildRig();
+        }
+
+        private static Color TeamKitColor(string team)
+        {
+            switch (team)
+            {
+                case "CSK": return new Color(0.93f, 0.72f, 0.20f);
+                case "DC": return new Color(0.15f, 0.35f, 0.78f);
+                case "GT": return new Color(0.20f, 0.25f, 0.38f);
+                case "KKR": return new Color(0.35f, 0.27f, 0.62f);
+                case "LSG": return new Color(0.16f, 0.55f, 0.67f);
+                case "MI": return new Color(0.12f, 0.32f, 0.75f);
+                case "PBKS": return new Color(0.78f, 0.16f, 0.20f);
+                case "RR": return new Color(0.83f, 0.48f, 0.68f);
+                case "RCB": return new Color(0.72f, 0.12f, 0.16f);
+                case "SRH": return new Color(0.92f, 0.34f, 0.12f);
+                default: return new Color(0.18f, 0.30f, 0.58f);
+            }
         }
 
         [ContextMenu("Build Player Blockout Rig")]
@@ -40,15 +74,22 @@ namespace IPLLegends.Presentation
             Material skin = MakeMaterial("Player Skin Blockout", skinColor);
             Material pads = MakeMaterial("Batting Pads Blockout", new Color(0.88f, 0.87f, 0.79f));
             Material shoes = MakeMaterial("Player Shoes Blockout", new Color(0.08f, 0.09f, 0.11f));
+            Material trim = MakeMaterial("Player Kit Trim", trimColor);
+            Material helmet = MakeMaterial("Player Helmet", Color.Lerp(kitColor, Color.black, 0.18f));
+            Material glove = MakeMaterial("Player Gloves", new Color(0.92f, 0.90f, 0.82f));
 
             CreateCapsule("Torso", root.transform, new Vector3(0f, 1.18f, 0f), new Vector3(0.43f, 0.66f, 0.27f), kit);
             CreateSphere("Head", root.transform, new Vector3(0f, 1.88f, 0f), new Vector3(0.22f, 0.25f, 0.22f), skin);
+            CreateBox("Jersey_Chest_Trim", root.transform, new Vector3(0f, 1.36f, 0.246f), new Vector3(0.44f, 0.055f, 0.018f), trim);
+            CreateBox("Jersey_Waist_Trim", root.transform, new Vector3(0f, 0.91f, 0.19f), new Vector3(0.34f, 0.045f, 0.02f), trim);
             CreateCapsule("Neck", root.transform, new Vector3(0f, 1.68f, 0f), new Vector3(0.11f, 0.13f, 0.11f), skin);
 
             CreateLimb("Left Upper Arm", root.transform, new Vector3(-0.23f, 1.43f, 0f), new Vector3(-0.42f, 1.12f, 0.02f), 0.105f, kit);
             CreateLimb("Left Forearm", root.transform, new Vector3(-0.42f, 1.12f, 0.02f), new Vector3(-0.36f, 0.88f, 0.12f), 0.085f, skin);
             CreateLimb("Right Upper Arm", root.transform, new Vector3(0.23f, 1.43f, 0f), new Vector3(0.42f, 1.12f, 0.02f), 0.105f, kit);
             CreateLimb("Right Forearm", root.transform, new Vector3(0.42f, 1.12f, 0.02f), new Vector3(0.36f, 0.88f, 0.12f), 0.085f, skin);
+            CreateSphere("Left Glove", root.transform, new Vector3(-0.36f, 0.86f, 0.13f), new Vector3(0.14f, 0.12f, 0.13f), glove);
+            CreateSphere("Right Glove", root.transform, new Vector3(0.36f, 0.86f, 0.13f), new Vector3(0.14f, 0.12f, 0.13f), glove);
 
             CreateLimb("Left Thigh", root.transform, new Vector3(-0.12f, 0.88f, 0f), new Vector3(-0.16f, 0.47f, 0f), 0.14f, kit);
             CreateLimb("Left Shin Pad", root.transform, new Vector3(-0.16f, 0.47f, 0f), new Vector3(-0.16f, 0.12f, 0.04f), 0.105f, pads);
@@ -56,6 +97,29 @@ namespace IPLLegends.Presentation
             CreateLimb("Right Shin Pad", root.transform, new Vector3(0.16f, 0.47f, 0f), new Vector3(0.16f, 0.12f, 0.04f), 0.105f, pads);
             CreateBox("Left Shoe", root.transform, new Vector3(-0.16f, 0.055f, 0.11f), new Vector3(0.2f, 0.11f, 0.34f), shoes);
             CreateBox("Right Shoe", root.transform, new Vector3(0.16f, 0.055f, 0.11f), new Vector3(0.2f, 0.11f, 0.34f), shoes);
+
+            if (role == CricketPlayerRole.Batter)
+            {
+                CreateSphere("Batting_Helmet", root.transform, new Vector3(0f, 2.055f, -0.005f),
+                    new Vector3(0.255f, 0.16f, 0.25f), helmet);
+                CreateBox("Helmet_Grill_Crossbar", root.transform, new Vector3(0f, 1.91f, 0.19f),
+                    new Vector3(0.30f, 0.025f, 0.025f), shoes);
+                CreateBox("Helmet_Grill_Left", root.transform, new Vector3(-0.105f, 1.99f, 0.19f),
+                    new Vector3(0.018f, 0.15f, 0.025f), shoes);
+                CreateBox("Helmet_Grill_Right", root.transform, new Vector3(0.105f, 1.99f, 0.19f),
+                    new Vector3(0.018f, 0.15f, 0.025f), shoes);
+                CreateBox("Cricket_Bat_Blade", root.transform, new Vector3(0.53f, 0.68f, 0.18f),
+                    new Vector3(0.13f, 0.72f, 0.045f), pads);
+                CreateCapsule("Cricket_Bat_Handle", root.transform, new Vector3(0.53f, 1.12f, 0.18f),
+                    new Vector3(0.035f, 0.18f, 0.035f), shoes);
+            }
+            else
+            {
+                CreateSphere("Player_Cap", root.transform, new Vector3(0f, 2.04f, 0f),
+                    new Vector3(0.245f, 0.09f, 0.24f), helmet);
+                CreateBox("Cap_Brim", root.transform, new Vector3(0f, 2.00f, 0.16f),
+                    new Vector3(0.30f, 0.025f, 0.18f), trim);
+            }
 
             CreateAnchor("Spine", root.transform, new Vector3(0f, 1.25f, 0f));
             CreateAnchor("Left Hand", root.transform, new Vector3(-0.36f, 0.88f, 0.12f));
@@ -129,6 +193,8 @@ namespace IPLLegends.Presentation
         {
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
+            if (shader == null) shader = Shader.Find("Sprites/Default");
+            if (shader == null) throw new System.InvalidOperationException("No supported shader is available for player visuals.");
             var material = new Material(shader) { name = label, color = color };
             generatedMaterials.Add(material);
             return material;
