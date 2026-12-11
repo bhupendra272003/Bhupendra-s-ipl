@@ -494,6 +494,57 @@ namespace IPLLegends.Tests
             Assert.IsFalse(states.RecordBatterParticipation("HOME", "home-4"));
         }
 
+
+        [Test]
+        public void SelectionPanelExplainsWhenIncomingImpactPlayerCannotBat()
+        {
+            var root = new GameObject("ImpactPlayerPickerBatterEligibilityTest");
+            try
+            {
+                List<PlayerRecord> battingXI = CreateXI("home", PlayerRole.Batter);
+                PlayerRecord incoming = new PlayerRecord
+                {
+                    playerId = "home-impact-ui",
+                    displayName = "Impact UI Batter",
+                    countryCode = "IND",
+                    role = PlayerRole.Batter
+                };
+                var roster = new List<PlayerRecord>(battingXI) { incoming };
+                ImpactPlayerTeamState state = CreateTeamState("HOME", true, battingXI, incoming.playerId);
+                state.battersWhoHaveBatted.Add(battingXI[0].playerId);
+
+                var incomingDropdown = CreateUiControl<UnityEngine.UI.Dropdown>(root, "EligibilityIncomingDropdown");
+                var replacedDropdown = CreateUiControl<UnityEngine.UI.Dropdown>(root, "EligibilityReplacedDropdown");
+                var applyButton = CreateUiControl<UnityEngine.UI.Button>(root, "EligibilityApplyButton");
+                var eligibilityText = CreateUiControl<UnityEngine.UI.Text>(root, "EligibilityText");
+                var statusText = CreateUiControl<UnityEngine.UI.Text>(root, "EligibilityStatusText");
+                var panel = root.AddComponent<ImpactPlayerSelectionPanel>();
+                SetField(panel, "incomingPlayerDropdown", incomingDropdown);
+                SetField(panel, "replacedPlayerDropdown", replacedDropdown);
+                SetField(panel, "applyButton", applyButton);
+                SetField(panel, "eligibilityText", eligibilityText);
+                SetField(panel, "statusText", statusText);
+
+                panel.Configure(new ImpactPlayerRuleset(), state, roster,
+                    ImpactSubstitutionWindow.StartOfInnings, 1, 0, 20);
+                incomingDropdown.value = 1;
+                replacedDropdown.value = 1;
+                panel.RefreshEligibility();
+
+                Assert.IsTrue(applyButton.interactable,
+                    "A valid substitution remains available even when the incoming player cannot bat.");
+                StringAssert.Contains("cannot bat", eligibilityText.text);
+                Assert.AreEqual(0, state.impactPlayersUsed,
+                    "Previewing eligibility must not commit a substitution.");
+                CollectionAssert.Contains(state.playingXIPlayerIds, battingXI[0].playerId);
+                CollectionAssert.DoesNotContain(state.playingXIPlayerIds, incoming.playerId);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
         private static T CreateUiControl<T>(GameObject parent, string name) where T : Component
         {
             var child = new GameObject(name, typeof(RectTransform));
