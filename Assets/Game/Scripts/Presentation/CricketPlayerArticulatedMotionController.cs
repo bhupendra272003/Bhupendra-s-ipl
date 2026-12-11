@@ -52,6 +52,13 @@ namespace IPLLegends.Presentation
                     new Vector3(-0.12f, 0.88f, 0f), new Vector3(-0.16f, 0.47f, 0f), new Vector3(-0.16f, 0.12f, 0.04f));
                 BuildLimb("Right Thigh", "Right Shin Pad", marker,
                     new Vector3(0.12f, 0.88f, 0f), new Vector3(0.16f, 0.47f, 0f), new Vector3(0.16f, 0.12f, 0.04f));
+
+                // Small extremity details must follow their articulated limb rather than
+                // remaining behind as detached static objects during a swing or run.
+                AttachAccessory("Left Glove", "__Joint_LeftForearm", marker);
+                AttachAccessory("Right Glove", "__Joint_RightForearm", marker);
+                AttachAccessory("Left Shoe", "__Joint_LeftShinPad", marker);
+                AttachAccessory("Right Shoe", "__Joint_RightShinPad", marker);
             }
 
             joints = new Transform[8];
@@ -76,6 +83,14 @@ namespace IPLLegends.Presentation
             AttachSegment(upperMesh, upperJoint, elbow - start);
             Transform lowerJoint = CreateJoint("__Joint_" + lowerName.Replace(" ", ""), upperJoint, elbow - start);
             AttachSegment(lowerMesh, lowerJoint, end - elbow);
+        }
+
+        private void AttachAccessory(string accessoryName, string jointName, Transform marker)
+        {
+            Transform accessory = visualRoot.Find(accessoryName);
+            Transform joint = marker.Find(jointName);
+            if (accessory == null || joint == null) return;
+            accessory.SetParent(joint, true);
         }
 
         private Transform CreateJoint(string label, Transform parent, Vector3 localPosition)
