@@ -12,7 +12,7 @@ namespace IPLLegends.Persistence
 {
     public sealed class CareerSaveService
     {
-        private const int CurrentSchemaVersion = 5;
+        private const int CurrentSchemaVersion = 6;
         private readonly string directory;
         public CareerSaveService(string rootDirectory = null)
         {
@@ -190,6 +190,8 @@ namespace IPLLegends.Persistence
             if (career.schemaVersion < 1) throw new InvalidDataException("Career save schema version is invalid.");
             if (career.seasonPerformance == null) career.seasonPerformance = new PlayerPerformanceLedgerSnapshot();
             career.seasonPerformance = PlayerPerformanceLedger.FromSnapshot(career.seasonPerformance).ExportSnapshot();
+            if (career.careerRewardLedger == null) career.careerRewardLedger = new TournamentRewardLedgerSnapshot();
+            career.careerRewardLedger = TournamentRewardLedger.FromSnapshot(career.careerRewardLedger).ExportSnapshot();
             if (career.tournament == null) career.tournament = new TournamentSnapshot();
             career.tournament = TournamentService.FromSnapshot(career.tournament).ExportSnapshot();
             career.squad = career.squad ?? new List<PlayerRecord>();
@@ -236,6 +238,8 @@ namespace IPLLegends.Persistence
             career.completedMilestones = career.completedMilestones ?? new List<string>();
             career.schemaVersion = CurrentSchemaVersion;
             FranchiseService.ValidateBranding(career.franchise.branding);
+            if (career.franchise.finance == null || career.franchise.finance.tournamentPrizeEarnings < 0)
+                throw new InvalidDataException("Career franchise prize earnings are invalid.");
             return career;
         }
     }
