@@ -77,7 +77,9 @@ namespace IPLLegends.Players
             {
                 if (!isEligible(player.playerId)) continue;
                 float score = ScoreSeason(player);
-                if (best == null || score > bestScore) { best = player; bestScore = score; }
+                if (best == null || score > bestScore ||
+                    (Math.Abs(score - bestScore) < 0.001f && TieBreak(player, best) < 0))
+                { best = player; bestScore = score; }
             }
             if (!string.IsNullOrWhiteSpace(manualOverridePlayerId))
                 foreach (var player in ledger.GetTournamentPlayerTotals())
@@ -124,7 +126,9 @@ namespace IPLLegends.Players
             foreach (var player in seasonPlayers)
             {
                 float score = ScoreSeason(player);
-                if (best == null || score > bestScore) { best = player; bestScore = score; }
+                if (best == null || score > bestScore ||
+                    (Math.Abs(score - bestScore) < 0.001f && TieBreak(player, best) < 0))
+                { best = player; bestScore = score; }
             }
             if (!string.IsNullOrWhiteSpace(manualId))
                 foreach (var player in seasonPlayers)
