@@ -22,6 +22,7 @@ on:
       - feature/m125-stadium-3d-foundation
       - feature/m126-player-visual-foundation
       - feature/m127-bcr-group-sponsor-branding
+      - feature/m128-player-animation-foundation
 permissions:
   contents: read
   checks: write
