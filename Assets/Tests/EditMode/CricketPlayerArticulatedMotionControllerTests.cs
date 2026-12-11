@@ -68,5 +68,20 @@ namespace IPLLegends.Tests
             }
             finally { Object.DestroyImmediate(player); }
         }
+
+        [Test]
+        public void RestartingSameOneShotAdvancesMotionRevision()
+        {
+            var player = new GameObject("M130_RestartRevision");
+            try
+            {
+                var motion = player.AddComponent<CricketPlayerMotionController>();
+                motion.RestartState(CricketPlayerMotionState.BattingSwing);
+                int firstRevision = motion.StateRevision;
+                motion.RestartState(CricketPlayerMotionState.BattingSwing);
+                Assert.Greater(motion.StateRevision, firstRevision);
+            }
+            finally { Object.DestroyImmediate(player); }
+        }
     }
 }
