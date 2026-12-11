@@ -14,6 +14,8 @@
 2. Scene transition/loading card: BCR Group identity and loading label.
 3. Front-end and match scenes: compact BCR Group crest and studio/game label.
 4. Credits panel: creator credit and family acknowledgement.
+5. Every generated player jersey: official BCR crest patch and readable BCR GROUP chest sponsor.
+6. Every generated venue: four BCR GROUP official sponsor boards around the field, using the exact crest artwork.
 
 The overlay uses the exact official artwork through Unity's Resources lookup, not a recreated crest.
 
@@ -24,7 +26,7 @@ Copy the official image supplied by the project owner into this exact Unity path
 
 The imported resource name must be `BCRGroupLogo` (Unity's Resources.Load name without extension). PNG or JPG is supported. Preserve the original artwork and its black-and-gold appearance; do not redraw, recolour, crop, or replace it with the earlier simplified crest.
 
-**Asset status:** The branding runtime and all four display surfaces are committed. The attached binary image itself has not yet been committed to the repository through the available GitHub text-file workflow, so Unity currently displays a text fallback until the owner places the official image at the path above. Do not describe the art asset as embedded in the APK until that import and an Android build are verified.
+**Asset status:** The exact official crest is committed at `Assets/Resources/BCRGroupLogo.png`, with Unity import metadata. Runtime sponsor branding loads this asset offline through `Resources.Load<Texture2D>("BCRGroupLogo")`. The root-level `bcr logo.png` remains preserved as the original source copy. APK inclusion still requires a successful Android build and package inspection.
 
 ## Verification boundary
 - Source and Unity metadata committed.
