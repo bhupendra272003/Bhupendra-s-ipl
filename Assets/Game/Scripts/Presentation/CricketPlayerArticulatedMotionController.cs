@@ -160,7 +160,13 @@ namespace IPLLegends.Presentation
             SetJoint(7, new Vector3(0f, 0f, 0f));
         }
 
-        private float GetActionEnvelope()\n        {\n            float duration = motion != null ? Mathf.Max(0.1f, motion.ActionDuration) : 0.42f;\n            return Mathf.Sin(Mathf.Clamp01(elapsed / duration) * Mathf.PI);\n        }\n\n        private void SetJoint(int index, Vector3 euler)
+        private float GetActionEnvelope()
+        {
+            float duration = motion != null ? Mathf.Max(0.1f, motion.ActionDuration) : 0.42f;
+            return Mathf.Sin(Mathf.Clamp01(elapsed / duration) * Mathf.PI);
+        }
+
+        private void SetJoint(int index, Vector3 euler)
         {
             if (joints[index] != null)
                 joints[index].localRotation = neutralRotations[index] * Quaternion.Euler(euler);
