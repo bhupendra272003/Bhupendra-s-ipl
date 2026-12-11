@@ -55,10 +55,10 @@ namespace IPLLegends.Presentation
 
                 // Small extremity details must follow their articulated limb rather than
                 // remaining behind as detached static objects during a swing or run.
-                AttachAccessory("Left Glove", "__Joint_LeftForearm", marker);
-                AttachAccessory("Right Glove", "__Joint_RightForearm", marker);
-                AttachAccessory("Left Shoe", "__Joint_LeftShinPad", marker);
-                AttachAccessory("Right Shoe", "__Joint_RightShinPad", marker);
+                AttachAccessory("Left Glove", "__Joint_LeftUpperArm/__Joint_LeftForearm", marker);
+                AttachAccessory("Right Glove", "__Joint_RightUpperArm/__Joint_RightForearm", marker);
+                AttachAccessory("Left Shoe", "__Joint_LeftThigh/__Joint_LeftShinPad", marker);
+                AttachAccessory("Right Shoe", "__Joint_RightThigh/__Joint_RightShinPad", marker);
             }
 
             joints = new Transform[8];
