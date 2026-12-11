@@ -19,7 +19,6 @@ namespace IPLLegends.Tests
                 foreach (string franchise in franchises)
                 {
                     rig.ConfigureAppearance(franchise, CricketPlayerRole.Batter);
-                    rig.BuildRig();
                     Transform visual = host.transform.Find("__PlayerBlockoutVisual");
                     Assert.IsNotNull(visual, franchise);
                     Assert.IsNotNull(visual.Find("Torso"), franchise + " torso");
@@ -55,7 +54,6 @@ namespace IPLLegends.Tests
             {
                 CricketPlayerBlockoutRig rig = host.AddComponent<CricketPlayerBlockoutRig>();
                 rig.ConfigureAppearance("UNKNOWN", CricketPlayerRole.Bowler);
-                rig.BuildRig();
                 Transform visual = host.transform.Find("__PlayerBlockoutVisual");
                 Assert.IsNotNull(visual);
                 Assert.IsNotNull(visual.Find("Player_Cap"));
