@@ -55,6 +55,7 @@ namespace IPLLegends.Players
 
         public IReadOnlyList<PlayerPerformanceRecord> Players => players;
         public IReadOnlyList<MatchPlayerPerformance> MatchHistory => matchHistory;
+        public bool HasOpenInnings => inningsOpen;
 
         public void BeginMatch(string matchId)
         {
