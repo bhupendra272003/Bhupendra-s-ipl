@@ -25,6 +25,8 @@ on:
       - feature/m128-player-animation-foundation
       - feature/m129-player-motion-event-bridge
       - feature/m130-articulated-player-motion
+      - feature/m131-roster-motion-rig-binding
+      - feature/m132-season-awards-performance-integration
 permissions:
   contents: read
   checks: write
@@ -251,6 +253,33 @@ jobs:
               if len(found) != 1 or failed:
                   sys.exit(f"M130 EditMode regression {name} must pass exactly once; found {len(found)}, failed {len(failed)}.")
           print("Passed both M130 articulated player EditMode regressions.")
+          PY
+      - name: Require M132 performance ledger and award regressions
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          result = Path("artifacts/editmode-results.xml")
+          root = ET.parse(result).getroot()
+          cases = [node for node in root.iter() if node.tag in ("test-case", "testcase")]
+          required = (
+              "RegisteringRosterNamesDoesNotCreatePhantomMatchAppearances",
+              "FirstPerformanceRowInheritsNameRegisteredBeforePlayerEnters",
+              "SeasonAwardTieBreakIsDeterministicByPlayerId",
+          )
+          for name in required:
+              found = [node for node in cases
+                       if name in node.attrib.get("fullname", "")
+                       or name in node.attrib.get("name", "")]
+              failed = [node for node in found
+                        if node.attrib.get("result") == "Failed"
+                        or node.attrib.get("success") == "False"]
+              if len(found) != 1 or failed:
+                  sys.exit(f"M132 regression {name} must pass exactly once; found {len(found)}, failed {len(failed)}.")
+          print("Passed M132 roster metadata, match appearance and season-award tie-break regressions.")
           PY
       - name: Upload Unity EditMode diagnostics
         if: always()
