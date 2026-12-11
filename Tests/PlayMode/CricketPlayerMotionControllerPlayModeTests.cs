@@ -19,7 +19,8 @@ namespace IPLLegends.Tests.PlayMode
                 Vector3 neutralPosition = visual.localPosition;
                 Quaternion neutralRotation = visual.localRotation;
 
-                var motion = host.AddComponent<CricketPlayerMotionController>();
+                var motion = host.GetComponent<CricketPlayerMotionController>();
+                Assert.IsNotNull(motion, "Building a player rig should attach its motion controller.");
                 motion.SetState(CricketPlayerMotionState.Run);
                 motion.Tick(0.08f);
                 motion.SetState(CricketPlayerMotionState.Fielding);
