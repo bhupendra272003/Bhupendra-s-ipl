@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using IPLLegends.Tournament;
+using IPLLegends.Players;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -18,6 +19,9 @@ namespace IPLLegends.Presentation
         [SerializeField] private Text tournamentStatusText;
         [SerializeField] private Text championText;
         [SerializeField] private Button generatePlayoffsButton;
+        [SerializeField] private PlayerAwardsPanel playerAwardsPanel;
+
+        private PlayerPerformanceLedger seasonPerformanceLedger;
 
         private TournamentService tournament;
         private readonly List<TournamentFixture> fixtureOptions = new List<TournamentFixture>();
@@ -65,9 +69,23 @@ namespace IPLLegends.Presentation
 
         public void Configure(TournamentService service)
         {
+            Configure(service, seasonPerformanceLedger);
+        }
+
+        /// <summary>Inject the career-restored season ledger used for final tournament honours.</summary>
+        public void Configure(TournamentService service, PlayerPerformanceLedger sharedSeasonLedger)
+        {
             tournament = service;
+            seasonPerformanceLedger = sharedSeasonLedger;
             BindListeners();
             Refresh();
+        }
+
+        public void SetSeasonPerformanceLedger(PlayerPerformanceLedger sharedSeasonLedger)
+        {
+            seasonPerformanceLedger = sharedSeasonLedger;
+            if (tournament != null && !string.IsNullOrWhiteSpace(tournament.ChampionTeamId))
+                RenderSeasonAwards();
         }
 
         /// <summary>Call after a result/no-result is recorded by the match or season coordinator.</summary>
@@ -195,6 +213,15 @@ namespace IPLLegends.Presentation
             championText.text = string.IsNullOrWhiteSpace(tournament.ChampionTeamId)
                 ? "Champion: To be decided"
                 : "Champion: " + tournament.ChampionTeamId;
+            if (!string.IsNullOrWhiteSpace(tournament.ChampionTeamId))
+                RenderSeasonAwards();
+        }
+
+        private void RenderSeasonAwards()
+        {
+            if (playerAwardsPanel == null) playerAwardsPanel = FindObjectOfType<PlayerAwardsPanel>();
+            if (playerAwardsPanel != null && seasonPerformanceLedger != null)
+                playerAwardsPanel.PresentSeasonAwards(seasonPerformanceLedger);
         }
 
         private static string FormatFixture(TournamentFixture fixture)
