@@ -39,6 +39,29 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void FranchiseSelectionAutomaticallyLoadsItsPrimaryHomeGround()
+        {
+            string[] franchises = { "CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RR", "RCB", "SRH" };
+            GameObject host = new GameObject("M125_HomeGroundSelectionTestHost");
+            try
+            {
+                StadiumPresentationController controller = host.AddComponent<StadiumPresentationController>();
+                foreach (string franchise in franchises)
+                {
+                    Assert.IsTrue(controller.ConfigureForFranchise(franchise), franchise);
+                    StadiumRecord selected = IPLStadiumCatalog.GetById(controller.CurrentStadiumId);
+                    Assert.IsNotNull(selected, franchise);
+                    Assert.AreEqual(franchise, selected.franchiseId);
+                    Assert.IsTrue(selected.isPrimaryHomeGround, franchise + " must default to its primary home venue");
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+            }
+        }
+
+        [Test]
         public void UnknownVenueDoesNotReplaceTheCurrentlyConfiguredGround()
         {
             GameObject host = new GameObject("M125_InvalidVenueTestHost");
