@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using IPLLegends.Presentation;
@@ -14,6 +15,7 @@ namespace IPLLegends.Tests
             try
             {
                 CricketPlayerBlockoutRig rig = host.AddComponent<CricketPlayerBlockoutRig>();
+                var observedKitColors = new HashSet<Color>();
                 foreach (string franchise in franchises)
                 {
                     rig.ConfigureAppearance(franchise, CricketPlayerRole.Batter);
@@ -21,12 +23,16 @@ namespace IPLLegends.Tests
                     Transform visual = host.transform.Find("__PlayerBlockoutVisual");
                     Assert.IsNotNull(visual, franchise);
                     Assert.IsNotNull(visual.Find("Torso"), franchise + " torso");
+                    observedKitColors.Add(visual.Find("Torso").GetComponent<Renderer>().sharedMaterial.color);
                     Assert.IsNotNull(visual.Find("Batting_Helmet"), franchise + " batting helmet");
                     Assert.IsNotNull(visual.Find("Helmet_Grill_Crossbar"), franchise + " helmet grill");
                     Assert.IsNotNull(visual.Find("Cricket_Bat_Blade"), franchise + " bat");
                     Assert.AreEqual(franchise, rig.FranchiseId);
                     Assert.AreEqual(CricketPlayerRole.Batter, rig.Role);
                 }
+
+                Assert.AreEqual(franchises.Length, observedKitColors.Count,
+                    "Every franchise should have its own distinct kit colour.");
 
                 rig.ConfigureAppearance("RR", CricketPlayerRole.Fielder);
                 Transform fielder = host.transform.Find("__PlayerBlockoutVisual");
