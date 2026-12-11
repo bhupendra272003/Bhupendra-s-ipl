@@ -111,5 +111,20 @@ namespace IPLLegends.Tests
    Assert.AreEqual("Late Batter",history[0].displayName);
   }
 
+  [Test] public void MultiMatchSeasonTotalsSurviveSnapshotRestore()
+  {
+   var l=new PlayerPerformanceLedger();
+   l.BeginMatch("season-match-1");
+   for(int i=0;i<5;i++) l.RegisterDelivery(Ball("season-batter","season-bowler",4),"home","away");
+   l.EndInnings("season-batter","other-batter");
+   l.BeginMatch("season-match-2");
+   for(int i=0;i<5;i++) l.RegisterDelivery(Ball("season-batter","season-bowler",6),"home","away");
+   l.EndInnings("season-batter","other-batter");
+   var restored=PlayerPerformanceLedger.FromSnapshot(l.ExportSnapshot());
+   Assert.AreEqual(50,restored.GetLeaderboard(PerformanceCategory.OrangeCap)[0].performance.runs);
+   Assert.AreEqual(2,restored.GetPlayerMatchHistory("season-batter").Count);
+   Assert.IsFalse(restored.HasOpenInnings);
+  }
+
  }
 }
