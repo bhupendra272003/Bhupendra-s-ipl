@@ -113,6 +113,7 @@ namespace IPLLegends.Tournament
             if (franchise.finance == null) throw new InvalidOperationException("Franchise finance is missing.");
             if (string.IsNullOrWhiteSpace(teamId)) throw new ArgumentException("Stable team ID is required.", nameof(teamId));
             ValidateTransaction(transactionId, tournamentId, amount);
+            transactionId = transactionId.Trim();
             if (transactionIds.Contains(transactionId)) return false;
 
             long nextEarnings = checked(franchise.finance.tournamentPrizeEarnings + amount);
@@ -134,9 +135,8 @@ namespace IPLLegends.Tournament
         {
             if (string.IsNullOrWhiteSpace(playerId)) throw new ArgumentException("Stable player ID is required.", nameof(playerId));
             ValidateTransaction(transactionId, tournamentId, rewardAmount);
-            if (transactionIds.Contains(transactionId)) return false;
-
             string normalizedId = transactionId.Trim();
+            if (transactionIds.Contains(normalizedId)) return false;
             var transaction = new TournamentRewardTransaction
             {
                 transactionId = normalizedId, tournamentId = tournamentId.Trim(),
@@ -173,7 +173,7 @@ namespace IPLLegends.Tournament
             {
                 foreach (var item in snapshot.transactions)
                 {
-                    if (item == null || string.IsNullOrWhiteSpace(item.transactionId) ||
+                    if (item == null || string.IsNullOrWhiteSpace(item.transactionId) || item.transactionId != item.transactionId.Trim() ||
                         string.IsNullOrWhiteSpace(item.tournamentId) || item.amount < 0 ||
                         !ledger.transactionIds.Add(item.transactionId))
                         throw new ArgumentException("Reward snapshot contains an invalid or duplicate transaction.", nameof(snapshot));
@@ -185,7 +185,7 @@ namespace IPLLegends.Tournament
             {
                 foreach (var item in snapshot.playerTrophies)
                 {
-                    if (item == null || string.IsNullOrWhiteSpace(item.trophyId) ||
+                    if (item == null || string.IsNullOrWhiteSpace(item.trophyId) || item.trophyId != item.trophyId.Trim() ||
                         string.IsNullOrWhiteSpace(item.playerId) || !trophyIds.Add(item.trophyId) ||
                         !ledger.transactionIds.Contains(item.trophyId))
                         throw new ArgumentException("Reward snapshot contains an invalid player trophy.", nameof(snapshot));
