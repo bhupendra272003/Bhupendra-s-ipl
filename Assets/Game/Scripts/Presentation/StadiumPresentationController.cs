@@ -252,7 +252,20 @@ namespace IPLLegends.Presentation
 
         private void OnDestroy()
         {
-            ClearGenerated();
+            foreach (Mesh mesh in generatedMeshes)
+            {
+                if (mesh == null) continue;
+                if (Application.isPlaying) Destroy(mesh);
+                else DestroyImmediate(mesh);
+            }
+            generatedMeshes.Clear();
+            if (sharedMaterial != null)
+            {
+                if (Application.isPlaying) Destroy(sharedMaterial);
+                else DestroyImmediate(sharedMaterial);
+                sharedMaterial = null;
+            }
+            generatedRoot = null;
         }
     }
 }
