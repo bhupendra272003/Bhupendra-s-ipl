@@ -580,7 +580,8 @@ namespace IPLLegends.Tests
                 incomingDropdown.value = 1;
                 replacedDropdown.value = 1;
                 panel.RefreshEligibility();
-                Assert.IsTrue(applyButton.interactable, "Eligibility preview should be separate from committing.");
+                Assert.IsFalse(applyButton.interactable, "A valid preview must not enable a commit without the coordinator.");
+                StringAssert.Contains("Eligibility preview only", eligibilityText.text);
 
                 panel.ApplySelection();
 
