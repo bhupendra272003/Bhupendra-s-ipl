@@ -1,4 +1,4 @@
-name: BHUPENDRA IPL LEGENDS M120 coordinator exception safety
+name: BHUPENDRA IPL LEGENDS M121 atomic Impact Player bowler stoppage
 on:
   workflow_dispatch:
   pull_request:
@@ -15,11 +15,12 @@ on:
       - feature/m118-disable-uncommittable-impact-action
       - feature/m119-impact-player-empty-rejection-reason
       - feature/m120-impact-player-coordinator-exception-safety
+      - feature/m121-atomic-impact-bowler-stoppage
 permissions:
   contents: read
   checks: write
 concurrency:
-  group: bhupendra-ipl-legends-m120-impact-player-coordinator-exception-safety
+  group: bhupendra-ipl-legends-m121-atomic-impact-bowler-stoppage
   cancel-in-progress: true
 jobs:
   editmode:
@@ -140,6 +141,7 @@ jobs:
               "SelectionPanelShowsCoordinatorRejectionWithoutMutatingLineup",
               "SelectionPanelUsesFallbackWhenCoordinatorRejectionReasonIsEmpty",
               "SelectionPanelHandlesCoordinatorExceptionWithoutReportingSubstitutionSuccess",
+              "ImpactBowlerReplacementAtCombinedWicketAndOverBreakPreservesPendingBatterChange",
           )
           cases = [node for node in root.iter() if node.tag in ("test-case", "testcase")]
           for required_name in required:
@@ -151,13 +153,13 @@ jobs:
                         or node.attrib.get("success") == "False"]
               if len(tests) != 1 or failed:
                   sys.exit(f"Expected Impact Player regression {required_name} to pass exactly once; found {len(tests)}, failed {len(failed)}.")
-          print("Passed seventeen Impact Player match-flow integration regressions, including coordinator-only action availability, rejection fallback feedback and exception safety.")
+          print("Passed eighteen Impact Player match-flow integration regressions, including coordinator exception safety and combined wicket/over-break bowler replacement.")
           PY
       - name: Upload Unity EditMode diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: BHUPENDRA-IPL-LEGENDS-M120-editmode-tests
+          name: BHUPENDRA-IPL-LEGENDS-M121-editmode-tests
           path: artifacts
           if-no-files-found: warn
           retention-days: 14
@@ -229,7 +231,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: BHUPENDRA-IPL-LEGENDS-M120-playmode-tests
+          name: BHUPENDRA-IPL-LEGENDS-M121-playmode-tests
           path: artifacts
           if-no-files-found: warn
           retention-days: 14
