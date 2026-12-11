@@ -531,9 +531,10 @@ namespace IPLLegends.Tests
                 replacedDropdown.value = 1;
                 panel.RefreshEligibility();
 
-                Assert.IsTrue(applyButton.interactable,
-                    "A valid substitution remains available even when the incoming player cannot bat.");
+                Assert.IsFalse(applyButton.interactable,
+                    "A valid preview must not enable a commit without the match coordinator.");
                 StringAssert.Contains("cannot bat", eligibilityText.text);
+                StringAssert.Contains("Eligibility preview only", eligibilityText.text);
                 Assert.AreEqual(0, state.impactPlayersUsed,
                     "Previewing eligibility must not commit a substitution.");
                 CollectionAssert.Contains(state.playingXIPlayerIds, battingXI[0].playerId);
