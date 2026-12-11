@@ -755,13 +755,22 @@ namespace IPLLegends.Presentation
                  !PlayingXISelectionPolicy.CanBowl(request.incomingPlayer)))
                 return false;
 
-            if (!ImpactPlayerSubstitutionService.Apply(rules, teamState, request, out decision))
-                return false;
+            // Validate and resolve every fallible match-flow precondition before changing the
+            // team state. In particular, completing an over-break bowler change must not throw
+            // after the Impact Player service has already mutated the authoritative XI.
+            decision = ImpactPlayerSubstitutionService.Validate(rules, teamState, request);
+            if (!decision.isAllowed) return false;
 
             int replacementIndex = activeXI.FindIndex(player =>
                 player != null && player.playerId == request.replacedPlayerId);
-            if (replacementIndex < 0)
-                throw new InvalidOperationException("Active XI changed after Impact Player validation.");
+            if (replacementIndex < 0) return false;
+
+            bool completesOverBreakBowlerChange = replacesActiveBowler &&
+                request.window == ImpactSubstitutionWindow.EndOfOver;
+            if (completesOverBreakBowlerChange && !flow.CompleteBowlerChange())
+                return false;
+
+            ImpactPlayerSubstitutionService.ApplyValidated(teamState, request);
             activeXI[replacementIndex] = request.incomingPlayer;
 
             string teamId = teamState.teamId;
@@ -773,12 +782,8 @@ namespace IPLLegends.Presentation
                 bowlerName = string.IsNullOrWhiteSpace(request.incomingPlayer.displayName)
                     ? bowlerId : request.incomingPlayer.displayName;
                 performanceLedger.RegisterPlayerDisplayName(bowlerId, bowlingTeam, bowlerName);
-                if (request.window == ImpactSubstitutionWindow.EndOfOver)
-                {
+                if (completesOverBreakBowlerChange)
                     pendingBowlerChange = false;
-                    if (!flow.CompleteBowlerChange())
-                        throw new InvalidOperationException("The match flow could not complete the replaced bowler's change.");
-                }
             }
 
             ApplyActivePlayerTuning();
