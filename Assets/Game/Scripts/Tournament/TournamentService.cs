@@ -104,18 +104,22 @@ namespace IPLLegends.Tournament
                 throw new InvalidOperationException("Both finalist franchises must be supplied before prize settlement.");
             if (champion.finance == null || runnerUp.finance == null)
                 throw new InvalidOperationException("Finalist franchise finance records are required.");
-            if (champion.finance.tournamentPrizeEarnings > long.MaxValue - data.rewardProfile.championPrize ||
-                runnerUp.finance.tournamentPrizeEarnings > long.MaxValue - data.rewardProfile.runnerUpPrize)
+            var ledger = TournamentRewardLedger.FromSnapshot(data.rewardLedger);
+            string championTransactionId = data.tournamentId + ":champion:" + data.championTeamId;
+            string runnerUpTransactionId = data.tournamentId + ":runner-up:" + data.runnerUpTeamId;
+            if ((!ledger.ContainsTransaction(championTransactionId) &&
+                 champion.finance.tournamentPrizeEarnings > long.MaxValue - data.rewardProfile.championPrize) ||
+                (!ledger.ContainsTransaction(runnerUpTransactionId) &&
+                 runnerUp.finance.tournamentPrizeEarnings > long.MaxValue - data.rewardProfile.runnerUpPrize))
                 throw new OverflowException("Tournament prize settlement would exceed the supported franchise earnings balance.");
 
-            var ledger = TournamentRewardLedger.FromSnapshot(data.rewardLedger);
             int applied = 0;
             if (ledger.TryCreditFranchise(champion, data.championTeamId,
-                data.tournamentId + ":champion:" + data.championTeamId, data.tournamentId,
+                championTransactionId, data.tournamentId,
                 seasonId, TournamentRewardType.ChampionPrize, data.rewardProfile.championPrize))
                 applied++;
             if (ledger.TryCreditFranchise(runnerUp, data.runnerUpTeamId,
-                data.tournamentId + ":runner-up:" + data.runnerUpTeamId, data.tournamentId,
+                runnerUpTransactionId, data.tournamentId,
                 seasonId, TournamentRewardType.RunnerUpPrize, data.rewardProfile.runnerUpPrize))
                 applied++;
             data.rewardLedger = ledger.ExportSnapshot();
