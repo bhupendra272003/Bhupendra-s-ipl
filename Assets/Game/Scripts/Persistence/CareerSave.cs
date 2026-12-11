@@ -10,7 +10,7 @@ namespace IPLLegends.Persistence
     [Serializable]
     public sealed class CareerSave
     {
-        public int schemaVersion = 5;
+        public int schemaVersion = 6;
         public string careerId;
         public string careerName;
         public GameMode gameMode;
