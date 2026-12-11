@@ -224,6 +224,16 @@ namespace IPLLegends.Rules
         {
             decision = Validate(rules, state, request);
             if (!decision.isAllowed) return false;
+            ApplyValidated(state, request);
+            return true;
+        }
+
+        /// <summary>
+        /// Applies a request that the caller has already validated. Kept internal so the match
+        /// coordinator can complete its stoppage transition before mutating the authoritative XI.
+        /// </summary>
+        internal static void ApplyValidated(ImpactPlayerTeamState state, ImpactPlayerRequest request)
+        {
             state.playingXIPlayerIds.Remove(request.replacedPlayerId);
             state.playingXIPlayerIds.Add(request.incomingPlayer.playerId);
             state.replacedPlayerIds.Add(request.replacedPlayerId);
@@ -231,7 +241,6 @@ namespace IPLLegends.Rules
             state.impactPlayersUsed++;
             state.overseasPlayersCurrentlyOnField -= request.replacedPlayerIsOverseas ? 1 : 0;
             state.overseasPlayersCurrentlyOnField += PlayerEligibilityPolicy.CountsAsOverseas(request.incomingPlayer.countryCode) ? 1 : 0;
-            return true;
         }
 
         private static bool IsAllowedWindow(ImpactSubstitutionWindow window, int currentOver, int latestEntryOver)
