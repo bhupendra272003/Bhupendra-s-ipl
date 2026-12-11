@@ -49,7 +49,7 @@ namespace IPLLegends.Tests
             var loaded = saves.LoadCareer(career.careerId);
             var restored = PlayerPerformanceLedger.FromSnapshot(loaded.seasonPerformance);
             var award = PlayerAwardEngine.GetPlayerOfTheTournament(restored);
-            Assert.AreEqual(3, loaded.schemaVersion); Assert.AreEqual("player-1", award.playerId);
+            Assert.AreEqual(5, loaded.schemaVersion); Assert.AreEqual("player-1", award.playerId);
             Assert.AreEqual(6, restored.GetTournamentPlayerTotals().Find(p => p.playerId == "player-1").runs);
         }
 
@@ -58,7 +58,7 @@ namespace IPLLegends.Tests
         {
             var saves = new CareerSaveService(directory);
             var branding = new FranchiseBranding { franchiseName = "Legacy XI", shortName = "LXI", city = "Udaipur",
-                primaryColor = "#142B52", secondaryColor = "#F5B83D", homeGroundId = "sawai-mansingh" };
+                primaryColor = "#142B52", secondaryColor = "#F5B83D", homeGroundId = "sawai-mansingh", homeGroundName = "Sawai Mansingh Stadium" };
             var franchise = FranchiseService.CreateFranchise(branding, 1000000, 700000, 100000);
             var career = CareerSave.Create("Legacy Career", GameMode.FranchiseAuction, "IPL-2025", franchise);
             career.schemaVersion = 1;
@@ -67,7 +67,7 @@ namespace IPLLegends.Tests
             File.WriteAllText(Path.Combine(directory, "career_" + career.careerId + ".json"), JsonUtility.ToJson(career));
 
             var migrated = saves.LoadCareer(career.careerId);
-            Assert.AreEqual(3, migrated.schemaVersion);
+            Assert.AreEqual(5, migrated.schemaVersion);
             Assert.IsNotNull(migrated.seasonPerformance);
             Assert.AreEqual("Legacy XI", migrated.franchise.branding.franchiseName);
         }
@@ -94,7 +94,7 @@ namespace IPLLegends.Tests
             var restored = PlayerPerformanceLedger.FromSnapshot(legacy);
             restored.EndInnings("player", null);
             var migrated = restored.ExportSnapshot();
-            Assert.AreEqual(2, migrated.snapshotVersion);
+            Assert.AreEqual(3, migrated.snapshotVersion);
             Assert.IsFalse(migrated.activeNotOutTrackingSafe);
             Assert.AreEqual(0, restored.Players[0].notOuts);
         }
@@ -169,7 +169,7 @@ namespace IPLLegends.Tests
         [Test]
         public void SnapshotRejectsFutureVersionAndNegativeCounters()
         {
-            var future = new PlayerPerformanceLedgerSnapshot { snapshotVersion = 3 };
+            var future = new PlayerPerformanceLedgerSnapshot { snapshotVersion = 4 };
             Assert.Throws<InvalidOperationException>(() => PlayerPerformanceLedger.FromSnapshot(future));
             var negative = new PlayerPerformanceLedgerSnapshot();
             negative.players.Add(new PlayerPerformanceRecord { playerId = "p1", teamId = "team-a", runs = -1 });
