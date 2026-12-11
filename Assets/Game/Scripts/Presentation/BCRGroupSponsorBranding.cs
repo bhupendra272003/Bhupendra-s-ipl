@@ -8,6 +8,7 @@ namespace IPLLegends.Presentation
         private const string LogoResourcePath = "BCRGroupLogo";
         private static Material logoMaterial;
         private static Material boardMaterial;
+        private static Material jerseyPatchMaterial;
 
         public static bool HasLogoAsset => Resources.Load<Texture2D>(LogoResourcePath) != null;
 
@@ -17,15 +18,23 @@ namespace IPLLegends.Presentation
             GameObject sponsor = new GameObject("BCR_GROUP_Jersey_Sponsor");
             sponsor.transform.SetParent(parent, false);
 
+            GameObject patch = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            patch.name = "BCR_GROUP_Sponsor_Patch";
+            patch.transform.SetParent(sponsor.transform, false);
+            patch.transform.localPosition = new Vector3(0f, 1.34f, 0.255f);
+            patch.transform.localScale = new Vector3(0.275f, 0.195f, 0.012f);
+            RemoveCollider(patch);
+            patch.GetComponent<Renderer>().sharedMaterial = GetJerseyPatchMaterial();
+
             GameObject logo = GameObject.CreatePrimitive(PrimitiveType.Quad);
             logo.name = "BCR_GROUP_Logo";
             logo.transform.SetParent(sponsor.transform, false);
-            logo.transform.localPosition = new Vector3(0f, 1.34f, 0.205f);
+            logo.transform.localPosition = new Vector3(0f, 1.34f, 0.265f);
             logo.transform.localScale = new Vector3(0.235f, 0.155f, 1f);
             RemoveCollider(logo);
             logo.GetComponent<Renderer>().sharedMaterial = GetLogoMaterial();
 
-            CreateLabel(sponsor.transform, "BCR GROUP", new Vector3(0f, 1.215f, 0.205f),
+            CreateLabel(sponsor.transform, "BCR GROUP", new Vector3(0f, 1.215f, 0.265f),
                 0.045f, 36);
             return sponsor;
         }
@@ -80,6 +89,21 @@ namespace IPLLegends.Presentation
             if (shader == null) throw new System.InvalidOperationException("No supported shader is available for BCR GROUP sponsor branding.");
             logoMaterial = new Material(shader) { name = "BCR_GROUP_Official_Logo_Material", mainTexture = logo };
             return logoMaterial;
+        }
+
+        private static Material GetJerseyPatchMaterial()
+        {
+            if (jerseyPatchMaterial != null) return jerseyPatchMaterial;
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            if (shader == null) shader = Shader.Find("Sprites/Default");
+            if (shader == null) throw new System.InvalidOperationException("No supported shader is available for the BCR GROUP jersey patch.");
+            jerseyPatchMaterial = new Material(shader)
+            {
+                name = "BCR_GROUP_Jersey_Patch_Material",
+                color = new Color(0.93f, 0.76f, 0.34f)
+            };
+            return jerseyPatchMaterial;
         }
 
         private static Material GetBoardMaterial()
