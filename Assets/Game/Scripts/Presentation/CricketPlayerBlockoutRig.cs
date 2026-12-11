@@ -126,6 +126,12 @@ namespace IPLLegends.Presentation
             CreateAnchor("Right Hand", root.transform, new Vector3(0.36f, 0.88f, 0.12f));
             CreateAnchor("Head Look", root.transform, new Vector3(0f, 1.98f, 0f));
             BCRGroupSponsorBranding.CreateJerseySponsor(root.transform);
+
+            // Attach the presentation controller to every generated player and bind the
+            // new visual root so later rebuilds cannot leave animation targeting stale objects.
+            CricketPlayerMotionController motion = GetComponent<CricketPlayerMotionController>();
+            if (motion == null) motion = gameObject.AddComponent<CricketPlayerMotionController>();
+            motion.BindVisualRoot(root.transform);
         }
 
         [ContextMenu("Clear Player Blockout Rig")]
