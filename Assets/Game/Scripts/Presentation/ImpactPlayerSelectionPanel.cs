@@ -201,6 +201,13 @@ namespace IPLLegends.Presentation
 
             ImpactPlayerDecision decision = ImpactPlayerSubstitutionService.Validate(
                 rules, teamState, BuildRequest(incoming, outgoingId, outgoing));
+            if (MatchFlowCommitter == null)
+            {
+                SetEligibility("Match-flow coordinator is not connected. Eligibility preview only; lineup changes are disabled.");
+                if (applyButton != null) applyButton.interactable = false;
+                return;
+            }
+
             SetEligibility(decision.reason);
             if (applyButton != null) applyButton.interactable = decision.isAllowed;
         }
