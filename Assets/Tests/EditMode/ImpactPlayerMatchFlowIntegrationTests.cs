@@ -60,6 +60,82 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void ApplyRejectsDuplicatePlayingXIIdsWithoutMutatingAnyTeamState()
+        {
+            var rules = new ImpactPlayerRuleset();
+            var incoming = new PlayerRecord
+            {
+                playerId = "home-impact-duplicate-xi",
+                displayName = "Impact Batter",
+                countryCode = "IND",
+                role = PlayerRole.Batter
+            };
+            var state = new ImpactPlayerTeamState
+            {
+                teamId = "HOME",
+                isBattingTeam = true,
+                overseasPlayersInStartingXI = 0,
+                overseasPlayersCurrentlyOnField = 0
+            };
+            state.playingXIPlayerIds.Add("home-0");
+            state.playingXIPlayerIds.Add("home-0");
+            state.nominatedSubstituteIds.Add(incoming.playerId);
+            var request = new ImpactPlayerRequest
+            {
+                incomingPlayer = incoming,
+                replacedPlayerId = "home-0",
+                window = ImpactSubstitutionWindow.StartOfInnings,
+                inningsNumber = 1,
+                currentOverNumber = 0,
+                oversPerSide = 20
+            };
+
+            ImpactPlayerDecision decision;
+            Assert.IsFalse(ImpactPlayerSubstitutionService.Apply(rules, state, request, out decision));
+            StringAssert.Contains("duplicate player IDs", decision.reason);
+            Assert.AreEqual(0, state.impactPlayersUsed);
+            CollectionAssert.AreEqual(new[] { "home-0", "home-0" }, state.playingXIPlayerIds);
+            CollectionAssert.IsEmpty(state.usedSubstituteIds);
+            CollectionAssert.IsEmpty(state.replacedPlayerIds);
+        }
+
+        [Test]
+        public void ValidateRejectsDuplicateSubstituteHistoryBeforeASecondCommit()
+        {
+            var rules = new ImpactPlayerRuleset();
+            var state = new ImpactPlayerTeamState
+            {
+                teamId = "HOME",
+                isBattingTeam = true,
+                overseasPlayersInStartingXI = 0,
+                overseasPlayersCurrentlyOnField = 0
+            };
+            state.playingXIPlayerIds.Add("home-0");
+            state.nominatedSubstituteIds.Add("home-impact");
+            state.usedSubstituteIds.Add("previous-impact");
+            state.usedSubstituteIds.Add("previous-impact");
+            var request = new ImpactPlayerRequest
+            {
+                incomingPlayer = new PlayerRecord
+                {
+                    playerId = "home-impact",
+                    displayName = "Impact Batter",
+                    countryCode = "IND",
+                    role = PlayerRole.Batter
+                },
+                replacedPlayerId = "home-0",
+                window = ImpactSubstitutionWindow.StartOfInnings,
+                inningsNumber = 1,
+                currentOverNumber = 0,
+                oversPerSide = 20
+            };
+
+            ImpactPlayerDecision decision = ImpactPlayerSubstitutionService.Validate(rules, state, request);
+            Assert.IsFalse(decision.isAllowed);
+            StringAssert.Contains("duplicate player IDs", decision.reason);
+        }
+
+        [Test]
         public void ImpactBowlerCanReplaceOpeningBowlerBeforeTheFirstDelivery()
         {
             var root = new GameObject("OpeningImpactBowlerMatchFlowTest");
