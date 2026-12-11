@@ -24,8 +24,12 @@ namespace IPLLegends.Tests
                     Assert.IsNotNull(bowl, venue.stadiumId);
                     Assert.GreaterOrEqual(bowl.childCount, 4, venue.stadiumId);
                     Assert.IsNotNull(generated.Find("VenueScoreboard"), venue.stadiumId);
-                    Assert.AreEqual(4, generated.GetComponentsInChildren<MeshFilter>().Length,
-                        "Four seating tiers should be generated for " + venue.stadiumId);
+                    for (int tier = 1; tier <= 4; tier++)
+                    {
+                        Transform tierObject = bowl.Find("Tier_" + tier);
+                        Assert.IsNotNull(tierObject, venue.stadiumId + " tier " + tier);
+                        Assert.IsNotNull(tierObject.GetComponent<MeshFilter>(), venue.stadiumId + " mesh " + tier);
+                    }
                 }
             }
             finally
