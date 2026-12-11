@@ -107,8 +107,8 @@ namespace IPLLegends.Tests
                 Transform visual = host.transform.Find("__PlayerBlockoutVisual");
                 Assert.IsNotNull(visual.Find("BCR_GROUP_Jersey_Sponsor"));
 
-                var motion = host.AddComponent<CricketPlayerMotionController>();
-                motion.BindVisualRoot(visual);
+                var motion = host.GetComponent<CricketPlayerMotionController>();
+                Assert.IsNotNull(motion, "Building a player rig should attach its motion controller.");
                 motion.SetState(CricketPlayerMotionState.BattingSwing);
                 motion.Tick(0.08f);
 
