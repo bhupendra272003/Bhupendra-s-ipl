@@ -39,6 +39,16 @@ namespace IPLLegends.Presentation
                 Configure(stadiumId);
         }
 
+        /// <summary>Automatically loads the primary home ground assigned to a franchise.</summary>
+        public bool ConfigureForFranchise(string franchiseId)
+        {
+            List<StadiumRecord> venues = IPLStadiumCatalog.GetFranchiseGrounds(franchiseId, true);
+            if (venues == null || venues.Count == 0) return false;
+            foreach (StadiumRecord venue in venues)
+                if (venue.isPrimaryHomeGround) return Configure(venue.stadiumId);
+            return Configure(venues[0].stadiumId);
+        }
+
         public bool Configure(string requestedStadiumId)
         {
             StadiumRecord record = IPLStadiumCatalog.GetById(requestedStadiumId);
