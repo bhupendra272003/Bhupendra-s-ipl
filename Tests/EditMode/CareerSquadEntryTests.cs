@@ -46,6 +46,21 @@ namespace IPLLegends.Tests
             Assert.AreEqual(0,squads.GetSquad(career.careerId).Count);
         }
         [Test]
+        public void RegistrationTwentyOnePersistsAndCanBeLoadedAgain()
+        {
+            for (int i = 1; i <= 20; i++)
+                Assert.IsTrue(squads.CreateAndRegisterPlayer(career.careerId,
+                    "Squad Player " + i, "IND", "India", 24, PlayerRole.Batter, 100000, 1).Success);
+
+            CareerSquadResult twentyFirst = squads.CreateAndRegisterPlayer(career.careerId,
+                "Squad Player 21", "IND", "India", 24, PlayerRole.Batter, 100000, 1);
+
+            Assert.IsTrue(twentyFirst.Success, string.Join(" ", twentyFirst.Errors));
+            Assert.AreEqual(21, new CareerSquadService(new CareerSaveService(directory))
+                .GetSquad(career.careerId).Count);
+        }
+
+        [Test]
         public void AllowsTwentyFivePlayersAndRejectsTwentySixthWithoutLosingSavedSquad()
         {
             for (int i = 1; i <= 25; i++)
