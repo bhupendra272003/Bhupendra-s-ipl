@@ -46,6 +46,26 @@ namespace IPLLegends.Tests
             Assert.AreEqual(0,squads.GetSquad(career.careerId).Count);
         }
         [Test]
+        public void AllowsTwentyFivePlayersAndRejectsTwentySixthWithoutLosingSavedSquad()
+        {
+            for (int i = 1; i <= 25; i++)
+            {
+                CareerSquadResult result = squads.CreateAndRegisterPlayer(career.careerId,
+                    "Domestic Player " + i, "IND", "India", 24, PlayerRole.Batter, 100000, 1);
+                Assert.IsTrue(result.Success, "Registration failed at player " + i + ": " +
+                    string.Join(" ", result.Errors));
+            }
+
+            Assert.AreEqual(25, squads.GetSquad(career.careerId).Count);
+            CareerSquadResult overflow = squads.CreateAndRegisterPlayer(career.careerId,
+                "Twenty Sixth Player", "IND", "India", 24, PlayerRole.Batter, 100000, 1);
+
+            Assert.IsFalse(overflow.Success);
+            Assert.IsTrue(string.Join(" ", overflow.Errors).Contains("maximum size of 25"));
+            Assert.AreEqual(25, squads.GetSquad(career.careerId).Count);
+        }
+
+        [Test]
         public void EnforcesOverseasLimitWhenCreatingPlayers()
         {
             var limited=new CareerSquadService(saves,25,1);
