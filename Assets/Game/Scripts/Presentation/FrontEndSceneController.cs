@@ -124,26 +124,55 @@ namespace IPLLegends.Presentation
             Refresh();
             activeCareer = LoadSelectedCareer();
         }
+        private void Update()
+        {
+            // Android system Back / Escape must remain available even when the content is scrolled.
+            if (!Input.GetKeyDown(KeyCode.Escape)) return;
+            string page = SceneManager.GetActiveScene().name;
+            if (page == Teams) SceneNavigator.Load(Hub);
+            else if (page == Setup) SceneNavigator.Load(Teams);
+            else if (page == Hub) SceneNavigator.Load("IPLLegends_MainMenu");
+            else if (page == Preview) SceneNavigator.Load(Setup);
+        }
+
         private void OnGUI()
         {
             ApplyVisualTheme();
             Rect panel = FrontEndSceneLayoutPolicy.CalculatePanelRect(Screen.width, Screen.height,
                 Screen.safeArea, FrontEndMobileChromePolicy.CalculateHeaderHeight(Screen.height));
+            string page = SceneManager.GetActiveScene().name;
+            const float fixedFooterHeight = 62f;
+            bool showTeamBack = page == Teams;
             GUILayout.BeginArea(panel, GUI.skin.box);
-            scroll = GUILayout.BeginScrollView(scroll);
+
+            // Keep the long player/squad form in its own viewport. The navigation footer is
+            // deliberately outside the scroll view so it cannot disappear below player 20/25.
+            float viewportHeight = Mathf.Max(1f, panel.height - (showTeamBack ? fixedFooterHeight : 0f));
+            GUILayout.BeginArea(new Rect(0f, 0f, panel.width, viewportHeight));
+            scroll = GUILayout.BeginScrollView(scroll, false, true,
+                GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
             GUILayout.Space(12);
             GUILayout.Label("IPL LEGENDS", new GUIStyle(GUI.skin.label) { fontSize=30, fontStyle=FontStyle.Bold, alignment=TextAnchor.MiddleCenter });
             GUILayout.Label("OFFLINE CRICKET FRANCHISE SIMULATOR", new GUIStyle(GUI.skin.label) { alignment=TextAnchor.MiddleCenter, fontSize=12, fontStyle=FontStyle.Bold });
             GUILayout.Label("BCR GROUP  •  BUILD YOUR LEGACY", new GUIStyle(GUI.skin.label) { alignment=TextAnchor.MiddleCenter, fontSize=10 });
             GUILayout.Space(20);
-            string page = SceneManager.GetActiveScene().name;
             if (page == "IPLLegends_MainMenu") MainMenu();
             else if (page == Hub) FranchiseHub();
             else if (page == Teams) TeamSelection();
             else if (page == Setup) MatchSetup();
             else StadiumPreview();
             if (!string.IsNullOrEmpty(message)) GUILayout.Label(message, GUI.skin.box);
-            GUILayout.EndScrollView(); GUILayout.EndArea();
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
+
+            if (showTeamBack)
+            {
+                GUILayout.BeginArea(new Rect(8f, panel.height - fixedFooterHeight, panel.width - 16f, fixedFooterHeight - 6f));
+                if (GUILayout.Button("BACK TO FRANCHISE HUB", GUILayout.Height(48f)))
+                    SceneNavigator.Load(Hub);
+                GUILayout.EndArea();
+            }
+            GUILayout.EndArea();
         }
         private static void ApplyVisualTheme()
         {
