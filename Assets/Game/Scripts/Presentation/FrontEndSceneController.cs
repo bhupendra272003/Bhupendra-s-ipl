@@ -97,7 +97,24 @@ namespace IPLLegends.Presentation
             activeCareer = LoadSelectedCareer();
         }
         private bool showPlayerRegistration;
+        private string lastRenderedPage = "";
         private static bool themeReady;
+
+        private void Update()
+        {
+            if (!Input.GetKeyDown(KeyCode.Escape)) return;
+            string page = SceneManager.GetActiveScene().name;
+            if (page == Teams && showPlayerRegistration)
+            {
+                showPlayerRegistration = false;
+                message = "";
+                return;
+            }
+            if (page == Teams) SceneNavigator.Load(Hub);
+            else if (page == Setup) SceneNavigator.Load(Teams);
+            else if (page == Hub) SceneNavigator.Load("IPLLegends_MainMenu");
+            else if (page == Preview) SceneNavigator.Load(Setup);
+        }
         private static Texture2D panelTexture, buttonTexture, buttonHoverTexture, fieldTexture, accentTexture;
         private void OnGUI()
         {
@@ -109,6 +126,11 @@ namespace IPLLegends.Presentation
             float height = Mathf.Max(1f, safe.height - 20f);
             Rect frame = new Rect(left, top, width, height);
             string page = SceneManager.GetActiveScene().name;
+            if (!string.Equals(lastRenderedPage, page, StringComparison.Ordinal))
+            {
+                scroll = Vector2.zero;
+                lastRenderedPage = page;
+            }
 
             // Fixed brand header; only the content region scrolls.
             Rect header = new Rect(frame.x, frame.y, frame.width, 104f);
@@ -447,6 +469,11 @@ namespace IPLLegends.Presentation
         }
         private void AddPlayer(CareerSave career)
         {
+            if (career == null)
+            {
+                message = "Select a valid saved franchise before registering a player.";
+                return;
+            }
             int age; long salary;
             if(!int.TryParse(playerAge,out age) || !long.TryParse(playerSalary,out salary))
             { message="Enter a valid age and whole-number contract salary."; return; }
