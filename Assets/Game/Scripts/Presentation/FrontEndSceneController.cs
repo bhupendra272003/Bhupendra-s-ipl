@@ -493,7 +493,6 @@ namespace IPLLegends.Presentation
             GUILayout.Label("Use verified roster information. Entries are saved locally to this franchise.");
             if(GUILayout.Button("REGISTER PLAYER",GUILayout.Height(54f))) AddPlayer(career);
         }
-        }
         private void AddPlayer(CareerSave career)
         {
             int age; long salary;
