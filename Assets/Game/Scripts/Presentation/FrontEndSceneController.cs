@@ -25,6 +25,24 @@ namespace IPLLegends.Presentation
         }
     }
 
+    /// <summary>Stable labels and descriptions for the two offline game modes.</summary>
+    public static class FrontEndGameModePolicy
+    {
+        public static string GetTitle(GameMode mode)
+        {
+            return mode == GameMode.FranchiseAuction
+                ? "FRANCHISE OWNER / PLAYER AUCTION"
+                : "DIRECT TOURNAMENT";
+        }
+
+        public static string GetDescription(GameMode mode)
+        {
+            return mode == GameMode.FranchiseAuction
+                ? "Build your franchise, manage its purse and assemble a squad through player signings."
+                : "Skip the auction and enter tournament play with a manually assembled team.";
+        }
+    }
+
     /// <summary>Single source for the user-facing BCR GROUP brand identity.</summary>
     public static class FrontEndBrandingIdentity
     {
@@ -48,6 +66,8 @@ namespace IPLLegends.Presentation
         private const string Preview = "IPLLegends_Match_Blockout";
         private static string selectedCareerId;
         private static int selectedOvers = 20;
+        private static GameMode selectedGameMode = GameMode.FranchiseAuction;
+        private bool showModeSelection;
         private string opponentCareerId = "";
         private bool homeBatsFirst = true;
         private readonly CareerSaveService saves = new CareerSaveService();
@@ -111,12 +131,50 @@ namespace IPLLegends.Presentation
         {
             GUILayout.Label("YOUR FRANCHISE. YOUR LEGACY.");
             GUILayout.Label("Create a club, manage a local career and enter the stadium. No network connection required.");
-            if (GUILayout.Button("CONTINUE CAREER", GUILayout.Height(52))) { Refresh(); if (careers.Count>0) selectedCareerId=careers[0].careerId; SceneNavigator.Load(Hub); }
-            if (GUILayout.Button("NEW FRANCHISE", GUILayout.Height(52))) SceneNavigator.Load(Hub);
+            if (GUILayout.Button("CONTINUE CAREER", GUILayout.Height(52)))
+            {
+                Refresh();
+                if (careers.Count > 0)
+                {
+                    selectedCareerId = careers[0].careerId;
+                    selectedGameMode = careers[0].gameMode;
+                    SceneNavigator.Load(Teams);
+                }
+                else
+                {
+                    message = "No saved career found. Choose a game mode to start.";
+                    showModeSelection = true;
+                }
+            }
+            if (GUILayout.Button(showModeSelection ? "HIDE GAME MODES" : "NEW GAME", GUILayout.Height(52)))
+                showModeSelection = !showModeSelection;
+            if (showModeSelection) ModeSelection();
         }
+        private void ModeSelection()
+        {
+            GUILayout.Space(12);
+            GUILayout.Label("CHOOSE YOUR GAME MODE", GUI.skin.box);
+            GUILayout.Label("Both modes are designed for offline play.");
+            if (GUILayout.Button("FRANCHISE OWNER / PLAYER AUCTION", GUILayout.Height(58)))
+            {
+                selectedGameMode = GameMode.FranchiseAuction;
+                SceneNavigator.Load(Hub);
+            }
+            GUILayout.Label(FrontEndGameModePolicy.GetDescription(GameMode.FranchiseAuction));
+            GUILayout.Space(8);
+            if (GUILayout.Button("DIRECT TOURNAMENT — NO AUCTION", GUILayout.Height(58)))
+            {
+                selectedGameMode = GameMode.DirectTournament;
+                SceneNavigator.Load(Hub);
+            }
+            GUILayout.Label(FrontEndGameModePolicy.GetDescription(GameMode.DirectTournament));
+        }
+
         private void FranchiseHub()
         {
-            GUILayout.Label("FRANCHISE HUB"); GUILayout.Label("Create a locally saved career", GUI.skin.box);
+            GUILayout.Label(FrontEndGameModePolicy.GetTitle(selectedGameMode), GUI.skin.box);
+            GUILayout.Label(FrontEndGameModePolicy.GetDescription(selectedGameMode));
+            GUILayout.Label("Create a locally saved game", GUI.skin.box);
             careerName=Field("Career name",careerName); franchiseName=Field("Franchise name",franchiseName);
             shortName=Field("Short name (max 5)",shortName); city=Field("City",city);
             groundId=Field("Home ground ID",groundId); groundName=Field("Home ground name",groundName);
@@ -126,7 +184,7 @@ namespace IPLLegends.Presentation
             foreach (var c in careers)
                 if (c!=null && c.franchise!=null && c.franchise.branding!=null &&
                     GUILayout.Button(c.careerName+"  •  "+c.franchise.branding.franchiseName,GUILayout.Height(42)))
-                { selectedCareerId=c.careerId; activeCareer=c; SceneNavigator.Load(Teams); }
+                { selectedCareerId=c.careerId; selectedGameMode=c.gameMode; activeCareer=c; SceneNavigator.Load(Teams); }
             if (GUILayout.Button("MAIN MENU")) SceneNavigator.Load("IPLLegends_MainMenu");
         }
         private void TeamSelection()
@@ -402,7 +460,7 @@ namespace IPLLegends.Presentation
                 var branding=new FranchiseBranding { franchiseName=franchiseName, shortName=shortName, city=city,
                     homeGroundId=groundId, homeGroundName=groundName, homeGroundCity=city };
                 FranchiseRecord franchise=FranchiseService.CreateFranchise(branding,1000000000L,800000000L,100000000L,FranchiseAcquisitionType.Created);
-                CareerSave career=saves.CreateCareer(careerName,GameMode.FranchiseAuction,"IPL-2026",franchise);
+                CareerSave career=saves.CreateCareer(careerName,selectedGameMode,"IPL-2026",franchise);
                 selectedCareerId=career.careerId; activeCareer=career; Refresh(); SceneNavigator.Load(Teams);
             } catch(Exception ex) { message="Could not save career: "+ex.Message; }
         }
