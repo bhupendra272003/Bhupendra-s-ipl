@@ -204,9 +204,54 @@ namespace IPLLegends.Presentation
 
         private void MainMenu()
         {
-            GUILayout.Label("YOUR FRANCHISE. YOUR LEGACY.");
-            GUILayout.Label("Create a club, manage a local career and enter the stadium. No network connection required.");
-            if (GUILayout.Button("CONTINUE CAREER", GUILayout.Height(52)))
+            GUILayout.Space(10f);
+            Texture2D officialLogo = Resources.Load<Texture2D>("BCRGroupLogo");
+            if (officialLogo != null)
+            {
+                Rect logoSlot = GUILayoutUtility.GetRect(150f, 174f, GUILayout.ExpandWidth(true));
+                float logoSize = Mathf.Min(logoSlot.width * 0.58f, 174f);
+                Rect logoRect = new Rect(logoSlot.center.x - logoSize * 0.5f,
+                    logoSlot.y + (logoSlot.height - logoSize) * 0.5f, logoSize, logoSize);
+                GUI.DrawTexture(logoRect, officialLogo, ScaleMode.ScaleToFit, true);
+            }
+
+            GUIStyle title = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = Mathf.Clamp(Screen.width / 24, 25, 42),
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+                wordWrap = true
+            };
+            title.normal.textColor = new Color(0.96f, 0.78f, 0.39f);
+            GUILayout.Label("IPL LEGENDS", title, GUILayout.ExpandWidth(true));
+            GUIStyle strapline = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 15,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+                wordWrap = true
+            };
+            strapline.normal.textColor = new Color(0.91f, 0.91f, 0.94f);
+            GUILayout.Label("YOUR FRANCHISE. YOUR LEGACY.", strapline, GUILayout.ExpandWidth(true));
+            GUIStyle detail = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 12,
+                alignment = TextAnchor.MiddleCenter,
+                wordWrap = true
+            };
+            detail.normal.textColor = new Color(0.73f, 0.76f, 0.81f);
+            GUILayout.Label("Build your squad. Lead your team. Own the stadium.\n100% OFFLINE  •  BCR STUDIOS", detail,
+                GUILayout.ExpandWidth(true));
+            GUILayout.Space(24f);
+
+            GUIStyle action = new GUIStyle(GUI.skin.button)
+            {
+                fontSize = 17,
+                fontStyle = FontStyle.Bold,
+                fixedHeight = 58f,
+                wordWrap = true
+            };
+            if (GUILayout.Button("CONTINUE CAREER", action, GUILayout.ExpandWidth(true)))
             {
                 Refresh();
                 bool hasSavedCareer = careers.Count > 0;
@@ -217,7 +262,11 @@ namespace IPLLegends.Presentation
                 }
                 SceneNavigator.Load(FrontEndSceneCatalog.GetContinueCareerTarget(hasSavedCareer));
             }
-            if (GUILayout.Button("NEW FRANCHISE", GUILayout.Height(52))) SceneNavigator.Load(Hub);
+            GUILayout.Space(10f);
+            if (GUILayout.Button("NEW FRANCHISE", action, GUILayout.ExpandWidth(true)))
+                SceneNavigator.Load(Hub);
+            GUILayout.Space(18f);
+            GUILayout.Label("BCR GROUP  •  SINCE 2026", detail, GUILayout.ExpandWidth(true));
         }
         private void FranchiseHub()
         {
