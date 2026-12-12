@@ -99,6 +99,7 @@ namespace IPLLegends.Presentation
         private string opponentCareerId = "";
         private string matchSetupHomeCareerId = "";
         private bool homeBatsFirst = true;
+        private bool showPlayerRegistration;
         private readonly CareerSaveService saves = new CareerSaveService();
         private CareerSquadService squads;
         private PlayingXISelectionService playingXI;
@@ -151,6 +152,7 @@ namespace IPLLegends.Presentation
             string page = SceneManager.GetActiveScene().name;
             const float fixedFooterHeight = FrontEndSceneLayoutPolicy.TeamNavigationFooterHeight;
             bool showTeamBack = page == Teams;
+            bool registrationPage = showTeamBack && showPlayerRegistration;
             GUILayout.BeginArea(panel, GUI.skin.box);
 
             // Keep the long player/squad form in its own viewport. The navigation footer is
@@ -166,6 +168,7 @@ namespace IPLLegends.Presentation
             GUILayout.Space(20);
             if (page == "IPLLegends_MainMenu") MainMenu();
             else if (page == Hub) FranchiseHub();
+            else if (page == Teams && registrationPage) PlayerRegistrationScreen();
             else if (page == Teams) TeamSelection();
             else if (page == Setup) MatchSetup();
             else StadiumPreview();
@@ -176,8 +179,20 @@ namespace IPLLegends.Presentation
             if (showTeamBack)
             {
                 GUILayout.BeginArea(new Rect(8f, panel.height - fixedFooterHeight, panel.width - 16f, fixedFooterHeight - 6f));
-                if (GUILayout.Button("BACK TO FRANCHISE HUB", GUILayout.Height(48f)))
-                    SceneNavigator.Load(Hub);
+                GUILayout.BeginHorizontal();
+                if (registrationPage)
+                {
+                    if (GUILayout.Button("BACK TO TEAM", GUILayout.Height(48f)))
+                        showPlayerRegistration = false;
+                }
+                else
+                {
+                    if (GUILayout.Button("BACK TO HUB", GUILayout.Height(48f)))
+                        SceneNavigator.Load(Hub);
+                    if (GUILayout.Button("ADD PLAYER  +", GUILayout.Height(48f)))
+                        showPlayerRegistration = true;
+                }
+                GUILayout.EndHorizontal();
                 GUILayout.EndArea();
             }
             GUILayout.EndArea();
@@ -447,14 +462,36 @@ namespace IPLLegends.Presentation
                 if(GUILayout.Button("RELEASE",GUILayout.Width(90))) { squads.ReleasePlayer(career.careerId,player.playerId); activeCareer=saves.LoadCareer(career.careerId); message="Released "+player.displayName+" from the active squad."; }
                 GUILayout.EndHorizontal();
             }
-            GUILayout.Space(8); GUILayout.Label("ADD PLAYER RECORD",GUI.skin.box);
-            playerName=Field("Player name",playerName); countryCode=Field("Country code (e.g. IND)",countryCode);
-            countryName=Field("Country name",countryName); playerAge=Field("Age (16–50)",playerAge);
+        }
+
+        private void PlayerRegistrationScreen()
+        {
+            CareerSave career = SelectedCareer();
+            if (career == null)
+            {
+                GUILayout.Label("No active franchise selected.");
+                if (GUILayout.Button("RETURN TO FRANCHISE HUB", GUILayout.Height(48f)))
+                    SceneNavigator.Load(Hub);
+                return;
+            }
+            List<PlayerRecord> squad = squads.GetSquad(career.careerId);
+            GUILayout.Label("REGISTER PLAYER", GUI.skin.box);
+            GUILayout.Label("CAREER SQUAD  (" + squad.Count + "/25)");
+            if (squad.Count >= CareerSquadService.DefaultMaximumSquadSize)
+            {
+                GUILayout.Label("SQUAD FULL — release a player before registering another.", GUI.skin.box);
+                return;
+            }
+            playerName=Field("Player name",playerName);
+            countryCode=Field("Country code (e.g. IND)",countryCode);
+            countryName=Field("Country name",countryName);
+            playerAge=Field("Age (16–50)",playerAge);
             playerSalary=Field("Contract salary (whole currency units)",playerSalary);
             string[] roles=Enum.GetNames(typeof(PlayerRole));
             playerRoleIndex=GUILayout.SelectionGrid(Mathf.Clamp(playerRoleIndex,0,roles.Length-1),roles,2);
-            GUILayout.Label("Only enter player details from a roster/source you are entitled to use. The game does not prefill fictional or unverified players.");
-            if(GUILayout.Button("REGISTER PLAYER TO THIS FRANCHISE",GUILayout.Height(44))) AddPlayer(career);
+            GUILayout.Label("Use verified roster information. Entries are saved locally to this franchise.");
+            if(GUILayout.Button("REGISTER PLAYER",GUILayout.Height(54f))) AddPlayer(career);
+        }
         }
         private void AddPlayer(CareerSave career)
         {
