@@ -156,25 +156,34 @@ namespace IPLLegends.Presentation
             bool registrationPage = showTeamBack && showPlayerRegistration;
             GUILayout.BeginArea(panel, GUI.skin.box);
 
-            // Keep the long player/squad form in its own viewport. The navigation footer is
-            // deliberately outside the scroll view so it cannot disappear below player 20/25.
+            // The registration form is deliberately rendered OUTSIDE every scroll view.
+            // This gives the primary touch action a stable hit target on Android devices.
             float viewportHeight = FrontEndSceneLayoutPolicy.CalculateScrollableViewportHeight(panel.height, showTeamBack);
             GUILayout.BeginArea(new Rect(0f, 0f, panel.width, viewportHeight));
-            scroll = GUILayout.BeginScrollView(scroll, false, true,
-                GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
-            GUILayout.Space(12);
-            GUILayout.Label("IPL LEGENDS", new GUIStyle(GUI.skin.label) { fontSize=30, fontStyle=FontStyle.Bold, alignment=TextAnchor.MiddleCenter });
-            GUILayout.Label("OFFLINE CRICKET FRANCHISE SIMULATOR", new GUIStyle(GUI.skin.label) { alignment=TextAnchor.MiddleCenter, fontSize=12, fontStyle=FontStyle.Bold });
-            GUILayout.Label("BCR GROUP  •  BUILD YOUR LEGACY", new GUIStyle(GUI.skin.label) { alignment=TextAnchor.MiddleCenter, fontSize=10 });
-            GUILayout.Space(20);
-            if (page == "IPLLegends_MainMenu") MainMenu();
-            else if (page == Hub) FranchiseHub();
-            else if (page == Teams && registrationPage) PlayerRegistrationScreen();
-            else if (page == Teams) TeamSelection();
-            else if (page == Setup) MatchSetup();
-            else StadiumPreview();
-            if (!string.IsNullOrEmpty(message)) GUILayout.Label(message, GUI.skin.box);
-            GUILayout.EndScrollView();
+            if (registrationPage)
+            {
+                GUILayout.BeginArea(new Rect(8f, 8f, panel.width - 16f, viewportHeight - 12f));
+                PlayerRegistrationScreen();
+                if (!string.IsNullOrEmpty(message)) GUILayout.Label(message, GUI.skin.box);
+                GUILayout.EndArea();
+            }
+            else
+            {
+                scroll = GUILayout.BeginScrollView(scroll, false, true,
+                    GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
+                GUILayout.Space(12);
+                GUILayout.Label("IPL LEGENDS", new GUIStyle(GUI.skin.label) { fontSize=30, fontStyle=FontStyle.Bold, alignment=TextAnchor.MiddleCenter });
+                GUILayout.Label("OFFLINE CRICKET FRANCHISE SIMULATOR", new GUIStyle(GUI.skin.label) { alignment=TextAnchor.MiddleCenter, fontSize=12, fontStyle=FontStyle.Bold });
+                GUILayout.Label("BCR GROUP  •  BUILD YOUR LEGACY", new GUIStyle(GUI.skin.label) { alignment=TextAnchor.MiddleCenter, fontSize=10 });
+                GUILayout.Space(20);
+                if (page == "IPLLegends_MainMenu") MainMenu();
+                else if (page == Hub) FranchiseHub();
+                else if (page == Teams) TeamSelection();
+                else if (page == Setup) MatchSetup();
+                else StadiumPreview();
+                if (!string.IsNullOrEmpty(message)) GUILayout.Label(message, GUI.skin.box);
+                GUILayout.EndScrollView();
+            }
             GUILayout.EndArea();
 
             if (showTeamBack)
@@ -483,26 +492,48 @@ namespace IPLLegends.Presentation
                 GUILayout.Label("SQUAD FULL — release a player before registering another.", GUI.skin.box);
                 return;
             }
-            playerName=Field("Player name",playerName);
-            countryCode=Field("Country code (e.g. IND)",countryCode);
-            countryName=Field("Country name",countryName);
-            playerAge=Field("Age (16–50)",playerAge);
-            playerSalary=Field("Contract salary (whole currency units)",playerSalary);
+            GUILayout.Space(4f);
+            playerName=CompactField("Player name",playerName);
+            countryCode=CompactField("Country code",countryCode);
+            countryName=CompactField("Country name",countryName);
+            playerAge=CompactField("Age (16–50)",playerAge);
+            playerSalary=CompactField("Contract salary",playerSalary);
             string[] roles=Enum.GetNames(typeof(PlayerRole));
-            playerRoleIndex=GUILayout.SelectionGrid(Mathf.Clamp(playerRoleIndex,0,roles.Length-1),roles,2);
-            GUILayout.Label("Use verified roster information. Entries are saved locally to this franchise.");
+            GUILayout.Label("PLAYER ROLE");
+            playerRoleIndex=GUILayout.SelectionGrid(Mathf.Clamp(playerRoleIndex,0,roles.Length-1),roles,2,
+                GUILayout.Height(Mathf.Clamp(roles.Length * 25f, 50f, 100f)));
+            GUILayout.Label("Use verified roster information. Saved locally to this franchise.");
+            GUI.enabled = squad.Count < CareerSquadService.DefaultMaximumSquadSize;
             if(GUILayout.Button("REGISTER PLAYER",GUILayout.Height(54f))) AddPlayer(career);
+            GUI.enabled = true;
         }
+        private static string CompactField(string label, string value)
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(label, GUILayout.Width(118f), GUILayout.Height(40f));
+            string next = GUILayout.TextField(value ?? "", GUILayout.Height(40f), GUILayout.ExpandWidth(true));
+            GUILayout.EndHorizontal();
+            return next;
+        }
+
         private void AddPlayer(CareerSave career)
         {
-            int age; long salary;
-            if(!int.TryParse(playerAge,out age) || !long.TryParse(playerSalary,out salary))
-            { message="Enter a valid age and whole-number contract salary."; return; }
-            CareerSquadResult result=squads.CreateAndRegisterPlayer(career.careerId,playerName,countryCode,countryName,age,
-                (PlayerRole)playerRoleIndex,salary,1);
-            if(!result.Success) { message=string.Join(" ",result.Errors); return; }
-            activeCareer=saves.LoadCareer(career.careerId);
-            playerName=""; message="Player registered and saved to this career.";
+            try
+            {
+                int age; long salary;
+                if(!int.TryParse(playerAge,out age) || !long.TryParse(playerSalary,out salary))
+                { message="Enter a valid age and whole-number contract salary."; return; }
+                CareerSquadResult result=squads.CreateAndRegisterPlayer(career.careerId,playerName,countryCode,countryName,age,
+                    (PlayerRole)playerRoleIndex,salary,1);
+                if(!result.Success) { message=string.Join(" ",result.Errors); return; }
+                activeCareer=saves.LoadCareer(career.careerId);
+                playerName=""; message="Player registered and saved to this career.";
+                showPlayerRegistration = false;
+            }
+            catch(Exception ex)
+            {
+                message = "Registration could not be saved: " + ex.Message;
+            }
         }
         private void MatchSetup()
         {
