@@ -16,3 +16,11 @@
 - Source was reviewed against the existing `CareerSaveService`, `PlayingXISelectionPolicy`, and `MatchBootstrapService` APIs.
 - Tests were added but not executed because no Unity Editor/test runner is available in this run.
 - Scene import, C# compilation, touch playthrough and Android build/device validation remain pending.
+
+
+## M60 — Match Setup session isolation
+- Clear any in-memory pending match bootstrap when a fresh front-end scene controller starts. Returning from a match to the front end therefore cannot leave an old match context available for an accidental direct stadium entry.
+- Reset the selected opponent whenever the home career changes. An opponent chosen for one home franchise is not silently carried into a different home career.
+- Added focused policy tests for opponent reset behavior (empty/changed/unchanged home career IDs).
+- The existing MatchBootstrapService remains authoritative: both locally saved careers and their persisted Playing XIs are revalidated before the bootstrap context is set.
+- Tests are authored but not executed in Unity. No Editor compilation, scene playthrough or Android build is claimed.

@@ -23,6 +23,12 @@ namespace IPLLegends.Presentation
             result.Validate();
             return result;
         }
+
+        /// <summary>Prevents an opponent selected for one home career leaking into another setup.</summary>
+        public static bool ShouldResetOpponentSelection(string previousHomeCareerId, string currentHomeCareerId)
+        {
+            return !string.Equals(previousHomeCareerId, currentHomeCareerId, StringComparison.Ordinal);
+        }
     }
     public static class FrontEndTeamSelectionPolicy
     {
@@ -83,6 +89,7 @@ namespace IPLLegends.Presentation
         private static string selectedCareerId;
         private static int selectedOvers = 20;
         private string opponentCareerId = "";
+        private string matchSetupHomeCareerId = "";
         private bool homeBatsFirst = true;
         private readonly CareerSaveService saves = new CareerSaveService();
         private CareerSquadService squads;
@@ -108,6 +115,10 @@ namespace IPLLegends.Presentation
 
         private void Start()
         {
+            // A previous in-memory match must never be silently reused by a fresh front-end visit.
+            MatchBootstrapContext.Clear();
+            matchSetupHomeCareerId = "";
+            opponentCareerId = "";
             squads = new CareerSquadService(saves);
             playingXI = new PlayingXISelectionService(saves);
             Refresh();
@@ -371,6 +382,11 @@ namespace IPLLegends.Presentation
                 GUILayout.Label("Select a saved franchise first.");
                 if (GUILayout.Button("TEAM SELECTION")) SceneNavigator.Load(Teams);
                 return;
+            }
+            if (FrontEndMatchSetupPolicy.ShouldResetOpponentSelection(matchSetupHomeCareerId, home.careerId))
+            {
+                matchSetupHomeCareerId = home.careerId;
+                opponentCareerId = "";
             }
             GUILayout.Label("HOME TEAM: " + home.franchise.branding.franchiseName);
             PlayingXIValidationResult homeReadiness = FrontEndTeamSelectionPolicy.ValidateForMatchSetup(home);

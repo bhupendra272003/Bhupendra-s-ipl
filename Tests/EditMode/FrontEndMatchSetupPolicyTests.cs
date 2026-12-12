@@ -33,6 +33,15 @@ namespace IPLLegends.Tests
             Assert.AreEqual(12f, panel.y);
         }
 
+        [TestCase("", "career-a", true)]
+        [TestCase("career-a", "career-b", true)]
+        [TestCase("career-a", "career-a", false)]
+        public void OpponentSelectionResetsOnlyWhenHomeCareerChanges(string previousHome, string currentHome, bool expected)
+        {
+            Assert.AreEqual(expected,
+                FrontEndMatchSetupPolicy.ShouldResetOpponentSelection(previousHome, currentHome));
+        }
+
         [Test]
         public void UnsupportedFormatIsRejected()
         {
