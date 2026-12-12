@@ -138,7 +138,8 @@ namespace IPLLegends.Presentation
             // Android system Back / Escape must remain available even when the content is scrolled.
             if (!Input.GetKeyDown(KeyCode.Escape)) return;
             string page = SceneManager.GetActiveScene().name;
-            if (page == Teams) SceneNavigator.Load(Hub);
+            if (page == Teams && showPlayerRegistration) showPlayerRegistration = false;
+            else if (page == Teams) SceneNavigator.Load(Hub);
             else if (page == Setup) SceneNavigator.Load(Teams);
             else if (page == Hub) SceneNavigator.Load("IPLLegends_MainMenu");
             else if (page == Preview) SceneNavigator.Load(Setup);
