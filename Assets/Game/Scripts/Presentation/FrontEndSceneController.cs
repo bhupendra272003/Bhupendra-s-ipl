@@ -428,8 +428,17 @@ namespace IPLLegends.Presentation
 
         private void RenderSquad(CareerSave career)
         {
-            GUILayout.Space(10); GUILayout.Label("CAREER SQUAD  ("+(career.squad==null?0:career.squad.Count)+"/25)",GUI.skin.box);
+            GUILayout.Space(10);
             List<PlayerRecord> squad=squads.GetSquad(career.careerId);
+            int overseasCount = 0;
+            foreach (PlayerRecord registered in squad)
+                if (registered != null && PlayerEligibilityPolicy.CountsAsOverseas(registered.countryCode, "IND"))
+                    overseasCount++;
+            GUILayout.Label("CAREER SQUAD  (" + squad.Count + "/25)", GUI.skin.box);
+            GUILayout.Label((25 - squad.Count) + " squad slots remaining  •  " +
+                overseasCount + "/8 overseas players");
+            if (squad.Count >= CareerSquadService.DefaultMaximumSquadSize)
+                GUILayout.Label("SQUAD FULL — release a player before registering another.", GUI.skin.box);
             if(squad.Count==0) GUILayout.Label("No players registered. Add players using verified roster information; entries are stored locally.");
             foreach(PlayerRecord player in squad)
             {
