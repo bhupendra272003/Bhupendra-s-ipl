@@ -59,6 +59,14 @@ namespace IPLLegends.Presentation
                 new Rect(0f, 0f, screenWidth, screenHeight), 0f);
         }
 
+        public const float TeamNavigationFooterHeight = 62f;
+
+        public static float CalculateScrollableViewportHeight(float panelHeight, bool reserveNavigationFooter)
+        {
+            return Mathf.Max(1f, panelHeight -
+                (reserveNavigationFooter ? TeamNavigationFooterHeight : 0f));
+        }
+
         /// <summary>
         /// Returns a top-left-origin IMGUI panel rectangle inside the device safe area,
         /// reserving the branded Canvas header so the first interactive control is not
@@ -141,13 +149,13 @@ namespace IPLLegends.Presentation
             Rect panel = FrontEndSceneLayoutPolicy.CalculatePanelRect(Screen.width, Screen.height,
                 Screen.safeArea, FrontEndMobileChromePolicy.CalculateHeaderHeight(Screen.height));
             string page = SceneManager.GetActiveScene().name;
-            const float fixedFooterHeight = 62f;
+            const float fixedFooterHeight = FrontEndSceneLayoutPolicy.TeamNavigationFooterHeight;
             bool showTeamBack = page == Teams;
             GUILayout.BeginArea(panel, GUI.skin.box);
 
             // Keep the long player/squad form in its own viewport. The navigation footer is
             // deliberately outside the scroll view so it cannot disappear below player 20/25.
-            float viewportHeight = Mathf.Max(1f, panel.height - (showTeamBack ? fixedFooterHeight : 0f));
+            float viewportHeight = FrontEndSceneLayoutPolicy.CalculateScrollableViewportHeight(panel.height, showTeamBack);
             GUILayout.BeginArea(new Rect(0f, 0f, panel.width, viewportHeight));
             scroll = GUILayout.BeginScrollView(scroll, false, true,
                 GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
