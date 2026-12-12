@@ -13,7 +13,8 @@ permissions:
   checks: write
 
 concurrency:
-  group: ipl-legends-m92-android-arm64-gated-build
+  # Keep independent branches from blocking one another behind a stalled build.
+  group: ipl-legends-m92-android-arm64-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
